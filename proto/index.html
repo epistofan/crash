@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Крэш-полигон</title>
+<meta name="claude:search" content="Браузерный 3D-пробник смятия машины: водишь маслкар по бетонному полигону, давишь толпу мультяшных зомби на время, собираешь серии и дерёшься с чёрной машиной-соперником, которая таранит в ответ. Можно просто бить машину о стену и столбы. Кузов мнётся по месту удара, отлетают бамперы, капот, двери и стёкла. Есть крэш-тесты на 60, 110 и 160 км/ч, замедление и ремонт. Demolition derby, soft body car crash sandbox на three.js.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap">
+<style>
+:root{color-scheme:light;--cream:#f6ecd6;--ink:#231a16;--red:#c6281c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfc5b1;color:var(--ink);font:16px/1.35 "Russo One","Arial Black",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--cream);background:var(--ink);border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:none}
+button:active,button.on{background:var(--red)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{position:fixed;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}#top button,#top span{pointer-events:auto}#more{display:none;flex-wrap:wrap;gap:6px;align-items:center;z-index:2}#more.open{display:flex}#top{z-index:2}#more.open{background:#f6ecd6;padding:8px;border-radius:4px;pointer-events:auto}
+#top span{font-size:14px;padding:4px 8px}#top span,#gauge,#note:not(:empty),#keys{background:#f6ecd6e6;border-radius:4px}#gauge,#note:not(:empty){padding:8px 12px}#keys{padding:6px 10px}
+#gauge{position:fixed;left:14px;top:64px;pointer-events:none}#gauge b{font-weight:400;font-size:40px;line-height:1}#gauge small{font-size:15px}
+#bar,#bar2{width:150px;height:10px;background:#231a1644;margin:4px 0}#bar i,#bar2 i{display:block;height:100%;width:100%;background:var(--red)}
+#bar2 i{background:#231a16}#foeBox{margin-top:6px}#mark{position:fixed;left:0;top:0;width:0;height:0;border:11px solid transparent;border-top:18px solid var(--red);border-bottom:0;margin:-9px 0 0 -11px;pointer-events:none;filter:drop-shadow(0 0 2px #f6ecd6)}#big{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none}#big b{display:inline-block;font-weight:400;font-size:clamp(24px,6vw,48px);line-height:1.1;background:var(--red);color:var(--cream);padding:8px 18px;border-radius:4px}
+#right{position:fixed;right:14px;top:64px;max-width:52vw;display:grid;gap:6px;justify-items:end;text-align:right;font-size:15px;pointer-events:none}#race{background:var(--red);color:var(--cream);border-radius:4px;padding:6px 14px 8px}#race b{display:block;font-weight:400;font-size:46px;line-height:1;font-variant-numeric:tabular-nums}#race.low{background:var(--ink)}#right [hidden]{display:none}
+#rev{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;width:min(320px,80vw);background:#f6ecd6e6;border-radius:4px;padding:8px 12px;text-align:center}#rev[hidden]{display:none}#rev div{height:16px;margin-top:5px;background:linear-gradient(90deg,#231a1644 55%,#5f9a2a 55% 85%,#c6281c 85%)}#rev i{display:block;height:100%;width:0;border-right:5px solid var(--ink)}
+#end{position:fixed;inset:0;display:grid;place-items:center;background:#231a1699;padding:20px;z-index:3}#end[hidden]{display:none}#end>div{background:var(--cream);border-radius:6px;padding:24px 28px;text-align:center;max-width:440px}#end h1{font-weight:400;font-size:34px;line-height:1.1;margin:0;color:var(--red)}#end p{white-space:pre-line;font-size:17px;line-height:1.55}
+.pop{position:fixed;left:50%;top:58%;transform:translateX(-50%);color:var(--cream);font-size:clamp(20px,5vw,34px);white-space:nowrap;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);pointer-events:none;animation:up 1s ease-out forwards}@keyframes up{to{top:46%;opacity:0}}#note b{display:block;font-weight:400;font-size:21px;line-height:1.1;color:var(--red)}
+.pad{position:fixed;bottom:18px;display:flex;gap:10px;align-items:flex-end}.pad button{width:72px;height:72px;font-size:15px;padding:0;opacity:.9;box-shadow:0 0 0 2px #f6ecd6}#padL{left:14px}#padR{right:14px}#padL button{font-size:28px}#padR #gas{height:104px}
+#keys{position:fixed;left:14px;bottom:12px;font-size:14px;display:none}
+@media (max-width:480px){#top button{padding:0 10px;font-size:14px}.pad{gap:6px}.pad button{width:58px;font-size:13px}#padL button{width:60px}}
+@media (hover:hover) and (pointer:fine){.pad{display:none}#keys{display:block}}
+@media (min-width:760px){#top{flex-wrap:nowrap}#more,#more.open{display:flex;background:none;padding:0}#moreB{display:none}#gauge,#right{top:68px}#gauge b{font-size:56px}#note b{font-size:32px}}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px;pointer-events:none}
+</style>
+<div id="top"><button id="run">Заезд</button><button id="fix">Починить</button><button id="mute" aria-pressed="true">Звук</button><button id="moreB" aria-expanded="false">Ещё</button>
+<div id="more"><span>Крэш-тест, км/ч</span><button data-t="60">60</button><button data-t="110">110</button><button data-t="160">160</button><button id="slow" aria-pressed="false">Замедление</button><button id="foe" class="on" aria-pressed="true">Соперник</button><button id="reset">Заново</button></div></div>
+<div id="gauge"><b id="kmh">0</b> <small>км/ч</small><div id="bar"><i></i></div><small id="state">Кузов цел</small><div id="foeBox"><small id="score">Соперник 0 : 0 ты</small><div id="bar2"><i></i></div></div></div>
+<div id="mark" hidden></div><div id="big"></div>
+<div id="right"><div id="race" hidden><b id="clock">60</b><small id="rs"></small></div><div id="note"></div></div>
+<div id="rev" hidden><small>Держи газ в зелёной зоне</small><div><i></i></div></div>
+<div id="end" hidden><div><h1 id="eh"></h1><p id="ep"></p><button id="again">Ещё раз</button> <button id="free">Просто кататься</button></div></div>
+<div class="pad" id="padL"><button data-k="L" aria-label="Влево">◀</button><button data-k="R" aria-label="Вправо">▶</button></div>
+<div class="pad" id="padR"><button data-k="H">Ручник</button><button data-k="B">Тормоз</button><button data-k="G" id="gas">Газ</button></div>
+<div id="keys">Enter: заезд. WASD: ехать. Пробел: ручник. 1, 2, 3: крэш-тест. R: починить. Q: замедление. T: заново. F: соперник. Мышь: осмотреться.</div>
+<div id="msg">Загружаю полигон…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script>
+/* Аварийное ядро. Порт на JS с GRIDLOCK '02 (OminousIndustries/gridlock-02, Unlicense).
+   Оси машины: +x нос, +y вверх, +z вправо. Метры, килограммы, секунды. Шаг 1/120 с. */
+const LX = 7, LY = 3, LZ = 4, LN = 84;
+const PART = { BUMP_F: 0, BUMP_R: 1, HOOD: 2, TRUNK: 3, DOOR_FL: 4, DOOR_FR: 5, DOOR_RL: 6, DOOR_RR: 7, GLASS_F: 8, GLASS_R: 9, GLASS_L: 10, GLASS_RT: 11, WHEEL: 12, LAMP_L: 16, LAMP_R: 17 };
+const CAR_G = 11.5, SUSP_REST = .42;
+const { abs, min, max, sqrt, sin, cos, atan, atan2, exp, hypot } = Math;
+const clamp = (v, a, b) => !(v >= a) ? a : v > b ? b : v, sat = v => clamp(v, 0, 1), mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const damp = (a, b, k, dt) => mix(b, a, exp(-k * dt)), sgn = v => v < 0 ? -1 : 1;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => sqrt(dot(a, a));
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const l = len(a); return l > 1e-8 ? mul(a, 1 / l) : [0, 1, 0]; };
+const acc = (a, b, s) => { a[0] += b[0] * s; a[1] += b[1] * s; a[2] += b[2] * s; };       // a += b*s на месте
+const comb = (X, Y, Z, l) => [X[0] * l[0] + Y[0] * l[1] + Z[0] * l[2], X[1] * l[0] + Y[1] * l[1] + Z[1] * l[2], X[2] * l[0] + Y[2] * l[1] + Z[2] * l[2]];
+const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const qaxis = (v, a) => { const s = sin(a / 2); return [v[0] * s, v[1] * s, v[2] * s, cos(a / 2)]; };
+const qnorm = q => { const l = hypot(q[0], q[1], q[2], q[3]); return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
+const qrot = (q, v) => { const t = mul(cross(q, v), 2); return add(add(v, mul(t, q[3])), cross(q, t)); };
+
+/* ---- машины ---- */
+const KINDS = {
+  muscle: { half: [2.46, .56, .97], cy: .74, wheelR: .34, wheelW: .26, axF: 1.44, axR: -1.36, track: .80, mass: 1610, power: 300, vmax: 71, grip: 1.06, brake: .98, steer: .60, cgY: .46, drive: 0, susp: .20, doorX: .05, rear: false,
+    top: [.62, .68, .95, 1, .80, .66, .56], feel: { front: 1.05, rear: 1, lean: .8, turn: 1.15, hand: 1.2, spin: 1.35, gears: 4, red: 6200, pull: 1 } },
+  sedan: { half: [2.64, .62, .97], cy: .80, wheelR: .33, wheelW: .22, axF: 1.56, axR: -1.42, track: .80, mass: 1650, power: 150, vmax: 52, grip: 1.02, brake: .95, steer: .60, cgY: .50, drive: 0, susp: .23, doorX: .25, rear: true,
+    top: [.60, .66, .97, 1, .76, .64, .54], feel: { front: 1.02, rear: 1.08, lean: .92, turn: 1, hand: 1, spin: .94, gears: 4, red: 5600, pull: 1 } },
+  suv: { half: [2.52, .82, 1.02], cy: 1.06, wheelR: .40, wheelW: .26, axF: 1.52, axR: -1.50, track: .86, mass: 2550, power: 230, vmax: 49, grip: .96, brake: .88, steer: .56, cgY: .74, drive: .5, susp: .29, doorX: .40, rear: true,
+    top: [.94, 1, 1, 1, .86, .66, .60], feel: { front: .98, rear: 1.08, lean: 1, turn: .85, hand: .85, spin: .93, gears: 5, red: 5400, pull: 1 } },
+};
+const id3 = (i, j, k) => (i * LY + j) * LZ + k;
+for (const s of Object.values(KINDS)) {       // оболочка: где кожа машины, насколько каждый узел может уйти и как легко гнётся
+  const [hx, hy, hz] = s.half, sx = 2 * hx / 6, sy = hy, sz = 2 * hz / 3, m = s.mass;
+  const h = s.hull = { rest: new Float64Array(252), shape: new Float64Array(252), lo: new Float64Array(252), hi: new Float64Array(252), give: new Float64Array(LN), skin: [], tuck: .84, low: s.cy - hy + .05, yield: m * 11.5, R: len(s.half) + .15 };
+  for (let i = 0; i < LX; i++) for (let j = 0; j < LY; j++) for (let k = 0; k < LZ; k++) {
+    const n = id3(i, j, k), e = min(i, 6 - i), x = mix(-hx, hx, i / 6), z = mix(-hz, hz, k / 3);
+    h.rest.set([x, s.cy + mix(-hy, hy, j / 2), z], n * 3);
+    h.shape.set([x, j ? mix(h.low, s.cy - hy + 2 * hy * s.top[i], j / 2) : h.low + (e ? 0 : .06), j === 2 ? z * h.tuck : z], n * 3);
+    if (!e || j !== 1 || !k || k === 3) h.skin.push(n);
+    const cx = min(sx * (e === 0 ? .9 : e === 1 ? .68 : .2), e ? .62 : .95), cz = !k || k === 3 ? min(sz * .72, .46) : .22, cy = j === 2 ? min(sy * .6, .55) : .16;
+    h.lo.set([i < 3 ? -.12 : -cx, -cy, k < 2 ? -.14 : -cz], n * 3);
+    h.hi.set([i > 3 ? .12 : cx, j === 0 ? .22 : j === 2 && e === 1 ? .44 : .26, k < 2 ? cz : .14], n * 3);
+    h.give[n] = e === 0 ? 1 : e === 1 ? .7 : j === 2 ? .5 : .34;
+  }
+  const b = s.half.map(v => v * v);
+  h.invI = [1 / (m * (b[1] + b[2]) * .42), 1 / (m * (b[0] + b[2]) * .30), 1 / (m * (b[0] + b[1]) * .34)];
+}
+const LINKS = [];
+for (const [a, b, c] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, -1, 0], [1, 0, 1], [1, 0, -1], [0, 1, 1], [0, 1, -1]])
+  for (let i = 0; i < LX; i++) for (let j = 0; j < LY; j++) for (let k = 0; k < LZ; k++) {
+    const x = i + a, y = j + b, z = k + c;
+    if (x < LX && y >= 0 && y < LY && z >= 0 && z < LZ) LINKS.push([id3(i, j, k) * 3, id3(x, y, z) * 3, abs(a) + abs(b) + abs(c) === 1 ? .30 : .16]);
+  }
+
+function makeCar(kind, id, p, yaw = 0, v = 0, gen = id + 7) {
+  const s = KINDS[kind];
+  return { kind, s, h: s.hull, id, gen, sim: false, driver: false, p: [...p], q: qaxis([0, 1, 0], -yaw), v: [cos(yaw) * v, 0, sin(yaw) * v], w: [0, 0, 0],
+    in: { thr: 0, brk: 0, steer: 0, hand: false }, d: new Float64Array(252), dv: new Float64Array(252), set: new Float64Array(252), pin: new Uint8Array(LN),
+    soft: false, bent: false, dirty: true, crushT: 0, steer: 0, thr: 0, rpm: 850, gear: v ? 3 : 1, shiftT: 0, spin: [0, 0, 0, 0], wv: [0, 1, 2, 3].map(() => v / s.wheelR), toe: [0, 0, 0, 0], susp: [.42, .42, .42, .42], slip: [0, 0, 0, 0], contact: [0, 0, 0, 0],
+    health: 1, hitT: 9, hitV: 0, broken: 0, loose: 0, flipT: 0, idle: 0,
+    P: new Float64Array(252), lo: [0, 0, 0], hi: [0, 0, 0], move: [0, 0, 0], v0: [0, 0, 0], work: 0, bang: 0, slide: 0, im: 1 / s.mass, deep: false };
+}
+/* смещение точки кузова: трилинейно по решётке. То же самое делает вершинный шейдер */
+function latticeAt(s, d, x, y, z) {
+  const u = clamp((x / s.half[0] * .5 + .5) * 6, 0, 5.999), v = clamp(((y - s.cy) / s.half[1] * .5 + .5) * 2, 0, 1.999), w = clamp((z / s.half[2] * .5 + .5) * 3, 0, 2.999);
+  const i = u | 0, j = v | 0, k = w | 0, a = u - i, b = v - j, c = w - k;
+  let X = 0, Y = 0, Z = 0;
+  for (let q = 0; q < 8; q++) {
+    const e = q & 1, f = q >> 1 & 1, g = q >> 2, t = (e ? a : 1 - a) * (f ? b : 1 - b) * (g ? c : 1 - c), n = id3(i + e, j + f, k + g) * 3;
+    X += d[n] * t; Y += d[n + 1] * t; Z += d[n + 2] * t;
+  }
+  return [X, Y, Z];
+}
+function wheelHub(s, w, susp, d) {
+  const h = [w < 2 ? s.axF : s.axR, s.wheelR, w & 1 ? s.track : -s.track];
+  if (d) { const b = latticeAt(s, d, ...h); h[0] += b[0] * .8; h[1] += b[1] * .3; h[2] += b[2] * .8; }
+  h[1] += (susp - SUSP_REST) * s.susp;
+  return h;
+}
+function wheelBend(s, w, d) {
+  const x = w < 2 ? s.axF : s.axR, y = s.wheelR, z = w & 1 ? s.track : -s.track, q = (a, b) => latticeAt(s, d, x + a, y + b, z)[2];
+  return [clamp((q(.5, 0) - q(-.5, 0)) * .9, -.32, .32), clamp((q(0, .5) - q(0, 0)) * 1.1, -.42, .42)];
+}
+
+/* ---- мир: плоскость и твёрдые тела ---- */
+const solids = [];
+function solid(t, cx, cz, hx, hz, a, y0, ya, yb) { const s = { t, cx, cz, hx, hz, cs: cos(a), sn: sin(a), a, y0, ya, yb }; s.rx = t === 'cyl' ? hx : abs(s.cs) * hx + abs(s.sn) * hz; s.rz = t === 'cyl' ? hx : abs(s.sn) * hx + abs(s.cs) * hz; solids.push(s); return s; }
+const uv = (s, x, z) => [(x - s.cx) * s.cs + (z - s.cz) * s.sn, -(x - s.cx) * s.sn + (z - s.cz) * s.cs];
+const inFoot = (s, u, v) => s.t === 'cyl' ? u * u + v * v <= s.hx * s.hx : abs(u) <= s.hx && abs(v) <= s.hz;
+const slopeOf = s => s.t === 'wedge' ? (s.yb - s.ya) / (2 * s.hx) : 0;
+const topOf = (s, u) => s.t === 'wedge' ? s.ya + (s.yb - s.ya) * clamp(u + s.hx, 0, 2 * s.hx) / (2 * s.hx) : s.yb;
+const UP = [0, 1, 0], upOf = s => { const k = slopeOf(s); return k ? norm([-k * s.cs, 1, -k * s.sn]) : UP; };
+function ground(x, z, yMax) {
+  let y = 0, n = UP;
+  for (const s of solids) {
+    if (abs(x - s.cx) > s.rx || abs(z - s.cz) > s.rz) continue;
+    const [u, v] = uv(s, x, z);
+    if (!inFoot(s, u, v)) continue;
+    const t = topOf(s, u);
+    if (t <= yMax && t > y) { y = t; n = upOf(s); }
+  }
+  return { y, n };
+}
+
+/* ---- тело на время одного шага ---- */
+function pose(c) {
+  c.X = qrot(c.q, [1, 0, 0]); c.Y = qrot(c.q, UP); c.Z = qrot(c.q, [0, 0, 1]);
+  c.O = [...c.p]; c.G = add(c.p, mul(c.Y, c.s.cgY)); c.im = 1 / c.s.mass;
+}
+function setShell(c) {
+  pose(c);
+  c.work = c.bang = c.slide = 0; c.deep = false; c.v0 = [...c.v]; c.move = [0, 0, 0];
+  const { X, Y, Z, O, P, h, d, lo, hi } = c;
+  lo.fill(1e9); hi.fill(-1e9);
+  for (const n of h.skin) {
+    const m = n * 3, a = h.shape[m] + d[m], b = h.shape[m + 1] + d[m + 1], e = h.shape[m + 2] + d[m + 2];
+    for (let i = 0; i < 3; i++) { const q = P[m + i] = O[i] + X[i] * a + Y[i] * b + Z[i] * e; if (q < lo[i]) lo[i] = q; if (q > hi[i]) hi[i] = q; }
+  }
+}
+const turnIn = (c, a) => [dot(a, c.X), dot(a, c.Y), dot(a, c.Z)], toLocal = (c, p) => turnIn(c, sub(p, c.O)), toWorld = (c, l) => add(c.O, comb(c.X, c.Y, c.Z, l));
+const velAt = (c, p) => add(c.v, cross(c.w, sub(p, c.G)));
+const spinOf = (c, t) => { if (!c.im) return [0, 0, 0]; const l = turnIn(c, t), i = c.h.invI; return comb(c.X, c.Y, c.Z, [l[0] * i[0], l[1] * i[1], l[2] * i[2]]); };
+function push(c, p, J) { acc(c.v, J, c.im); acc(c.w, spinOf(c, cross(sub(p, c.G), J)), 1); }
+function roof(c, x) { const s = c.s, u = clamp((x / s.half[0] * .5 + .5) * 6, 0, 5.999), i = u | 0; return s.cy + s.half[1] * (2 * mix(s.top[i], s.top[i + 1], u - i) - 1); }
+const FACE = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
+/* точка внутри смятого кузова? Возвращает выход через ту сторону, откуда вошла */
+function inside(c, l, vl, rad, sides, over, under) {
+  const s = c.s, h = c.h, [hx, hy, hz0] = s.half, [x, y, z] = l;
+  if (!(abs(x) <= hx + rad + .15) || abs(z) > hz0 + rad + .15 || y < h.low - rad - .1 || y > s.cy + hy + rad + .2) return null;
+  const hz = hz0 * mix(1, h.tuck, sat((y - s.cy + hy * .3) / hy));
+  let ty = roof(c, x), xf = hx, xr = -hx, zl = -hz, zr = hz;
+  if (c.bent || c.soft) {
+    xf += latticeAt(s, c.d, hx, y, z)[0]; xr += latticeAt(s, c.d, -hx, y, z)[0];
+    zr += latticeAt(s, c.d, x, y, hz0)[2]; zl += latticeAt(s, c.d, x, y, -hz0)[2]; ty += latticeAt(s, c.d, x, s.cy + hy, z)[1];
+  }
+  const D = [xf - x + rad, x - xr + rad, zr - z + rad, z - zl + rad, ty - y + rad, y - h.low + rad], In = [-vl[0], vl[0], -vl[2], vl[2], -vl[1], vl[1]];
+  let best = 1e9, b = -1;
+  for (let k = 0; k < 6; k++) {
+    if (D[k] <= 0) return null;
+    if (sides && k > 3) continue;
+    const way = k === 4 ? D[k] + over : k === 5 ? D[k] + under : D[k], i = max(In[k], 0);
+    let q = way / (i + .5);
+    if (way > D[k] && way > .16 + .03 * i) q *= 5;
+    if (q < best) { best = q; b = k; }
+  }
+  return b < 0 ? null : { n: FACE[b], depth: D[b] };
+}
+
+/* ---- поиск контактов ---- */
+let hits = [];
+const hit = (a, b, p, n, depth, na, nb, grip, wide = 1) => { const h = { a, b, p, n, depth, na, nb, grip, wide, cap: 1e18, e: 0, jn: 0, jt: 0, left: 0, part: 1, mid: 0, level: false }; hits.push(h); return h; };
+function wayOut(id, near, p, v, from) {
+  const s = solids[id], [u, w] = uv(s, p[0], p[2]);
+  if (p[1] <= s.y0 || !inFoot(s, u, w)) return null;
+  const ty = topOf(s, u);
+  if (p[1] >= ty) return null;
+  let best = 1e9, out = null, first = true;
+  const face = (m, d, side) => {
+    if (d < 0) return;
+    let q = d / (max(-dot(v, m), 0) + .5);
+    if (dot(sub(from, p), m) + .25 < d) q += 20;
+    if (side && (d > .02 || !first)) for (const o of near) if (o !== id) {
+      const r = solids[o], t = add(p, mul(m, d + .04)), [a, b] = uv(r, t[0], t[2]);
+      if (t[1] > r.y0 && inFoot(r, a, b) && t[1] < topOf(r, a)) { q += 10; break; }
+    }
+    first = false;
+    if (q < best) { best = q; out = { n: m, depth: d }; }
+  };
+  const up = upOf(s), dt = (ty - p[1]) * up[1];
+  if (dt < .07 && from[1] > ty - .1) return { n: up, depth: dt };
+  face(up, dt, false);
+  if (s.y0 > .5) face([0, -1, 0], p[1] - s.y0, false);
+  if (s.t === 'cyl') {
+    const r = hypot(u, w);
+    face(r > .01 ? [(u * s.cs - w * s.sn) / r, 0, (u * s.sn + w * s.cs) / r] : norm([from[0] - p[0], 0, from[2] - p[2]]), s.hx - r, true);
+  } else {
+    face([s.cs, 0, s.sn], s.hx - u, true);
+    if (s.t === 'box') face([-s.cs, 0, -s.sn], s.hx + u, true);
+    face([-s.sn, 0, s.cs], s.hz - w, true); face([s.sn, 0, -s.cs], s.hz + w, true);
+  }
+  return out;
+}
+function touchWorld(c) {
+  const { P, h, lo, hi } = c, at = n => [P[n * 3], P[n * 3 + 1], P[n * 3 + 2]];
+  if (lo[1] < .02) for (const n of h.skin) if (P[n * 3 + 1] < 0) hit(c, null, at(n), UP, -P[n * 3 + 1], n, -1, .42);
+  const near = [];
+  solids.forEach((q, i) => { if (!(q.y0 > hi[1] || max(q.ya, q.yb) < lo[1] || q.cx + q.rx < lo[0] || q.cx - q.rx > hi[0] || q.cz + q.rz < lo[2] || q.cz - q.rz > hi[2])) near.push(i); });
+  for (const id of near) {
+    const q = solids[id];
+    for (const nd of h.skin) {
+      const p = at(nd);
+      if (abs(p[0] - q.cx) > q.rx || abs(p[2] - q.cz) > q.rz) continue;
+      const vp = velAt(c, p), o = wayOut(id, near, p, vp, c.G);
+      if (!o) continue;
+      let { n, depth } = o;
+      if (n[1] < .3 && q.t !== 'cyl') {        // нос заезжает на ступеньку, а не втыкается в неё
+        const lift = topOf(q, clamp(uv(q, p[0], p[2])[0], -q.hx, q.hx)) - p[1];
+        if (lift < .27 && c.G[1] + .1 > p[1] + lift && dot(n, c.X) * (dot(vp, c.X) + c.in.thr) < 0) { n = norm([n[0] * .45, n[1] * .45 + 1, n[2] * .45]); depth = lift * n[1]; }
+      }
+      hit(c, null, p, n, depth, nd, -1, n[1] > .7 ? .42 : .20);
+    }
+    const rad = q.t === 'cyl' ? q.hx : 0;      // столбы и углы проскальзывают между узлами: проверяем их рёбра против кузова
+    if (rad > .6) continue;
+    for (let e = 0; e < (rad ? 1 : 4); e++) {
+      const u = rad ? 0 : e & 1 ? q.hx : -q.hx, v = rad ? 0 : e & 2 ? q.hz : -q.hz, x = q.cx + u * q.cs - v * q.sn, z = q.cz + u * q.sn + v * q.cs;
+      if (x < lo[0] - rad || x > hi[0] + rad || z < lo[2] - rad || z > hi[2] + rad) continue;
+      const y0 = max(q.y0, lo[1]), y1 = min(topOf(q, u), hi[1]);
+      if (y1 < y0 + (rad ? .03 : .24)) continue;
+      let bn, bd = 1e9, by = 0;
+      for (let k = 0; k < 4; k++) {
+        const p = [x, mix(y0, y1, .1 + .8 * k / 3), z], o = inside(c, toLocal(c, p), mul(turnIn(c, velAt(c, p)), -1), rad, c.Y[1] > .6, 0, 0);
+        if (o && o.depth < bd) { bd = o.depth; bn = o.n; by = p[1]; }
+      }
+      if (bn) hit(c, null, [x, by, z], mul(comb(c.X, c.Y, c.Z, bn), -1), bd, -1, -1, .22, rad ? 3.2 : 2.2);
+    }
+  }
+}
+function touchPair(a, b) {
+  for (let i = 0; i < 3; i++) if (a.lo[i] > b.hi[i] || b.lo[i] > a.hi[i]) return;
+  const level = dot(a.Y, b.Y) > .75;
+  for (let side = 0; side < 2; side++) {
+    const p = side ? b : a, q = side ? a : b;
+    for (const nd of p.h.skin) {
+      const w = [p.P[nd * 3], p.P[nd * 3 + 1], p.P[nd * 3 + 2]];
+      if (w[0] < q.lo[0] || w[0] > q.hi[0] || w[1] < q.lo[1] || w[1] > q.hi[1] || w[2] < q.lo[2] || w[2] > q.hi[2]) continue;
+      let over = 0, under = 0;
+      const lq = toLocal(q, w);
+      if (level && !(p.s.mass > 2.2 * q.s.mass && len(sub(p.v, q.v)) > 15)) { const lp = toLocal(p, w); over = max(0, lp[1] - p.h.low); under = max(0, roof(p, lp[0]) - lp[1]); }
+      const o = inside(q, lq, turnIn(q, sub(velAt(p, w), velAt(q, w))), 0, false, over, under);
+      if (!o) continue;
+      let n = comb(q.X, q.Y, q.Z, o.n);
+      const flat = level && abs(n[1]) < .65;
+      if (flat) n = norm([n[0], 0, n[2]]);
+      const h = side ? hit(a, b, w, mul(n, -1), o.depth, -1, nd, .25) : hit(a, b, w, n, o.depth, nd, -1, .25);
+      if (flat) { h.level = true; h.mid = (max(w[1] - over, w[1] - lq[1] + q.h.low) + min(w[1] + under, w[1] - lq[1] + roof(q, lq[0]))) * .5; }
+    }
+  }
+}
+
+/* ---- металл ---- */
+function nodeNoise(gen, n, ch) {               // -1..1, у каждой машины свой постоянный узор
+  let h = Math.imul(gen, 73856093) ^ Math.imul(n, 19349663) ^ Math.imul(ch, 83492791);
+  h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15;
+  return (h & 0xffff) / 32768 - 1;
+}
+function clampNode(h, d, m) { for (let i = m; i < m + 3; i++) d[i] = clamp(d[i], h.lo[i], h.hi[i]); }
+let full = 0;                                  // какая доля хода металла уже израсходована
+const W = new Float64Array(LN), DD = new Float64Array(252);
+function dent(c, node, at, m, depth) {         // вдавить кожу вдоль m; вернуть, сколько глубины забрал металл
+  const h = c.h, d = c.d;
+  if (depth <= 0) return 0;
+  const used = n => { let cap = 0, t = 0; for (let i = 0; i < 3; i++) { cap += abs(m[i]) * (m[i] > 0 ? h.hi[n * 3 + i] : -h.lo[n * 3 + i]); t += d[n * 3 + i] * m[i]; } return t / max(.05, cap); };
+  const fold = (n, a) => {                     // панель, которую жмут с торца, складывается: следующий ряд узлов вспучивается
+    const i = n / 12 | 0, j = (n / 4 | 0) % 3, k = n % 4;
+    if (abs(m[0]) > .6) {
+      const q = i + (m[0] > 0 ? 1 : -1);
+      if (q < 0 || q >= LX) return;
+      const b = id3(q, j, k), r = .7 + .3 * nodeNoise(c.gen, b, 1), side = !k || k === 3;
+      if (j === 2) d[b * 3 + 1] += a * .66 * r * (side ? .55 : 1);
+      if (side) d[b * 3 + 2] += (k ? 1 : -1) * a * .2 * r;
+      clampNode(h, d, b * 3);
+    } else if (m[1] < -.6 && j === 2) for (const e of [0, 3]) { const b = id3(i, 1, e); d[b * 3 + 2] += (e ? 1 : -1) * a * .16; clampNode(h, d, b * 3); }
+    const t = [0, nodeNoise(c.gen, n, 2), nodeNoise(c.gen, n, 3)], tm = dot(t, m);
+    for (let i = 0; i < 3; i++) d[n * 3 + i] += (t[i] - m[i] * tm) * a * .2;
+    clampNode(h, d, n * 3);
+  };
+  c.soft = true; c.crushT = 0;
+  if (node >= 0) {
+    const q = node * 3, o = [d[q], d[q + 1], d[q + 2]];
+    for (let i = 0; i < 3; i++) d[q + i] += m[i] * depth;
+    clampNode(h, d, q); c.pin[node] = 1;
+    const got = dot([d[q] - o[0], d[q + 1] - o[1], d[q + 2] - o[2]], m);
+    fold(node, got); full = max(full, used(node));
+    return got;
+  }
+  const q0 = latticeAt(c.s, d, ...at);
+  for (const n of h.skin) {
+    const x = h.shape[n * 3] - at[0], y = (h.shape[n * 3 + 1] - at[1]) * .45, z = h.shape[n * 3 + 2] - at[2];
+    W[n] = x * m[0] + y * m[1] + z * m[2] > .5 ? 0 : exp(-(x * x + y * y + z * z) / .3);
+  }
+  for (let it = 0; it < 2; it++) {
+    DD.fill(0);
+    for (const n of h.skin) for (let i = 0; i < 3; i++) DD[n * 3 + i] = m[i] * W[n];
+    const ww = max(.12, dot(latticeAt(c.s, DD, ...at), m)), left = depth - dot(sub(latticeAt(c.s, d, ...at), q0), m);
+    if (left < .002) break;
+    for (const n of h.skin) {
+      if (W[n] < .02) continue;
+      const a = min(left * W[n] / ww, depth * 1.6);
+      for (let i = 0; i < 3; i++) d[n * 3 + i] += m[i] * a;
+      clampNode(h, d, n * 3);
+      if (W[n] > .5) c.pin[n] = 1;
+      if (W[n] > .35 && !it) { fold(n, a * .7); full = max(full, used(n) * W[n]); }
+    }
+  }
+  return max(0, dot(sub(latticeAt(c.s, d, ...at), q0), m));
+}
+const WAS = new Float64Array(252);
+function bendStep(c, kick, dt) {               // шаг решётки: пружины к запомненной форме, связи, текучесть
+  const { h, d, dv, set, pin } = c, { rest, give } = h;
+  WAS.set(d); c.crushT += dt;
+  let big = 0;
+  for (let n = 0, m = 0; n < LN; n++, m += 3) {
+    if (pin[n]) { dv[m] = dv[m + 1] = dv[m + 2] = 0; continue; }
+    const g = give[n], w = mix(54, 27, g), f = 1 / (1 + .6 * w * dt);
+    for (let i = 0; i < 3; i++) dv[m + i] = (dv[m + i] + (set[m + i] - d[m + i]) * w * w * dt - kick[i] * .2 * g) * f;
+    const l = hypot(dv[m], dv[m + 1], dv[m + 2]), k = l > 22 ? 22 / l : 1;
+    for (let i = 0; i < 3; i++) d[m + i] += (dv[m + i] *= k) * dt;
+  }
+  for (let it = 0; it < 2; it++) for (const [a, b, kk] of LINKS) {
+    const rx = rest[a] - rest[b], ry = rest[a + 1] - rest[b + 1], rz = rest[a + 2] - rest[b + 2];
+    const x = rx + d[a] - d[b], y = ry + d[a + 1] - d[b + 1], z = rz + d[a + 2] - d[b + 2], la = sqrt(x * x + y * y + z * z);
+    const X = rx + set[a] - set[b], Y = ry + set[a + 1] - set[b + 1], Z = rz + set[a + 2] - set[b + 2], lb = sqrt(X * X + Y * Y + Z * Z), l0 = sqrt(rx * rx + ry * ry + rz * rz);
+    if (la < 1e-4) continue;
+    let k = kk, e = la - lb;
+    if (la > l0 * 1.08) { k = .45; e = max(e, la - l0 * 1.08); }
+    if (la < l0 * .24) { k = .5; e = la - l0 * .24; }
+    const ga = pin[a / 3] ? .02 : give[a / 3], gb = pin[b / 3] ? .02 : give[b / 3], q = e * k / (la * (ga + gb));
+    d[a] -= x * q * ga; d[a + 1] -= y * q * ga; d[a + 2] -= z * q * ga;
+    d[b] += x * q * gb; d[b + 1] += y * q * gb; d[b + 2] += z * q * gb;
+  }
+  for (let a = 0; a < 72; a++) {               // ряды узлов не проходят друг сквозь друга
+    const b = a + 12, r = rest[b * 3] - rest[a * 3], g = r + d[b * 3] - d[a * 3];
+    if (g < r * .16) { const q = r * .16 - g, t = pin[a] === pin[b] ? give[a] / (give[a] + give[b]) : pin[b]; d[a * 3] -= q * t; d[b * 3] += q * (1 - t); }
+  }
+  for (let n = 0, m = 0; n < LN; n++, m += 3) {
+    clampNode(h, d, m);
+    const ex = d[m] - set[m], ey = d[m + 1] - set[m + 1], ez = d[m + 2] - set[m + 2], l = sqrt(ex * ex + ey * ey + ez * ez), y = mix(.034, .046, give[n]);
+    if (l > y) { const k = 1 - y / l; set[m] += ex * k; set[m + 1] += ey * k; set[m + 2] += ez * k; }
+    for (let i = m; i < m + 3; i++) dv[i] = mix(dv[i], (d[i] - WAS[i]) / dt, .5);
+    let v = hypot(dv[m], dv[m + 1], dv[m + 2]);
+    if (v > 22) { const k = 22 / v; dv[m] *= k; dv[m + 1] *= k; dv[m + 2] *= k; v = 22; }
+    big = max(big, l * 6, v); pin[n] = 0;
+  }
+  if (c.crushT > .35 && big < .06) { d.set(set); dv.fill(0); c.soft = false; }
+  if (!c.bent) for (let i = 0; i < 252; i++) if (abs(d[i]) > .004) { c.bent = true; break; }
+  if (c.bent) for (let w = 0; w < 4; w++) c.toe[w] = wheelBend(c.s, w, d)[0];
+  c.dirty = true;
+}
+
+/* ---- импульсы. Пока металл мнётся, контакт держит только силу текучести; смялся до конца - становится жёстким ---- */
+function resolve(dt) {
+  for (const h of hits) {
+    const { a, b, n } = h, ra = sub(h.p, a.G), rb = b ? sub(h.p, b.G) : [0, 0, 0];
+    if (h.level) {
+      const rv = dot(sub(b.v, a.v), n), even = mix(.75, .30, smooth(16, 30, rv)), dive = .16 * smooth(5, 22, rv);
+      ra[1] = mix(h.mid - a.G[1], -.08 * a.s.cgY, even) - dive * abs(dot(n, a.X));
+      rb[1] = mix(h.mid - b.G[1], -.08 * b.s.cgY, even) - dive * abs(dot(n, b.X));
+    }
+    let rel = add(a.v, cross(a.w, ra));
+    if (b) rel = sub(rel, add(b.v, cross(b.w, rb)));
+    h.v0 = -dot(rel, n);
+    const tv = add(rel, mul(n, h.v0));
+    h.vt = len(tv); h.t = h.vt > .01 ? mul(tv, 1 / h.vt) : norm(cross(n, [.31, .2, .93]));
+    h.an = cross(ra, n); h.at = cross(ra, h.t); h.ian = spinOf(a, h.an); h.iat = spinOf(a, h.at);
+    let kn = a.im + dot(h.an, h.ian), kt = a.im + dot(h.at, h.iat);
+    if (b) { h.bn = cross(rb, n); h.bt = cross(rb, h.t); h.ibn = spinOf(b, h.bn); h.ibt = spinOf(b, h.bt); kn += b.im + dot(h.bn, h.ibn); kt += b.im + dot(h.bt, h.ibt); }
+    h.mn = kn > 0 ? 1 / kn : 0; h.mt = kt > 0 ? 1 / kt : 0; h.left = h.depth - .012;
+    if (h.v0 < 1.1) { h.e = h.v0 > 1 ? .12 : 0; h.part = b ? .5 : 1; continue; }
+    let ya = a.h.yield, yb = b ? b.h.yield : 1e9;
+    if (b) { const A = ya, B = yb; if (abs(dot(n, a.Z)) > .7) ya = min(A, B * 3.5); if (abs(dot(n, b.Z)) > .7) yb = min(B, A * 3.5); }
+    h.part = b ? yb / (ya + yb) : 1;
+    full = 0;
+    const la = toLocal(a, h.p), ma = turnIn(a, n), lb = b && toLocal(b, h.p), mb = b && turnIn(b, mul(n, -1));
+    let took = dent(a, h.na, la, ma, h.depth * h.part);
+    if (b) {
+      took += dent(b, h.nb, lb, mb, h.depth * (1 - h.part));
+      if (h.depth - took > .02) { took += dent(a, h.na, la, ma, h.depth - took); if (h.depth - took > .02) took += dent(b, h.nb, lb, mb, h.depth - took); }
+    }
+    h.left = h.depth - took;
+    if (h.left < .03) h.cap = min(ya, yb) * dt * h.wide * (b ? .62 : 1) * (1 + 2.6 * full * full); else h.e = .08;
+  }
+  const N = hits.length;
+  for (let it = 0; it < 10; it++) for (let q = 0; q < N; q++) {
+    const h = hits[it & 1 ? N - 1 - q : q], { a, b, n, t } = h, ima = a.im, imb = b ? b.im : 0;
+    let vn = dot(a.v, n) + dot(a.w, h.an);
+    if (b) vn -= dot(b.v, n) + dot(b.w, h.bn);
+    let j = clamp(h.jn + (h.e * h.v0 - vn) * h.mn * .8, 0, h.cap), d = j - h.jn;
+    h.jn = j; acc(a.v, n, d * ima); acc(a.w, h.ian, d);
+    if (b) { acc(b.v, n, -d * imb); acc(b.w, h.ibn, -d); }
+    let vt = dot(a.v, t) + dot(a.w, h.at);
+    if (b) vt -= dot(b.v, t) + dot(b.w, h.bt);
+    const mx = h.grip * h.jn;
+    j = clamp(h.jt - vt * h.mt * .8, -mx, mx); d = j - h.jt; h.jt = j;
+    acc(a.v, t, d * ima); acc(a.w, h.iat, d);
+    if (b) { acc(b.v, t, -d * imb); acc(b.w, h.ibt, -d); }
+  }
+  for (const h of hits) if (h.jn > 0) {
+    const { a, b, n } = h;
+    const v1 = -(dot(a.v, n) + dot(a.w, h.an) - (b ? dot(b.v, n) + dot(b.w, h.bn) : 0)), e = h.v0 > 1.6 ? h.jn * max(0, h.v0 + v1) * .5 : 0;
+    a.work += e * h.part * a.im; if (b) b.work += e * (1 - h.part) * b.im;
+    for (const s of b ? [a, b] : [a]) {
+      if (h.v0 > s.bang) { s.bang = h.v0; s.at = h.p; s.away = s === a ? n : mul(n, -1); s.foe = s === a ? b : a; }
+      if (h.vt > 2.2 && h.vt > s.slide) { s.slide = h.vt; s.slideP = h.p; s.slideV = mul(h.t, s === a ? h.vt : -h.vt); }
+    }
+  }
+  for (const h of hits) if (h.b && h.left > .45) h.a.deep = h.b.deep = true;
+  for (let it = 0; it < 3; it++) for (const h of hits) {
+    const im = h.a.im + (h.b ? h.b.im : 0);
+    let d = h.left - dot(h.b ? sub(h.a.move, h.b.move) : h.a.move, h.n);
+    if (d <= 0 || im <= 0) continue;
+    d = min(d * .45, .22) / im; acc(h.a.move, h.n, d * h.a.im); if (h.b) acc(h.b.move, h.n, -d * h.b.im);
+  }
+}
+
+/* ---- езда: подвеска, шины, двигатель ---- */
+let simT = 0;
+const gearTop = (s, g) => s.vmax * 1.05 * .27 ** ((s.feel.gears - g) / (s.feel.gears - 1));
+function driveCar(c, dt) {
+  const { s, v, w: om, X, Y, Z } = c, f = s.feel, m = s.mass, sp = dot(v, X), side = dot(v, Z), a = abs(sp), T = s.susp, dead = c.health <= 0;
+  let thr = dead ? 0 : c.in.thr, brk = c.in.brk;
+  if (thr < 0 && sp > 1.2) { brk = max(brk, -thr); thr = 0; }
+  if (thr > 0 && sp < -1.2) { brk = max(brk, thr); thr = 0; }
+  c.thr = damp(c.thr, abs(thr), 12, dt); v[1] -= CAR_G * dt; c.shiftT = max(0, c.shiftT - dt);
+  const wb = s.axF - s.axR, V = hypot(sp, side), beta = V > 3 && c.gear > 0 ? atan2(side, sp) * sat((V - 3) / 5) : 0, lock = min(s.steer, atan(wb * CAR_G * s.grip * 1.12 / max(a * a, 1)) + .055);
+  let want = c.in.steer * lock;
+  if (sp > 3) want = clamp(want + clamp(beta * .62, -.42, .42), -s.steer, s.steer);
+  c.steer = damp(c.steer, want, (abs(want) < abs(c.steer) || want * c.steer < 0 ? 11 : 6.5) * f.turn, dt);
+  let fwd = 0; for (let w = 0; w < 4; w++) fwd += c.wv[w] * s.wheelR * (w < 2 ? s.drive : 1 - s.drive); fwd /= 2;
+  const rev = thr < 0 || (thr === 0 && sp < -.6 && c.gear === 0);
+  if (rev) c.gear = 0; else if (c.gear < 1) c.gear = 1;
+  const vg = rev ? 9.5 : gearTop(s, c.gear), x = abs(fwd) / vg;
+  if (!rev && c.shiftT <= 0) { if (x > .95 && c.gear < f.gears && a > vg * .7) { c.gear++; c.shiftT = .17; } else if (c.gear > 1 && a < gearTop(s, c.gear - 1) * (thr > .8 ? .72 : .5)) c.gear--; }
+  let fine = mix(.5, 1, sat((c.health - .08) / .45));
+  if (c.health < .25 && (simT * 1.7 + c.id) % 1 < .22) fine *= .3;
+  let pw = 0;
+  if (thr !== 0 && c.shiftT <= 0 && x < 1.03) { const q = max(x, .3); pw = s.power * f.pull * 1000 * (.72 + .9 * q - .75 * q * q) / (.87 * vg) * thr * fine * (rev ? .55 : 1); }
+  c.rpm = damp(c.rpm, dead ? 0 : 850 + (f.red - 850) * max(min(x, 1.08), x < .35 ? c.thr * .34 : 0), c.shiftT > 0 ? 9 : 16, dt);
+  const hub = [], comp = [-1, -1, -1, -1], N0 = [], gr = [];
+  for (let w = 0; w < 4; w++) {
+    N0[w] = m * CAR_G * (w < 2 ? -s.axR : s.axF) / wb * .5; c.contact[w] = 0;
+    if (c.broken >> (PART.WHEEL + w) & 1 || Y[1] < .3) continue;
+    const p = hub[w] = toWorld(c, wheelHub(s, w, 0, c.bent ? c.d : null)), ym = p[1] + T * Y[1] + .08, g = gr[w] = ground(p[0], p[2], ym);
+    for (const q of [.66, -.66]) { const e = ground(p[0] + X[0] * s.wheelR * q, p[2] + X[2] * s.wheelR * q, ym).y - s.wheelR * .249; if (e > g.y) g.y = e; }
+    comp[w] = (g.y + s.wheelR - p[1]) / max(.35, Y[1]);
+  }
+  const tc = c.in.hand ? 1.6 : f.spin, first = Math.round(simT * 120) & 1;
+  let down = 0, slam = 6, slamP = null;
+  for (let i = 0; i < 4; i++) {
+    const w = i ^ first, front = w < 2;
+    if (comp[w] <= 0) {
+      c.susp[w] = damp(c.susp[w], 0, 12, dt); c.slip[w] = 0;
+      c.wv[w] = damp(c.wv[w], front && s.drive < .4 ? c.wv[w] : c.thr > .1 ? vg * 1.05 * sgn(thr) / s.wheelR : 0, brk > .1 ? 9 : 1.6, dt); c.spin[w] += c.wv[w] * dt;
+      continue;
+    }
+    c.contact[w] = 1; down++;
+    const k = N0[w] / (SUSP_REST * T), z = comp[w], gp = [hub[w][0], gr[w].y, hub[w][2]], n = gr[w].n, vc = velAt(c, gp), vd = -dot(vc, n) / max(.4, dot(Y, n));
+    const cd = 2 * sqrt(k * N0[w] / CAR_G) * (vd > 0 ? .30 : .46);
+    let load = k * z + cd * vd + k * .16 * (z - max(0, comp[w ^ 1]));
+    if (z > T * .9) load += k * 7 * (z - T * .9);
+    const N = clamp(load, 0, N0[w] * 6);
+    if (z > T * .85 && c.susp[w] < .8 && vd > slam) { slam = vd; slamP = sub(hub[w], c.O); }
+    c.susp[w] = clamp(z / T, 0, 1.45);
+    const st = (front ? c.steer : 0) + c.toe[w], hd = add(mul(X, cos(st)), mul(Z, sin(st))), u = norm(sub(hd, mul(n, dot(hd, n)))), r = cross(u, n);
+    const vx = dot(vc, u), vy = dot(vc, r), hold = N0[w] / CAR_G / dt, over = N / N0[w], F = s.grip * (front ? f.front : f.rear) * (1.04 - .06 * min(over, 3)) * (1 - 1.1 * abs(c.toe[w])) * N;
+    let fx, fy, sl;
+    if (c.in.hand && !front) {
+      const vv = hypot(vx, vy) + 1e-4, q = min(F * (a > 4 ? .66 : 1), vv * hold * .5) / vv;
+      fx = -vx * q; fy = -vy * q * .82; c.wv[w] = damp(c.wv[w], 0, 26, dt); sl = vv;
+    } else {
+      const stop = (brk * s.brake + (c.thr < .05 ? .045 : .012)) * N, slow = abs(vy) * hold * .42;
+      fy = clamp(-sin(1.45 * atan(13.5 * vy / (abs(vx) + .9))) * F, -slow, slow);
+      const bf = min(min(stop, F * .95), abs(vx) * hold * .8);
+      let go = pw * (front ? s.drive : 1 - s.drive) * .5;
+      if (tc < 1) { const q = abs(fy) / (F + 1), mx = F * tc * sqrt(max(.12, 1 - .72 * q * q)); go = clamp(go, -mx, mx); }
+      const sp4 = abs(go) > F * .97;
+      fx = clamp(go, -F * .96, F * .96) - sgn(vx) * bf;
+      if (sp4) fx = clamp(fx, -F * .88, F * .88);
+      const us = min(1, abs(fx) / (F + 1)), room = F * sqrt(1 - .8 * us * us) * (sp4 ? .72 : 1);
+      fy = clamp(fy, -room, room);
+      let roll = vx / s.wheelR; const extra = sp4 ? min(abs(go) / (F + 1) - .96, tc - .9) * 26 : 0;
+      if (bf > F * .93 && a > 6) roll *= .8;
+      c.wv[w] = damp(c.wv[w], roll + sgn(go) * max(0, extra), sp4 ? 7 : 30, dt); sl = hypot(vy, c.wv[w] * s.wheelR - vx);
+    }
+    c.spin[w] += c.wv[w] * dt;
+    push(c, add(gp, mul(Y, s.cgY * .9 * (1 - f.lean))), mul(add(mul(u, fx), mul(r, fy)), dt));
+    push(c, gp, mul(n, N * dt));
+    c.slip[w] = sat((sl - 2.4) / 6) * sat(over * 1.2);
+  }
+  if (slam > 6.3 && c.hitT > .15) {            // жёсткое приземление
+    const l = turnIn(c, slamP); l[1] += .1;
+    dent(c, -1, l, UP, clamp((slam - 6) * .022, 0, .2)); c.health = max(0, c.health - (slam - 6) ** 2 * .0022); c.hitT = 0; c.hitV = slam * .6; c.slam = slam;
+  }
+  const yaw = r => acc(om, Y, -r), turn = -dot(om, Y);
+  if (down >= 2) {                             // аркадная часть: ручник бросает зад, занос сам ловится
+    if (c.in.hand && V > 4 && turn * c.in.steer < 1.7) yaw(c.in.steer * 4.2 * f.hand * sat(V / 9) * dt);
+    if (!c.in.hand && V > 4) { const past = abs(beta) > 1.62, al = past ? beta - sgn(beta) * Math.PI : beta; yaw(clamp(al, -.8, .8) * 4.2 * sat(V / 12) * dt); if (!past && turn * beta < 0) yaw(-turn * min(1, sat((abs(beta) - .38) * 3) * 11 * dt)); }
+    const mx = CAR_G * s.grip * 1.3 / max(a, 5) + (c.in.hand ? 1.3 : .15);
+    if (abs(turn) > mx) yaw(-sgn(turn) * min(abs(turn) - mx, 1) * 7 * dt);
+    if (abs(c.in.steer) < .05) yaw(-turn * min(1, .9 + a * .03) * dt);
+  } else if (!down) { acc(om, cross(Y, UP), 2.2 * max(0, Y[1]) * dt); for (let i = 0; i < 3; i++) om[i] *= 1 - .9 * dt; yaw(c.in.steer * 1.3 * dt); }
+  if (Y[1] < .4 && len(v) < 3 && c.driver && !dead) {
+    c.flipT += dt;
+    if (c.flipT > (c.in.thr || c.in.steer ? .5 : 1.4)) { const d = abs(Z[1]) < .35 && abs(c.in.steer) > .1 ? c.in.steer : Z[1] >= 0 ? 1 : -1; acc(om, X, (2.4 * d - dot(om, X)) * 9 * dt); v[1] += CAR_G * .35 * dt; }
+  } else c.flipT = max(0, c.flipT - dt * 2);
+  const cd = min(len(v) * s.power * 840 / (s.vmax ** 3 * m), .5) * dt; for (let i = 0; i < 3; i++) v[i] *= 1 - cd;
+  if (down) acc(v, Y, -a * a * .0007 * CAR_G * .5 * dt);
+  for (let i = 0; i < 3; i++) om[i] *= 1 - .25 * dt;
+}
+
+/* ---- что отваливается ---- */
+const EV = [];                                 // события шага: {t:'part'|'crash'|'scrape', ...}
+const hasPart = (s, p) => !((p === 6 || p === 7) && !s.rear);
+function tearOff(c, part, kick = [0, 0, 0]) { if (c.broken >> part & 1 || !hasPart(c.s, part)) return; c.broken |= 1 << part; c.loose &= ~(1 << part); EV.push({ t: 'part', c, part, kick }); }
+function shed(c, bang, out) {
+  const { d, dv, s } = c, D = (i, j, k, a) => d[id3(i, j, k) * 3 + a], L = (i, j, k) => { const n = id3(i, j, k) * 3; return hypot(d[n], d[n + 1], d[n + 2]); };
+  const test = (p, amt, loose, off) => { if (c.broken >> p & 1) return; if (amt > off) tearOff(c, p, out); else if (amt > loose && hasPart(s, p)) c.loose |= 1 << p; };
+  let f = 0, b = 0, hood = 0, boot = 0;
+  for (let k = 0; k < 4; k++) {
+    for (let j = 0; j < 2; j++) { f = max(f, -D(6, j, k, 0)); b = max(b, D(0, j, k, 0)); }
+    hood = max(hood, -D(6, 2, k, 0) * .8, D(5, 2, k, 1) * 2); boot = max(boot, D(0, 2, k, 0) * .8, D(1, 2, k, 1) * 2);
+  }
+  test(0, f, .1, bang > 9 ? .33 : 9); test(1, b, .1, bang > 9 ? .33 : 9); test(2, hood, .2, bang > 17 ? .52 : 9); test(3, boot, .2, bang > 15 ? .5 : 9);
+  test(16, L(6, 1, 0), 9, .07); test(17, L(6, 1, 3), 9, .07);
+  for (let p = 4; p < 8; p++) {
+    const rt = p & 1, i = clamp(Math.round(((s.doorX + (p > 5 ? -1.05 : .1)) / s.half[0] * .5 + .5) * 6), 1, 5);
+    test(p, D(i, 1, rt ? 3 : 0, 2) * (rt ? -1 : 1), .13, bang > 11 ? .3 : 9);
+  }
+  const sh = (i, k) => { const n = id3(i, 2, k) * 3; return L(i, 2, k) + hypot(dv[n], dv[n + 1], dv[n + 2]) * .012; };
+  let gf = 0, gr = 0, gl = 0, gt = 0;
+  for (let k = 0; k < 4; k++) { gf = max(gf, sh(4, k)); gr = max(gr, sh(1, k)); }
+  for (let i = 2; i < 5; i++) { gl = max(gl, sh(i, 0)); gt = max(gt, sh(i, 3)); }
+  test(8, gf, 9, .115); test(9, gr, 9, .17); test(10, gl, 9, .11); test(11, gt, 9, .11);
+  if (bang > 15 && !(c.sturdy && c.health > 0)) for (let w = 0; w < 4; w++) if (len(latticeAt(s, d, ...wheelHub(s, w, SUSP_REST, null))) > .34 + .16 * nodeNoise(c.gen, w, 7)) tearOff(c, PART.WHEEL + w, add(out, mul(c.Z, w & 1 ? 2 : -2)));
+}
+
+/* ---- один шаг ---- */
+function stepWorld(cars, dt) {
+  hits = [];
+  const act = [];
+  for (const c of cars) {
+    c.hitT += dt;
+    if (!c.sim) { if (c.soft) bendStep(c, [0, 0, 0], dt); continue; }
+    if (!c.driver && !c.soft && len(c.v) < .09 && len(c.w) < .09) { if ((c.idle += dt) > .8) { c.sim = false; c.v.fill(0); c.w.fill(0); c.wv.fill(0); continue; } } else c.idle = 0;
+    pose(c); driveCar(c, dt); setShell(c); act.push(c);
+  }
+  const done = new Set();
+  for (let k = 0; k < act.length; k++) {
+    const a = act[k]; done.add(a);
+    for (const o of cars) {
+      if (done.has(o)) continue;
+      const R = a.h.R + o.h.R, d = sub(o.p, a.O);
+      if (dot(d, d) > R * R) continue;
+      const on = act.includes(o);
+      if (!on) { setShell(o); o.im = 0; }      // спящая машина стоит как скала, пока её не толкнут как следует
+      const from = hits.length;
+      touchPair(a, o);
+      if (on) continue;
+      let hard = 0;
+      for (let q = from; q < hits.length; q++) hard = max(hard, -dot(sub(velAt(a, hits[q].p), o.v), hits[q].n));
+      if (hard > .22) { o.sim = true; o.idle = 0; o.im = 1 / o.s.mass; act.push(o); }
+    }
+    touchWorld(a);
+  }
+  resolve(dt);
+  for (const c of act) {
+    let l = len(c.move);
+    if (l > .14 && !c.deep) c.move = mul(c.move, .14 / l);
+    l = len(c.w);
+    if (l > 9) { c.w = mul(c.w, 9 / l); l = 9; }
+    if (l > 1e-5) c.q = qnorm(qmul(qaxis(mul(c.w, 1 / l), l * dt), c.q));
+    const Y = qrot(c.q, UP);
+    for (let i = 0; i < 3; i++) c.p[i] = c.G[i] + c.v[i] * dt + c.move[i] - Y[i] * c.s.cgY;
+    if (c.soft) bendStep(c, turnIn(c, sub(c.v, c.v0)), dt);
+    if (c.work > .02) c.health = max(0, c.health - c.work / 760);
+    if (c.bang > 1.6) {
+      if (c.bang > 2.4 && c.hitT > .3) EV.push({ t: 'crash', c, at: c.at, away: c.away, bang: c.bang, foe: c.foe });
+      if (c.bang > 2.4 || c.hitT > .3) c.hitV = c.hitT > .3 ? c.bang : max(c.hitV, c.bang);
+      c.hitT = 0; c.idle = 0;
+    }
+    if (c.slide > 2.6) EV.push({ t: 'scrape', c, at: c.slideP, v: c.slideV, slide: c.slide });
+    if (c.soft && (c.work > .05 || c.crushT < .3)) shed(c, max(c.bang, c.hitT < .2 ? c.hitV : 0), c.at ? add(mul(norm(sub(add(c.p, [0, .8, 0]), c.at)), -2), [0, 1.5, 0]) : [0, 1, 0]);
+  }
+  simT += dt;
+}
+
+/* ---- соперник: охотится с упреждением, отъезжает на разгон, объезжает стены ---- */
+const wrap = a => a - Math.round(a / 6.283185) * 6.283185;
+function makeAI() { return { mode: 'wait', t: 3, stuck: 0, lost: 0, side: 1, goal: null }; }
+function clearance(c, cars, target, ang, far) {            // сколько метров свободно в эту сторону
+  const dx = cos(ang), dz = sin(ang);
+  for (let d = 2.5; d < far; d += 1.1) {
+    const x = c.p[0] + dx * d, z = c.p[2] + dz * d;
+    for (const s of solids) { const [u, v] = uv(s, x, z); if (s.t === 'cyl' ? hypot(u, v) < s.hx + 1.2 : abs(u) < s.hx + 1.3 && abs(v) < s.hz + 1.3) return d; }
+    for (const o of cars) if (o !== c && o !== target && hypot(o.p[0] - x, o.p[2] - z) < 2.5) return d;
+  }
+  return far;
+}
+function think(ai, c, target, cars, dt, W = 55, H = 37) {  // пишет c.in
+  const f = qrot(c.q, [1, 0, 0]), head = atan2(f[2], f[0]), sp = dot(c.v, f), dx = target.p[0] - c.p[0], dz = target.p[2] - c.p[2], dist = hypot(dx, dz), i = c.in;
+  ai.t -= dt; i.brk = 0; i.hand = false;
+  if (c.health <= 0) { i.thr = 0; i.steer = 0; return; }
+  if (target.health <= 0) ai.mode = 'wait', ai.t = 1.5;
+  ai.lost = c.contact.reduce((a, b) => a + b) < 3 && hypot(...c.v) < 2 ? ai.lost + dt : 0;            // висит на чужой крыше
+  if (ai.mode === 'wait') { i.thr = 0; i.brk = 1; i.steer = damp(i.steer, 0, 6, dt); if (ai.t <= 0) ai.mode = 'hunt'; return; }
+  if (ai.mode === 'back') { i.thr = -1; i.steer = damp(i.steer, -ai.side, 8, dt); if (ai.t <= 0) { ai.mode = 'hunt'; ai.stuck = 0; } return; }
+  ai.stuck = abs(sp) < 1.6 ? ai.stuck + dt : max(0, ai.stuck - dt * 2);
+  const lead = clamp(dist / max(hypot(...c.v), 12), 0, 1.5);
+  let gx = clamp(target.p[0] + target.v[0] * lead, -W, W), gz = clamp(target.p[2] + target.v[2] * lead, -H, H);
+  if (ai.mode === 'hunt') {
+    const off = abs(wrap(atan2(gz - c.p[2], gx - c.p[0]) - head));
+    if ((dist < 7 && hypot(...c.v) < 4) || (off > 1.7 && dist < 13)) {                                  // вплотную не разогнаться: уходит на новый заход
+      ai.mode = 'gap'; ai.t = 2.8; let best = -1;
+      for (let k = 0; k < 12; k++) { const a = k * .5236, l = clearance(c, cars, target, a, 26), toT = abs(wrap(a - atan2(dz, dx))), w = l + (toT > 1 ? 9 : 0) - abs(wrap(a - head)) * 3; if (w > best) { best = w; ai.goal = [c.p[0] + cos(a) * l, c.p[2] + sin(a) * l]; } }
+    }
+  } else if (ai.t <= 0 || dist > 24) ai.mode = 'hunt';
+  if (ai.mode === 'gap') [gx, gz] = ai.goal;
+  const want = atan2(gz - c.p[2], gx - c.p[0]), gd = hypot(gx - c.p[0], gz - c.p[2]), far = clamp(7 + abs(sp) * .9, 9, 30);
+  if (ai.mode === 'gap' && gd < 4) ai.t = 0;
+  let bestA = 0, bestC = 1e9, bestL = far;
+  for (let k = -7; k <= 7; k++) {
+    const a = k * .2, l = clearance(c, cars, target, head + a, far), need = min(far, ai.mode === 'hunt' ? max(3, gd - 1) : far), cost = abs(wrap(want - head - a)) + max(0, 1 - l / need) * 4 + abs(a) * .08;
+    if (cost < bestC) { bestC = cost; bestA = a; bestL = l; }
+  }
+  const err = abs(wrap(want - head)) < .25 && abs(bestA) < .21 ? wrap(want - head) : bestA;
+  i.steer = damp(i.steer, clamp(err * 2.6, -1, 1), 10, dt); i.thr = 1;
+  if (abs(err) > .95 && sp > 9) i.hand = true;
+  if (bestL < far * .8 && sp > sqrt(2 * 7 * max(1, bestL - 2)) && gd > bestL) { i.thr = 0; i.brk = 1; }
+  if (ai.stuck > .8) { ai.mode = 'back'; ai.t = rnd01() * .7 + 1.1; ai.side = Math.sign(err) || 1; }
+}
+/* характеры: me - тяга к игроку, z - любовь к зомби, sw - насколько жмётся к соседу на старте */
+const PERS = { devil: { me: 14, z: .1, sw: .5 }, brawler: { me: 0, z: .1, sw: .7 }, ghoul: { me: -8, z: .65, sw: .1 }, heavy: { me: 4, z: .15, sw: .5 }, dandy: { me: -4, z: .35, sw: .2 } };
+/* каждый дерётся со всеми: ближайшая удобная жертва, но на игрока одновременно наседают не больше двоих */
+function pickTarget(c, fighters, me, peds) {
+  const pr = c.pers; c.ai.pick = 4 + rnd01() * 3; c.ai.ped = null;
+  const near = c.ai.fresh ? 3 : 1; c.ai.fresh = false;                                 // сразу после старта - только соседи
+  if (near === 1 && rnd01() < pr.z || near > 1 && pr.z > .5) {
+    let best = 1e9; for (const p of peds) if (p.state === 'walk') { const d = hypot(p.x - c.p[0], p.z - c.p[2]) * (.8 + rnd01() * .4); if (d > 6 && d < best) { best = d; c.ai.ped = p; } }
+    if (c.ai.ped && best < 45) { c.ai.target = { p: [0, 0, 0], v: [0, 0, 0], health: 1 }; return; } c.ai.ped = null;
+  }
+  const on = fighters.filter(o => o !== c && o !== me && o.ai.target === me && o.health > 0).length; let best = 1e9; c.ai.target = null;
+  for (const o of fighters) if (o !== c && o.health > 0) { const d = hypot(o.p[0] - c.p[0], o.p[2] - c.p[2]) * (.7 + rnd01() * .6) * near - (o === me ? pr.me - (on >= 2 ? 40 : 0) : 0); if (d < best) { best = d; c.ai.target = o; } }
+}
+function runRival(c, fighters, me, peds, block, dt) {
+  const ai = c.ai;
+  if (ai.mode === 'launch') { ai.t -= dt; c.in.thr = 1; c.in.brk = 0; c.in.hand = false; c.in.steer = damp(c.in.steer, ai.t < 1.5 ? ai.sw : 0, 8, dt); if (ai.t <= 0) { ai.mode = 'hunt'; ai.fresh = true; } return; }
+  ai.pick = (ai.pick || 0) - dt;
+  if (ai.pick <= 0 || !ai.target || ai.target.health <= 0 || (ai.ped && ai.ped.state !== 'walk')) pickTarget(c, fighters, me, peds);
+  if (ai.ped) { ai.target.p[0] = ai.ped.x; ai.target.p[2] = ai.ped.z; }
+  if (ai.target) think(ai, c, ai.target, block, dt); else { c.in.thr = 0; c.in.brk = 1; }
+}
+const rnd01 = () => Math.random();
+/* урон: таранишь носом - бережёшь себя, подставил бок или зад - получаешь больше */
+const armOf = (e, tough) => { const nose = dot(e.away, qrot(e.c.q, [1, 0, 0])) < -.6; return e.foe ? tough ? (nose ? 0 : -2.6) : (nose ? .55 : -.6) : tough ? .85 : 0; };
+
+/* ---- зомби: бродят кучками, плетутся к игроку, не умеют уворачиваться ---- */
+function freeSpot(x, z, pad = 1) { if (abs(x) > 56 || abs(z) > 38) return false; for (const s of solids) { const [u, v] = uv(s, x, z); if (abs(u) < s.hx + pad && abs(v) < s.hz + pad) return false; } return true; }
+function placePed(p, x, z, away) {
+  for (let k = 0; k < 60; k++) { const a = x === undefined ? rnd01() * 108 - 54 : x + (rnd01() - .5) * 9, b = z === undefined ? rnd01() * 72 - 36 : z + (rnd01() - .5) * 9; if (freeSpot(a, b) && (!away || hypot(a - away[0], b - away[2]) > 13)) { p.x = a; p.z = b; break; } }
+  Object.assign(p, { y: 0, a: rnd01() * 6.28, sp: .5 + rnd01() * .9, ph: rnd01() * 6, state: 'walk', t: rnd01() * 4, turn: 0 }); return p;
+}
+function makePeds(n, away) { const out = []; while (out.length < n) { const c = placePed({}, undefined, undefined, away); for (let k = 4 + rnd01() * 5 | 0; k-- > 0 && out.length < n;) out.push(placePed({ id: out.length }, c.x, c.z, away)); } return out; }
+const DOLLS = 32;
+function stepPeds(peds, cars, target, dt, onHit, onAgain) {
+  for (const p of peds) {
+    p.t -= dt;
+    if (p.state === 'gone') continue;
+    if (p.state === 'doll') {                               // тело живёт в dolls.js
+      stepDoll(p.doll, cars, dt, onAgain); p.x = p.doll.p[6]; p.z = p.doll.p[8];
+      if (p.t <= 0 || p.doll.dead) { p.state = 'gone'; p.t = min(p.t, 0); p.doll = null; }
+      continue;
+    }
+    const dx = target.p[0] - p.x, dz = target.p[2] - p.z, d2 = dx * dx + dz * dz;
+    if (d2 < 484) p.turn = clamp(wrap(atan2(dz, dx) - p.a), -1, 1); else if (p.t <= 0) { p.turn = rnd01() * 1.6 - .8; p.t = 1 + rnd01() * 3; }
+    p.a += p.turn * 1.4 * dt;
+    const v = p.sp * (d2 < 484 ? 1.35 : 1), nx = p.x + cos(p.a) * v * dt, nz = p.z + sin(p.a) * v * dt;
+    if (d2 > 6 && freeSpot(nx, nz, .4)) { p.x = nx; p.z = nz; p.ph += v * dt * 4; } else if (d2 > 6) p.a += 2.2 * dt; else p.ph += dt * 2;
+    for (const c of cars) {
+      if (!c.sim) continue;
+      const ex = p.x - c.p[0], ez = p.z - c.p[2];
+      if (ex * ex + ez * ez > 12 || abs(c.p[1]) > 1.3) continue;
+      const r = [ex, .5 - c.p[1], ez], X = qrot(c.q, [1, 0, 0]), Z = qrot(c.q, [0, 0, 1]), lx = dot(r, X), lz = dot(r, Z), px = c.s.half[0] + .22 - abs(lx), pz = c.s.half[2] + .2 - abs(lz);
+      if (px <= 0 || pz <= 0) continue;
+      const s = hypot(c.v[0], c.v[2]);
+      if (s > 3.2) {
+        const old = peds.filter(o => o.state === 'doll'); if (old.length >= DOLLS) old.reduce((a, b) => a.t < b.t ? a : b).t = 0;
+        p.state = 'doll'; p.t = 16; p.doll = makeDoll(p, c, s, dt);
+        for (let i = 0; i < 3; i++) c.v[i] *= .988;
+        onHit(p, c, s); break;
+      }
+      const A = px < pz ? X : Z, m = min(px, pz) * sgn(px < pz ? lx : lz); p.x += A[0] * m; p.z += A[2] * m;
+    }
+  }
+}
+
+/* ---- рэгдолл: 15 точек на стержнях (Верле). Считаются только сбитые, улёгшиеся засыпают ---- */
+// 0 голова, 1 шея, 2 таз, 3-4 плечи, 5-6 локти, 7-8 кисти, 9-10 колени, 11-12 стопы, 13-14 бёдра. Чётные/вторые в паре справа
+const DP = 15, DR = [.13, .1, .12, .09, .09, .06, .06, .06, .06, .08, .08, .07, .07, .1, .1];
+const DPOSE = [0, 1.66, 0, 0, 1.42, 0, 0, .86, 0, 0, 1.33, -.27, 0, 1.33, .27, .28, 1.32, -.29, .28, 1.32, .29, .56, 1.33, -.29, .56, 1.33, .29, .02, .45, -.12, .02, .45, .12, 0, .07, -.12, 0, .07, .12, 0, .84, -.12, 0, .84, .12];
+const DLINK = [], DMIN = [[9, 10, .16], [11, 12, .14], [7, 8, .14], [0, 2, .62], [0, 13, .6], [0, 14, .6], [3, 9, .42], [4, 10, .42], [13, 11, .4], [14, 12, .4], [3, 7, .26], [4, 8, .26], [5, 2, .2], [6, 2, .2], [7, 2, .18], [8, 2, .18]];
+for (const [a, b] of [[3, 4], [13, 14], [3, 13], [4, 14], [3, 14], [4, 13], [1, 3], [1, 4], [1, 2], [2, 13], [2, 14], [1, 13], [1, 14], [0, 1], [0, 3], [0, 4], [3, 5], [4, 6], [5, 7], [6, 8], [13, 9], [14, 10], [9, 11], [10, 12]])
+  DLINK.push([a * 3, b * 3, hypot(DPOSE[a * 3] - DPOSE[b * 3], DPOSE[a * 3 + 1] - DPOSE[b * 3 + 1], DPOSE[a * 3 + 2] - DPOSE[b * 3 + 2]), a === 0 && b > 1 ? .35 : 1]);
+function makeDoll(ped, c, s, dt) {
+  const d = { p: new Float64Array(DP * 3), q: new Float64Array(DP * 3), still: 0, sleep: false, again: .8, age: 0, ped }, ca = cos(ped.a), sa = sin(ped.a), y0 = ped.y || 0;
+  const lift = 1 + s * (.1 + rnd01() * .13);
+  for (let i = 0; i < DP; i++) {
+    const x = DPOSE[i * 3], z = DPOSE[i * 3 + 2], k = min(.75, .2 + s * .013) * (1.5 - DPOSE[i * 3 + 1] * .55) + .08 * rnd01(), v = [c.v[0] * k + rnd01() - .5, lift + rnd01() * .6, c.v[2] * k + rnd01() - .5];
+    const p = [ped.x + x * ca - z * sa, y0 + DPOSE[i * 3 + 1], ped.z + x * sa + z * ca];
+    for (let j = 0; j < 3; j++) { d.p[i * 3 + j] = p[j]; d.q[i * 3 + j] = p[j] - v[j] * dt; }
+  }
+  return d;
+}
+function stepDoll(d, cars, dt, onAgain) {
+  const { p, q } = d, cx = p[6], cz = p[8]; d.again -= dt; d.age += dt;
+  const near = cars.filter(c => (c.p[0] - cx) ** 2 + (c.p[2] - cz) ** 2 < 16);
+  if (d.sleep) { if (!near.some(c => c.sim && hypot(...c.v) > .5)) return; d.sleep = false; d.still = 0; }
+  for (const c of near) pose(c);
+  const cap = 60 * dt, rocks = solids.filter(s => abs(cx - s.cx) < s.rx + 2 && abs(cz - s.cz) < s.rz + 2); let big = 0;
+  for (let i = 0; i < DP * 3; i++) { const v = clamp((p[i] - q[i]) * .9985, -cap, cap); q[i] = p[i]; p[i] += v - (i % 3 === 1 ? CAR_G * dt * dt : 0); }
+  for (let it = 0; it < 4; it++) {
+    for (const [a, b, l, k] of DLINK) {
+      const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], r = sqrt(x * x + y * y + z * z) || 1e-6, e = (r - l) / r * .5 * k;
+      p[a] += x * e; p[a + 1] += y * e; p[a + 2] += z * e; p[b] -= x * e; p[b + 1] -= y * e; p[b + 2] -= z * e;
+    }
+    for (const [i, j, l] of DMIN) {                       // чтобы не складывался в ноль и колени не гнулись сквозь тело
+      const a = i * 3, b = j * 3, x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], r = sqrt(x * x + y * y + z * z) || 1e-6; if (r >= l) continue;
+      const e = (r - l) / r * .4; p[a] += x * e; p[a + 1] += y * e; p[a + 2] += z * e; p[b] -= x * e; p[b + 1] -= y * e; p[b + 2] -= z * e;
+    }
+    if (it === 1 || it === 3) for (let i = 0; i < DP; i++) dollPoint(d, i, near, rocks, dt, onAgain);
+  }
+  for (let i = 0; i < DP * 3; i++) big = max(big, abs(p[i] - q[i]));
+  if (!(big < 5)) { d.dead = true; return; }
+  d.still = big < (d.age > 5 ? .02 : .0035) ? d.still + dt : 0;
+  if (d.still > .4) { d.sleep = true; q.set(p); }
+}
+const FLOOR = { y: 0, n: UP };
+function dollPoint(d, i, near, rocks, dt, onAgain) {
+  const { p, q } = d, m = i * 3, r = DR[i];
+  const stop = (n, depth, vs, bounce, fr) => {            // вытолкнуть и поправить скорость относительно поверхности
+    let vn = 0; const v = [0, 0, 0]; for (let j = 0; j < 3; j++) { v[j] = (p[m + j] - q[m + j]) / dt - vs[j]; vn += v[j] * n[j]; }
+    for (let j = 0; j < 3; j++) { p[m + j] += n[j] * depth; const t = v[j] - n[j] * vn, w = vn < 0 ? t * (1 - fr) - n[j] * vn * bounce : v[j]; q[m + j] = p[m + j] - (w + vs[j]) * dt; }
+  };
+  for (const c of near) {
+    const X = c.X, Z = c.Z, O = c.O, dx = p[m] - O[0], dy = p[m + 1] - O[1], dz = p[m + 2] - O[2];                    // дешёвая отсечка
+    if (abs(dx * X[0] + dy * X[1] + dz * X[2]) > c.s.half[0] + r + .1 || abs(dx * Z[0] + dy * Z[1] + dz * Z[2]) > c.s.half[2] + r + .1) continue;
+    const P = [p[m], p[m + 1], p[m + 2]], l = toLocal(c, P), vc = velAt(c, P), vl = turnIn(c, [(P[0] - q[m]) / dt - vc[0], (P[1] - q[m + 1]) / dt - vc[1], (P[2] - q[m + 2]) / dt - vc[2]]), o = inside(c, l, vl, r, false, 0, 0);
+    if (!o) continue;
+    const s = hypot(...c.v); if (s > 5 && d.again <= 0) { d.again = 1.2; onAgain(d, c, s); }
+    let n = comb(c.X, c.Y, c.Z, o.n);
+    if (o.n[0] > .5 && s > 6) n = norm(add(n, mul(c.Y, i === 11 || i === 12 ? .75 : .5)));    // нос подкидывает, как лопата
+    stop(n, min(o.depth, .3), vc, .18, .1);
+  }
+  for (const s of rocks) {
+    if (abs(p[m] - s.cx) > s.rx + r || abs(p[m + 2] - s.cz) > s.rz + r) continue;
+    const [u, v] = uv(s, p[m], p[m + 2]), top = topOf(s, clamp(u, -s.hx, s.hx));
+    if (p[m + 1] > top - .06) continue;
+    if (s.t === 'cyl') { const h = hypot(u, v) || 1e-4, e = s.hx + r - h; if (e > 0) stop([(u * s.cs - v * s.sn) / h, 0, (u * s.sn + v * s.cs) / h], e, [0, 0, 0], .2, .2); continue; }
+    const a = s.hx + r - abs(u), b = s.hz + r - abs(v); if (a <= 0 || b <= 0) continue;
+    if (s.t === 'wedge' && u < 0) { if (b < .4) stop([-s.sn * sgn(v), 0, s.cs * sgn(v)], b, [0, 0, 0], .2, .2); continue; }
+    if (a < b) stop([s.cs * sgn(u), 0, s.sn * sgn(u)], a, [0, 0, 0], .2, .2); else stop([-s.sn * sgn(v), 0, s.cs * sgn(v)], b, [0, 0, 0], .2, .2);
+  }
+  const g = rocks.length ? ground(p[m], p[m + 2], p[m + 1] + .35) : FLOOR, e = g.y + r - p[m + 1];
+  if (e > 0) stop(g.n, e, [0, 0, 0], .22, .16);
+}
+
+</script>
+<script type="module">
+const $ = q => document.querySelector(q);
+let THREE;
+try { THREE = await import('three'); } catch (e) { $('#msg').textContent = 'Не загрузилась библиотека three.js. Нужен интернет.'; throw e; }
+const V3 = THREE.Vector3, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, rnd = (a, b) => a + Math.random() * (b - a);
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#msg').textContent = 'Браузер не дал WebGL 2.'; throw e; }
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 400);
+scene.fog = new THREE.Fog(0xcfc5b1, 60, 210);
+const size = () => { renderer.setPixelRatio(min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 72 : 56; camera.updateProjectionMatrix(); };
+addEventListener('resize', size); size();
+
+/* ---- свет и небо ---- */
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'varying vec3 d;void main(){vec3 n=normalize(d);float h=n.y;vec3 c=mix(vec3(.62,.56,.45),vec3(.25,.37,.47),smoothstep(0.,.55,h));c+=vec3(1.,.62,.3)*pow(max(dot(n,normalize(vec3(-.5,.42,-.6))),0.),24.)*.8;float b=sin(n.x*9.+n.z*5.+sin(n.z*7.))*.5+.5;c=mix(c,vec3(.72,.66,.56),b*smoothstep(.06,.3,h)*(1.-smoothstep(.3,.7,h))*.35);if(h<0.)c=mix(c,vec3(.2,.18,.16),min(1.,-h*6.));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+scene.add(sky);
+{ const s = new THREE.Scene(); s.add(sky.clone()); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, .02, .1, 400).texture; scene.environmentIntensity = .9; }
+scene.add(new THREE.HemisphereLight(0xe8dfcc, 0x5a4c3e, .7));
+const sun = new THREE.DirectionalLight(0xffe0b0, 2.6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); scene.add(sun, sun.target);
+
+/* ---- площадка ---- */
+function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
+const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,240,215,${a})`; g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4)); } };
+const FX = 60, FZ = 42;
+{
+  const px = 16, tex = canvasTex(FX * 2 * px, FZ * 2 * px, (g, w, h) => {
+    const X = x => (x + FX) * px, Z = z => (z + FZ) * px;
+    g.fillStyle = '#6b645a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '40,34,30' : '150,138,120'},.10)`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, rnd(30, 190), rnd(20, 120), rnd(0, 3), 0, 7); g.fill(); }
+    grit(g, w, h, 26000, .04);
+    g.strokeStyle = 'rgba(30,24,20,.55)'; g.lineWidth = 2;
+    for (let i = 0; i < 26; i++) { let x = Math.random() * w, y = Math.random() * h, a = rnd(0, 6); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { a += rnd(-.6, .6); x += cos(a) * 14; y += sin(a) * 14; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = '#e3b53a'; g.lineWidth = 4; g.strokeRect(X(-36), Z(-3.4), 69 * px, 6.8 * px);
+    g.fillStyle = '#e3b53a'; g.font = '44px "Russo One",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let m = 10; m <= 60; m += 10) { g.save(); g.translate(X(33 - m), Z(-4.8)); g.fillText(m + ' м', 0, 0); g.restore(); g.fillRect(X(33 - m) - 2, Z(-3.4), 4, 1.2 * px); g.fillRect(X(33 - m) - 2, Z(2.2), 4, 1.2 * px); }
+    for (let i = 0; i < 9; i++) { g.save(); g.translate(X(33 - 6.5 + i * .7), Z(0)); g.fillStyle = i & 1 ? '#231a16' : '#e3b53a'; g.fillRect(0, -3.2 * px, .7 * px, 6.4 * px); g.restore(); }
+    g.strokeStyle = '#f6ecd6'; g.lineWidth = 5; for (const x of [-41, -48]) for (const z of [-2.75, 0, 2.75]) { g.beginPath(); g.moveTo(X(x - 1.6), Z(z - 1.2)); g.lineTo(X(x), Z(z - 1.2)); g.lineTo(X(x), Z(z + 1.2)); g.lineTo(X(x - 1.6), Z(z + 1.2)); g.stroke(); }
+    for (let a = 0; a < 2; a++) for (let b = 0; b < 12; b++) { g.fillStyle = (a + b) & 1 ? '#f6ecd6' : '#231a16'; g.fillRect(X(-39.6 + a * .7), Z(-4.2 + b * .7), .7 * px, .7 * px); }
+    g.strokeStyle = 'rgba(246,236,214,.75)'; g.lineWidth = 3; for (let i = 0; i < 7; i++) g.strokeRect(X(-14 + i * 3), Z(-34), 3 * px, 6 * px);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), new THREE.MeshStandardMaterial({ map: tex, roughness: .95 })); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; scene.add(m);
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x8d7f68, roughness: 1 })); o.rotation.x = -Math.PI / 2; o.position.y = -.06; scene.add(o);
+}
+const concrete = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#a59b8b'; g.fillRect(0, 0, w, h); grit(g, w, h, 5000, .08); g.fillStyle = 'rgba(40,30,24,.35)'; for (let i = 0; i < 9; i++) g.fillRect(i * 64, 0, 2, h); for (let i = 0; i < 16; i++) { const x = Math.random() * w; g.fillStyle = 'rgba(60,45,35,.16)'; g.fillRect(x, 0, rnd(4, 14), rnd(60, 250)); } });
+const hazard = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#efe4cb'; g.fillRect(0, 0, w, h); g.fillStyle = '#c6281c'; for (let i = -4; i < 12; i++) { g.beginPath(); g.moveTo(i * 96, h); g.lineTo(i * 96 + 48, h); g.lineTo(i * 96 + 176, 0); g.lineTo(i * 96 + 128, 0); g.fill(); } grit(g, w, h, 5000, .1); });
+const matC = new THREE.MeshStandardMaterial({ map: concrete, roughness: .92 }), matH = new THREE.MeshStandardMaterial({ map: hazard, roughness: .85 }), matW = new THREE.MeshStandardMaterial({ color: 0x9c6b3f, roughness: .85 });
+function block(t, cx, cz, hx, hz, a, y0, ya, yb, mat = matC) {
+  solid(t, cx, cz, hx, hz, a, y0, ya, yb);
+  let geo;
+  if (t === 'cyl') geo = new THREE.CylinderGeometry(hx, hx, yb - y0, 20).translate(0, (yb + y0) / 2, 0);
+  else if (t === 'box') geo = new THREE.BoxGeometry(hx * 2, yb - y0, hz * 2).translate(0, (yb + y0) / 2, 0);
+  else { const s = new THREE.Shape([new THREE.Vector2(-hx, 0), new THREE.Vector2(hx, 0), new THREE.Vector2(hx, yb)]); geo = new THREE.ExtrudeGeometry(s, { depth: hz * 2, bevelEnabled: false }).translate(0, 0, -hz); }
+  const m = new THREE.Mesh(geo, mat); m.position.set(cx, 0, cz); m.rotation.y = -a; m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+}
+block('box', 34, 0, 1, 7, 0, 0, 3.2, 3.2, [matH, matH, matC, matC, matC, matC]);
+block('wedge', -6, 24, 6, 3, 0, 0, 0, 2, matW);
+block('cyl', 12, -19, .45, .45, 0, 0, 4, 4, matH); block('cyl', 24, -24, .45, .45, 0, 0, 4, 4, matH);
+for (const [x, z, a, b] of [[0, -FZ, FX, 1], [0, FZ, FX, 1], [-FX, 0, 1, FZ], [FX, 0, 1, FZ]]) block('box', x, z, a, b, 0, 0, 1.7, 1.7);
+{ const g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshStandardMaterial({ color: 0x7d7568, roughness: 1 }), im = new THREE.InstancedMesh(g, m, 46), o = new THREE.Object3D();   // цеха за забором
+  for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + rnd(-.05, .05), r = rnd(100, 135), h = rnd(8, 30); o.position.set(cos(a) * r * 1.2, h / 2, sin(a) * r); o.scale.set(rnd(10, 26), h, rnd(10, 26)); o.rotation.y = -a; o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color().setHSL(.07, rnd(.08, .22), rnd(.3, .48))); } scene.add(im); }
+
+/* ---- шейдер мятого кузова: трилинейный сдвиг по решётке плюс складки металла (из GRIDLOCK '02) ---- */
+const BEND = `
+uniform highp sampler2D uLat; uniform vec3 uHalf; uniform float uCy, uBent;
+float fold(float x){ x=abs(fract(x)-.5)*2.; return x*x*1.7+x*.3-1.; }
+vec4 folds(vec3 p){ float s=p.z*.9+p.y*1.15,w=sin(s*1.7+p.x*2.9)*.30+sin(p.x*4.7-s*3.1+1.)*.17,u=.5+.5*sin(p.x*2.3-s*3.7+w*3.),v=1.-.75*u; return vec4(fold(p.x*1.7+s*.95+w)*(.35+.65*u),fold(p.x*2.1-s*1.4-w*.8+.3)*v,fold(p.x*4.3+s*2.7+w*2.+.1)*(1.-abs(u*2.-1.)*.6),fold(s*2.3+p.x*.5+w)*(.4+.6*v)); }
+float crease(vec4 f,vec3 k){ return k.x*(.085*f.x+.075*f.y+.022*f.z)+k.y*(.085*f.w+.04*f.y)+k.z*(.03*f.x+.03*f.y); }
+vec3 bend(vec3 p){ if(uBent<.5) return p; vec3 h=uHalf,g=clamp((vec3(p.x,p.y-uCy,p.z)/h*.5+.5)*vec3(6.,2.,3.),vec3(0.),vec3(5.999,1.999,2.999)); ivec3 i=ivec3(g); vec3 f=g-vec3(i),o=vec3(0.),dx=o,dy=o,dz=o;
+ for(int c=0;c<8;c++){ ivec3 e=ivec3(c&1,(c>>1)&1,c>>2); vec3 d=texelFetch(uLat,ivec2(((i.x+e.x)*3+i.y+e.y)*4+i.z+e.z,0),0).xyz,w=mix(1.-f,f,vec3(e)),s=vec3(e)*2.-1.; o+=d*(w.x*w.y*w.z); dx+=d*(s.x*w.y*w.z); dy+=d*(s.y*w.x*w.z); dz+=d*(s.z*w.x*w.y); }
+ vec3 X=vec3(1,0,0)+dx*3./h.x,Y=vec3(0,1,0)+dy/h.y,Z=vec3(0,0,1)+dz*1.5/h.z,sq=clamp(vec3(1.-X.x,1.-Z.z,.5*(abs(X.y)+abs(X.z)+abs(Z.x)+abs(Z.y))),vec3(0.),vec3(.8,.8,.5));
+ return p+o+normalize(vec3(0.,.35+max(p.y-uCy,-.2*h.y),p.z))*(crease(folds(p),sq)*.55); }
+`;
+const latTex = () => { const t = new THREE.DataTexture(new Float32Array(84 * 4), 84, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+const latSet = (t, a, b = a, k = 1) => { const d = t.image.data; for (let n = 0; n < 84; n++) for (let i = 0; i < 3; i++) d[n * 4 + i] = a[n * 3 + i] + (b[n * 3 + i] - a[n * 3 + i]) * k; t.needsUpdate = true; };
+function bendMats(s, tex) {
+  const u = { uLat: { value: tex }, uHalf: { value: new V3(...s.half) }, uCy: { value: s.cy }, uBent: { value: 0 } };
+  const hook = m => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + BEND).replace('#include <begin_vertex>', 'vec3 transformed = bend(position);'); }; m.customProgramCacheKey = () => 'bend'; return m; };
+  return { u, body: hook(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .36, metalness: .35 })),
+    glass: hook(new THREE.MeshStandardMaterial({ color: 0x1d2b30, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .38, roughness: .08, metalness: .5 })),
+    depth: hook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })) };
+}
+
+/* ---- кузов из лоскутов. Сетка частая, иначе складок не видно ---- */
+const LOOK = {
+  muscle: { hood: [2.36, .80], cowl: [.98, .98], rf: [.28, 1.27], rr: [-.62, 1.28], rg: [-1.42, 1.0], deck: [-2.38, .92], doors: [[-.52, .88]], cw: .46, stripe: true },
+  suv: { hood: [2.42, 1.17], cowl: [1.22, 1.30], rf: [.62, 1.83], rr: [-2.0, 1.85], rg: [-2.30, 1.26], deck: [-2.41, 1.18], doors: [[.12, 1.05], [-.90, .10]], cw: .10 },
+  sedan: { hood: [2.54, .86], cowl: [1.15, 1.03], rf: [.42, 1.39], rr: [-.85, 1.40], rg: [-1.62, 1.07], deck: [-2.56, .98], doors: [[.05, 1.0], [-.92, .03]], cw: .16 },
+};
+function buildCar(kind, paint, stripe = 0xf6ecd6, spikes = false) {
+  const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], hex = c => new THREE.Color(c).toArray();
+  const P = hex(paint), CR = hex(stripe), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
+  const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
+  const patch = (name, f, nu, nv, col) => { const b = buf(name); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, A = f(u0, v0), B = f(u1, v0), C = f(u1, v1), D = f(u0, v1), c = typeof col === 'function' ? col((u0 + u1) / 2, (v0 + v1) / 2) : col; for (const q of [A, B, C, A, C, D]) { b.p.push(...q); b.c.push(...c); } } };
+  const quad = (name, A, B, C, D, nu, nv, col, puff) => patch(name, (u, v) => { const r = [0, 1, 2].map(i => mix(mix(A[i], B[i], u), mix(D[i], C[i], u), v)); if (puff) { const k = 4 * u * (1 - u) * 4 * v * (1 - v); for (let i = 0; i < 3; i++) r[i] += puff[i] * k; } return r; }, nu, nv, col);
+  const box = (name, x, y, z, a, b, c, col, n = 2) => { const f = (o, U, V) => quad(name, o, add(o, U), add(add(o, U), V), add(o, V), n, n, col); const X = [2 * a, 0, 0], Y = [0, 2 * b, 0], Z = [0, 0, 2 * c], m = [x - a, y - b, z - c], M = [x + a, y + b, z + c], N = v => mul(v, -1); f(m, X, Y); f(m, X, Z); f(m, Y, Z); f(M, N(X), N(Y)); f(M, N(X), N(Z)); f(M, N(Y), N(Z)); };
+  const line = [[-bx, L.deck[1]], [L.deck[0], L.deck[1]], L.rg, L.cowl, [L.hood[0], L.hood[1]], [bx, L.hood[1]]];
+  const edge = x => { for (let i = 1; i < line.length; i++) if (x <= line[i][0]) { const [a, b] = [line[i - 1], line[i]]; return mix(a[1], b[1], (x - a[0]) / (b[0] - a[0] || 1)) - .022; } return line.at(-1)[1] - .022; };
+  const ra = s.wheelR + .075, sill = lo + .07;
+  const plan = x => W - .13 * sat((abs(x) - bx * .66) / (bx * .34)) ** 2;
+  const mid = lo + .42, hh = (L.cowl[1] - lo) / 2.2, side = (x, y) => plan(x) - .055 * ((y - mid) / hh) ** 2 + (y > mid + .1 && y < mid + .15 ? .012 : 0);
+  const under = x => { let y = sill; for (const a of [s.axF, s.axR]) { const d = abs(x - a); if (d < ra) y = max(y, s.wheelR + sqrt(ra * ra - d * d)); } return y; };
+  const wall = (name, x0, x1, k, nu) => patch(name, (u, v) => { const x = mix(x0, x1, u), b = under(x), t = edge(x), y = mix(b, t, v); return [x, y, k * (side(x, y) + (v < .12 && b > sill + .02 ? .02 : 0))]; }, nu, 7, (u, v) => v < .15 && under(mix(x0, x1, u)) < sill + .01 ? DK : P);
+  const dF = L.doors[0][1], dR = L.doors.at(-1)[0];
+  for (const k of [-1, 1]) {
+    wall('body', dF + .012, L.hood[0], k, 24); wall('body', L.deck[0], dR - .012, k, 26);
+    L.doors.forEach(([a, b], i) => { const n = 'p' + (4 + i * 2 + (k > 0 ? 1 : 0)); wall(n, a, b, k, 9); const hx = a + .17; quad(n, [hx - .1, edge(hx) - .12, k * (W + .005)], [hx + .1, edge(hx) - .12, k * (W + .005)], [hx + .1, edge(hx) - .08, k * W], [hx - .1, edge(hx) - .08, k * W], 1, 1, CHR); });
+    const z0 = side(0, edge(0)) - .02, z1 = W * .67, g = 'p' + (k > 0 ? 11 : 10), b = (x, z) => [x, edge(x) + .02, k * z];
+    const fb = L.cowl[0] - .12, rb = L.rg[0] + L.cw + .12, ft = L.rf[0] - .10, rt = L.rr[0] + L.cw * .5 + .05;
+    quad(g, b(rb, z0), b(fb, z0), [ft, L.rf[1] - .03, k * z1], [rt, L.rr[1] - .03, k * z1], 6, 3, P);
+    quad('body', b(L.cowl[0] + .02, z0 - .06), b(fb, z0), [ft, L.rf[1] - .03, k * z1], [L.rf[0], L.rf[1], k * (z1 - .05)], 1, 4, P);
+    quad('body', b(L.rg[0] - .02, z0 - .08), b(rb, z0), [rt, L.rr[1] - .03, k * z1], [L.rr[0], L.rr[1], k * (z1 - .05)], 4, 5, P);
+    quad('body', [L.rr[0], L.rr[1] + .0, k * (z1 - .05)], [L.rf[0], L.rf[1], k * (z1 - .05)], [ft, L.rf[1] - .03, k * z1], [rt, L.rr[1] - .03, k * z1], 6, 1, P);
+    if (L.doors.length > 1) quad('body', b(.0, z0 + .012), b(.08, z0 + .012), [.02, L.rf[1] - .03, k * (z1 + .012)], [-.05, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
+    quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78, k * .6], [-bx + .2, .78, k * .6], 14, 3, DK);         // колёсные ниши
+    box('p' + (k > 0 ? 17 : 16), L.hood[0] + .035, L.hood[1] - .13, k * W * .70, .035, .065, .15, LMP);
+    quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, RED);
+    const sy = L.cowl[1] - .46; box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
+  }
+  const str = z => L.stripe && abs(z) > .09 && abs(z) < .27 ? CR : P;
+  const top = (name, x0, x1, ny, crown, zw, nu, bump) => { const nz = 18; patch(name, (u, v) => { const x = mix(x0[0], x1[0], u), k = v * 2 - 1, zz = k * (typeof zw === 'function' ? zw(x) : zw); return [x, mix(x0[1], x1[1], u) + crown * (1 - k * k) + (bump ? bump(x, zz) : 0), zz]; }, nu, nz, (u, v) => { const x = mix(x0[0], x1[0], u); return str((v * 2 - 1) * (typeof zw === 'function' ? zw(x) : zw)); }); };
+  const zt = x => side(x, edge(x)) - .012;
+  const scoop = L.stripe ? (x, z) => .055 * smooth(1.15, 1.25, x) * (1 - smooth(1.8, 2.1, x)) * (1 - smooth(.22, .34, abs(z))) : null;
+  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, .05, zt, 18, scoop); top('p3', L.deck, L.rg, 0, .035, zt, 11); top('body', L.rr, L.rf, 0, .035, W * .67 - .05, 9);
+  const zc = side(L.cowl[0], edge(L.cowl[0])) - .09, zr = side(L.rg[0], edge(L.rg[0])) - .1, zq = W * .67 - .05;
+  quad('p8', [L.cowl[0], L.cowl[1] + .02, -zc], [L.cowl[0], L.cowl[1] + .02, zc], [L.rf[0], L.rf[1], zq], [L.rf[0], L.rf[1], -zq], 8, 4, P, [.09, .05, 0]);
+  quad('p9', [L.rg[0], L.rg[1] + .01, -zr], [L.rg[0], L.rg[1] + .01, zr], [L.rr[0], L.rr[1], zq], [L.rr[0], L.rr[1], -zq], 8, 4, P, [-.05, .05, 0]);
+  const fz = plan(L.hood[0]) - .02, rz = plan(L.deck[0]) - .02;
+  patch('body', (u, v) => { const k = u * 2 - 1; return [L.hood[0] + .03 * (1 - k * k), mix(lo + .1, L.hood[1] - .02, v), k * fz]; }, 14, 6, (u, v) => abs(u * 2 - 1) < .56 && v > .45 && v < .92 ? (Math.floor(v * 12) & 1 ? MET : DK) : P);
+  patch('body', (u, v) => { const k = u * 2 - 1; return [L.deck[0] - .02 * (1 - k * k), mix(lo + .12, L.deck[1] - .02, v), k * rz]; }, 14, 6, P);
+  for (const [n, x, d] of [['p0', L.hood[0], 1], ['p1', L.deck[0], -1]]) {   // бамперы загибаются за углы
+    const prof = [[.0, .15], [.085, .17], [.1, .27], [.085, .37], [.0, .39]];
+    patch(n, (u, v) => { const k = u * 2 - 1, q = v * 4, i = min(3, q | 0), t = q - i, a = mix(prof[i][0], prof[i + 1][0], t), y = lo + mix(prof[i][1], prof[i + 1][1], t), c = sat((abs(k) - .86) / .14); return [x + d * (.02 + a * (1 - c * .3) - c * c * .26), y, k * (W - .01 - .03 * (1 - c))]; }, 22, 8, CHR);
+  }
+  if (spikes) for (let i = -2; i <= 2; i++) { const x = L.hood[0] + .1, y = lo + .27, z = i * .34, e = .055; for (let q = 0; q < 4; q++) { const a = q * 1.5708 + .7854, b = a + 1.5708; patch('p0', (u, v) => { const w = mix(a, b, v), t = 1 - u; return [x + u * .2, y + sin(w) * e * t * 1.4, z + cos(w) * e * t * 1.4]; }, 2, 1, MET); } }
+  quad('body', [-bx + .1, lo + .1, -.6], [bx - .1, lo + .1, -.6], [bx - .1, lo + .1, .6], [-bx + .1, lo + .1, .6], 14, 4, DK);
+  quad('body', [L.cowl[0], lo + .1, -.82], [L.cowl[0], lo + .1, .82], [L.cowl[0], L.cowl[1], .82], [L.cowl[0], L.cowl[1], -.82], 4, 3, IN);
+  box('body', L.cowl[0] - .16, L.cowl[1] - .14, 0, .14, .09, .72, IN); quad('body', [L.rg[0], .5, -.72], [L.rg[0], .5, .72], [L.rg[0], L.rg[1] - .02, .72], [L.rg[0], L.rg[1] - .02, -.72], 3, 2, IN);
+  box('body', 1.55, .56, 0, .38, .17, .24, MET, 3); box('body', 1.55, .75, 0, .2, .035, .3, RED, 2); box('body', 2.12, .56, 0, .03, .18, .42, DK, 3);
+  const out = {}; for (const [n, b] of Object.entries(parts)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.computeVertexNormals(); g.computeBoundingBox(); out[n] = g; } return out;
+}
+function mergeGeo(list) { let n = 0; for (const g of list) n += g.attributes.position.count; const P = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0; for (const g of list) { P.set(g.attributes.position.array, o); C.set(g.attributes.color.array, o); o += g.attributes.position.array.length; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); m.computeVertexNormals(); return m; }
+const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .7 }), wheelGeo = {};
+function buildWheel(s) {
+  const r = s.wheelR, w = s.wheelW, key = r + '_' + w;
+  if (!wheelGeo[key]) { const tint = (g, c) => { g = g.toNonIndexed(); const C = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([C.r, C.g, C.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }; wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...[-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
+  const m = new THREE.Mesh(wheelGeo[key], wheelMat); m.castShadow = true; return m;
+}
+
+/* ---- машины ---- */
+const cars = [], START = [[-34, 0, 0]];
+function spawn(kind, paint, x, z, yaw, stripe, spikes) {
+  const c = makeCar(kind, cars.length, [x, 0, z], yaw); c.home = [x, z, yaw]; c.paint = paint; c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.geo = buildCar(kind, paint, stripe, spikes);
+  c.g = new THREE.Group(); c.mesh = {};
+  for (const [n, g] of Object.entries(c.geo)) {
+    const p = n === 'body' ? -1 : +n.slice(1), glass = p >= 8 && p <= 11, m = new THREE.Mesh(g, glass ? c.mats.glass : c.mats.body); m.castShadow = !glass; m.receiveShadow = !glass; m.customDepthMaterial = c.mats.depth; m.frustumCulled = false;
+    const h = new THREE.Group(), L = LOOK[kind], b = g.boundingBox;                                    // петля: вокруг неё болтается оторванное наполовину
+    if (p === 2) h.position.set(L.cowl[0], L.cowl[1], 0); else if (p === 3) h.position.set(L.rg[0], L.rg[1], 0); else if (p >= 4 && p < 8) h.position.set(b.max.x, .6, p & 1 ? .95 : -.95); else if (p < 2 && p >= 0) h.position.set((b.min.x + b.max.x) / 2, .45, .8);
+    m.position.copy(h.position).negate(); h.add(m); c.g.add(h); c.mesh[p] = h;
+  }
+  c.whole = [0, 1].map(gl => { const m = new THREE.Mesh(mergeGeo(Object.entries(c.geo).filter(([n]) => (n !== 'body' && +n.slice(1) >= 8 && +n.slice(1) <= 11) === !!gl).map(e => e[1])), gl ? c.mats.glass : c.mats.body); m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; m.frustumCulled = false; c.g.add(m); return m; });   // целая машина рисуется одним куском
+  c.wheels = [0, 1, 2, 3].map(() => { const w = buildWheel(c.s), o = new THREE.Group(); o.add(w); c.g.add(o); return o; });
+  c.pp = [...c.p]; c.pq = [...c.q]; c.pd = new Float64Array(252); c.shown = false; scene.add(c.g); cars.push(c); return c;
+}
+const me = spawn('muscle', 0x0c6a80, ...START[0]); me.driver = me.sturdy = true; me.sim = true;
+[[0xc9962c, 4.2, 24, 1.5708], [0x7b2a22, 6.6, 24, 1.5708], [0x5d6b3c, 9, 24, 1.5708], [0xd8cfbd, 2, -14, .5], [0x4a4f57, 22, 14, -2.2], [0x8a3f1c, -14, -10, 1.1]].forEach(a => spawn('sedan', ...a));
+const rival = (name, pers, ...a) => { const c = spawn(...a); c.name = name; c.pers = PERS[pers]; c.ai = makeAI(); c.driver = c.sturdy = c.sim = true; return c; };
+const foe = rival('Рогач', 'devil', 'muscle', 0x1f1b1c, 46, -28, Math.PI, 0xc6281c, true);
+const pack = [foe, rival('Кирпич', 'brawler', 'sedan', 0xb8451b, 40, 0, 0), rival('Мамонт', 'heavy', 'suv', 0x59643a, 40, 5, 0), rival('Упырь', 'ghoul', 'muscle', 0x5c3a78, 40, 10, 0, 0x9fd02e, true), rival('Пижон', 'dandy', 'sedan', 0xe2d9c6, 40, 15, 0)];
+me.pers = PERS.dandy; me.ai = {}; me.name = 'Ты';
+let foeOn = true, score = [0, 0], bigT = 0, myDead = false, rivals = [];
+function setRivals(list) { for (const c of pack) { const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); c.g.visible = false; } rivals = list; for (const c of list) { cars.push(c); c.g.visible = true; } }
+function revive(c, x, z, yaw) { heal(c); c.driver = c.sim = true; place(c, x, z, yaw); c.ai = makeAI(); c.down = 0; c.lastBy = null; c.armT = 0; }
+const say = (t, s = 2.4) => { $('#big').innerHTML = `<b>${t}</b>`; bigT = s; };
+function foeHome() { const far = [[46, -28, Math.PI], [46, 30, Math.PI], [-46, -30, 0], [-46, 32, 0]].sort((a, b) => hypot(b[0] - me.p[0], b[1] - me.p[2]) - hypot(a[0] - me.p[0], a[1] - me.p[2]))[0]; revive(foe, ...far); }
+function toggleFoe() { foeOn = !foeOn; $('#foe').classList.toggle('on', foeOn); $('#foe').setAttribute('aria-pressed', foeOn); if (!race) { setRivals(foeOn ? [foe] : []); if (foeOn) foeHome(); } }
+setRivals([foe]);
+function place(c, x, z, yaw, v = 0) { const n = makeCar(c.kind, c.id, [x, 0, z], yaw, v, c.gen); n.driver = c.driver; n.sim = c.driver; delete n.d; delete n.set; delete n.dv; Object.assign(c, n); if (c.man) { c.man.sp = v; c.man.nod = c.man.lean = 0; } c.pp = [...c.p]; c.pq = [...c.q]; }
+function heal(c) { c.d.fill(0); c.dv.fill(0); c.set.fill(0); c.pd.fill(0); c.soft = c.bent = false; c.dirty = true; c.broken = c.loose = 0; c.health = 1; c.toe = [0, 0, 0, 0]; }
+
+/* ---- водители: руль крутят, от перегрузок качаются, в разбитой машине падают на руль ---- */
+function makeDriver(c, { skin, suit, helmet, stripe, visor, horns }) {
+  const M = col => new THREE.MeshStandardMaterial({ color: col, flatShading: true, roughness: .6 }), B = (par, x, y, z, a, b, d, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, d), M(col)); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; }, G = (par, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); par.add(g); return g; };
+  const L = LOOK[c.kind], root = G(c.g, L.cowl[0] - 1.02, L.cowl[1] - .36, -.36), body = G(root, 0, 0, 0), head = G(body, .02, .38, 0), wheel = G(root, .58, .27, 0);
+  for (const z of [-.09, .09]) { B(root, .2, .03, z, .44, .11, .12, 0x2c2a30); B(root, .47, -.09, z, .11, .28, .11, 0x2c2a30); }
+  B(body, 0, .17, 0, .2, .36, .36, suit); B(body, .103, .17, 0, .01, .34, .07, stripe); B(head, 0, -.01, 0, .09, .06, .1, skin);
+  B(head, .01, .11, 0, .2, .2, .2, helmet); B(head, 0, .212, 0, .17, .02, .16, helmet); B(head, 0, .224, 0, .19, .012, .05, stripe); B(head, .105, .125, 0, .02, .075, .17, visor); B(head, .108, .05, 0, .02, .05, .13, skin);
+  if (horns) for (const k of [-1, 1]) { const h = new THREE.Mesh(new THREE.ConeGeometry(.035, .15, 5), M(0xe8dcc0)); h.position.set(0, .19, k * .14); h.rotation.x = k * .75; head.add(h); }
+  wheel.rotation.z = .42; const rim = new THREE.Mesh(new THREE.TorusGeometry(.17, .018, 6, 16).rotateY(Math.PI / 2), M(0x15110f)), spin = G(wheel, 0, 0, 0); spin.add(rim); B(spin, 0, 0, 0, .02, .035, .32, 0x15110f);
+  const arms = [-1, 1].map(k => ({ k, m: B(root, 0, 0, 0, 1, .085, .085, suit), h: B(root, 0, 0, 0, .09, .09, .08, 0x1b1816) }));
+  c.man = { root, body, head, spin, wheel, arms, base: root.position.clone(), lean: 0, nod: 0, sp: 0 };
+}
+const vA = new V3(), vB = new V3(), vX = new V3(1, 0, 0);
+function drawDriver(c, dt) {
+  const m = c.man, f = qrot(c.q, [1, 0, 0]), Y = qrot(c.q, UP), sp = dot(c.v, f), t = max(dt * rate(), 1e-4), g = clamp((sp - m.sp) / t / 30, -1.6, 1); m.sp = sp;
+  const dead = c.health <= 0, yaw = -dot(c.w, Y); m.lean = damp(m.lean, clamp(yaw * sp / 14, -1, 1), 9, t); m.nod = damp(m.nod, dead ? -1.15 : clamp(g, -1.3, .3) * .55, g < m.nod ? 26 : 6, t);
+  const d = c.bent ? latticeAt(c.s, c.d, m.base.x, .8, m.base.z) : [0, 0, 0], roofY = c.bent ? latticeAt(c.s, c.d, m.base.x, 1.25, m.base.z)[1] : 0;
+  m.root.position.set(m.base.x + d[0], m.base.y + d[1] * .5, m.base.z + d[2]); m.body.rotation.set(m.lean * -.26, 0, m.nod); m.head.rotation.set(m.lean * -.2, clamp(-c.steer * .9, -.6, .6), dead ? -.5 : m.nod * .5); m.body.scale.y = clamp(1 + roofY * 1.1, .6, 1); m.spin.rotation.x = c.steer * 3;
+  m.root.updateWorldMatrix(true, true);
+  for (const a of m.arms) { vA.set(0, .3, a.k * .21); m.body.localToWorld(vA); m.root.worldToLocal(vA); vB.set(0, 0, a.k * .165); m.spin.localToWorld(vB); m.root.worldToLocal(vB); a.h.position.copy(vB); a.m.position.addVectors(vA, vB).multiplyScalar(.5); vB.sub(vA); const l = vB.length(); a.m.scale.x = l; a.m.quaternion.setFromUnitVectors(vX, vB.divideScalar(l)); }
+}
+makeDriver(me, { skin: 0xe0a982, suit: 0xd8641e, helmet: 0xf3ead6, stripe: 0x0c6a80, visor: 0x182329 });
+makeDriver(foe, { skin: 0xc9b9a0, suit: 0x4a1512, helmet: 0xa81d14, stripe: 0x15110f, visor: 0xf2c230, horns: true });
+makeDriver(pack[1], { skin: 0xd09a74, suit: 0x3b4a5c, helmet: 0xe3b53a, stripe: 0x231a16, visor: 0x182329 });
+makeDriver(pack[2], { skin: 0xb98a68, suit: 0x6b5a3a, helmet: 0x4d5a2e, stripe: 0xd8cdb8, visor: 0x182329, horns: true });
+makeDriver(pack[3], { skin: 0x8fb35a, suit: 0x2c2338, helmet: 0x9fd02e, stripe: 0x5c3a78, visor: 0xc6281c });
+makeDriver(pack[4], { skin: 0xe8b590, suit: 0xb8356e, helmet: 0xf6ecd6, stripe: 0xb8356e, visor: 0x2b6f8f });
+
+/* ---- обломки, искры, осколки, дым, следы ---- */
+const junk = [], KG = 1;
+function dropPart({ c, part, kick }) {
+  const at = part => { const b = c.geo['p' + part]?.boundingBox; return b ? b.getCenter(new V3()).toArray() : [0, 1, 0]; };
+  if (part >= 8 && part <= 11) { const m = at(part), p = toWorld(c, add(m, latticeAt(c.s, c.d, ...m))); burst(p, add(c.v, mul(kick, .5)), 26, 0xbfd6d4, 2.6, .05); sound.glass(.8); return; }
+  if (part >= 16) { const m = at(part); burst(toWorld(c, add(m, latticeAt(c.s, c.d, ...m))), add(c.v, mul(kick, .4)), 12, 0xfff3d0, 2, .035); sound.glass(.3); return; }
+  let o = new THREE.Group(), half, m;
+  if (part >= PART.WHEEL) { m = wheelHub(c.s, part - PART.WHEEL, SUSP_REST, c.d); o.add(buildWheel(c.s)); half = [c.s.wheelR, c.s.wheelR, c.s.wheelW / 2]; }
+  else {
+    const g = c.geo['p' + part], bb = g.boundingBox, tex = latTex(); latSet(tex, c.d); const mt = bendMats(c.s, tex); mt.u.uBent.value = 1; m = at(part);
+    const q = new THREE.Mesh(g, mt.body); q.customDepthMaterial = mt.depth; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.position.set(-m[0], -m[1], -m[2]); o.add(q); half = bb.getSize(new V3()).multiplyScalar(.5).toArray(); o.free = () => { tex.dispose(); mt.body.dispose(); mt.glass.dispose(); mt.depth.dispose(); };
+  }
+  const p = toWorld(c, add(m, latticeAt(c.s, c.d, ...m))); scene.add(o);
+  junk.push({ o, p, q: [...c.q], v: add(velAt(c, p), kick), w: [rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)], half, thin: half.indexOf(min(...half)), own: c, t: 0, rest: false });
+  while (junk.length > 34) { const j = junk.shift(); scene.remove(j.o); j.o.free?.(); }
+}
+function stepJunk(dt) {
+  for (const j of junk) {
+    j.t += dt;
+    for (const c of cars) if (c.sim && (c !== j.own || j.t > .7)) { const l = toLocal(c, j.p); if (abs(l[0]) < c.s.half[0] + .15 && abs(l[2]) < c.s.half[2] + .15 && l[1] < 1 && len(c.v) > 1.5) { j.rest = false; j.v = add(mul(c.v, 1.1), add(mul(c.Z, sgn(l[2]) * 2), [0, rnd(1, 3), 0])); j.w = [rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)]; } }
+    if (j.rest) continue;
+    j.v[1] -= CAR_G * dt;
+    const r = [0, 1, 2].map(i => qrot(j.q, [0, 1, 2].map(k => k === i ? 1 : 0))), low = abs(r[0][1]) * j.half[0] + abs(r[1][1]) * j.half[1] + abs(r[2][1]) * j.half[2];
+    acc(j.p, j.v, dt);
+    let l = len(j.w); if (l > 1e-4) j.q = qnorm(qmul(qaxis(mul(j.w, 1 / l), l * dt), j.q));
+    const g = ground(j.p[0], j.p[2], j.p[1] + .4);
+    if (j.p[1] - low < g.y) {
+      j.p[1] = g.y + low; if (j.v[1] < -2) { j.v[1] *= -.28; j.w = mul(j.w, .7); if (l > 1) sound.clank(min(1, len(j.v) / 14)); } else j.v[1] = 0;
+      j.v[0] *= 1 - 2.6 * dt; j.v[2] *= 1 - 2.6 * dt;
+      const n = r[j.thin], up = mul(UP, n[1] < 0 ? -1 : 1), ax = cross(n, up);                          // ложится плашмя
+      j.w = add(mul(j.w, 1 - 5 * dt), mul(ax, 26 * dt));
+      if (len(j.v) < .25 && len(ax) < .06 && len(j.w) < .5) j.rest = true;
+    }
+    for (const s of solids) { const [u, v] = uv(s, j.p[0], j.p[2]); if (inFoot(s, u, v) && j.p[1] < topOf(s, u) - .1) { acc(j.p, j.v, -dt * 1.5); j.v[0] *= -.3; j.v[2] *= -.3; } }
+  }
+}
+const NB = 520, bits = { m: new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1), new THREE.MeshStandardMaterial({ roughness: .4, metalness: .3, flatShading: true }), NB), a: Array.from({ length: NB }, () => ({ t: 0 })), i: 0 };
+bits.m.frustumCulled = false; bits.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < NB; i++) bits.m.setColorAt(i, new THREE.Color()); scene.add(bits.m);
+function burst(p, v, n, col, sp, sz) { const C = new THREE.Color(col); for (let k = 0; k < n; k++) { const i = bits.i = (bits.i + 1) % NB; bits.a[i] = { p: [p[0] + rnd(-.3, .3), p[1] + rnd(-.1, .2), p[2] + rnd(-.3, .3)], v: [v[0] * rnd(.3, 1) + rnd(-sp, sp), v[1] * .4 + rnd(.4, sp + 1), v[2] * rnd(.3, 1) + rnd(-sp, sp)], s: sz * rnd(.4, 1), t: rnd(5, 9), r: rnd(0, 6) }; bits.m.setColorAt(i, C); } bits.m.instanceColor.needsUpdate = true; }
+const pmat = (blend, frag) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: blend, uniforms: { h: { value: 800 } }, vertexShader: 'attribute vec4 a;varying vec4 q;uniform float h;void main(){q=a;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=a.x*h/-m.z;}', fragmentShader: frag });
+function points(n, mat) { const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), A = new Float32Array(n * 4); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('a', new THREE.BufferAttribute(A, 4)); const m = new THREE.Points(g, mat); m.frustumCulled = false; scene.add(m); return { P, A, g, a: Array.from({ length: n }, () => null), i: 0, add(o) { this.i = (this.i + 1) % n; this.a[this.i] = o; } }; }
+const sparkM = pmat(THREE.AdditiveBlending, 'varying vec4 q;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||q.y<=0.)discard;gl_FragColor=vec4(vec3(1.,.35+.5*q.y,.1+.6*q.y*q.y)*2.,(1.-r)*q.y);}');
+const smokeM = pmat(THREE.NormalBlending, 'varying vec4 q;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.||q.y<=0.)discard;gl_FragColor=vec4(vec3(q.z),(1.-r*r)*q.y*.5);}');
+const sparks = points(420, sparkM), smoke = points(260, smokeM);
+function spray(p, v, n) { for (let i = 0; i < n; i++) sparks.add({ p: [...p], v: [v[0] * rnd(.1, .7) + rnd(-3, 3), v[1] * .3 + rnd(.5, 5), v[2] * rnd(.1, .7) + rnd(-3, 3)], t: 1, k: rnd(1.4, 3.5) }); }
+const puff = (p, v, s, g, a = .5, k = .8) => smoke.add({ p: add(p, [rnd(-.2, .2), 0, rnd(-.2, .2)]), v: add(v, [rnd(-.3, .3), rnd(.5, 1.4), rnd(-.3, .3)]), t: 1, k: k * rnd(.7, 1.3), s, g, a });
+const NS = 1400, skid = (() => { const g = new THREE.BufferGeometry(), P = new Float32Array(NS * 18), C = new Float32Array(NS * 24); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })); m.frustumCulled = false; scene.add(m); return { P, C, g, i: 0 }; })();
+function skidMark(a, b, w, k) { const d = norm([b[0] - a[0], 0, b[2] - a[2]]), s = [-d[2] * w / 2, 0, d[0] * w / 2], y = .012, q = [sub(a, s), add(a, s), add(b, s), sub(a, s), add(b, s), sub(b, s)], i = skid.i; skid.i = (i + 1) % NS; q.forEach((p, n) => { skid.P.set([p[0], p[1] + y, p[2]], i * 18 + n * 3); skid.C.set([.05, .04, .035, k * .6], i * 24 + n * 4); }); skid.g.attributes.position.needsUpdate = skid.g.attributes.color.needsUpdate = true; }
+const O = new THREE.Object3D();
+function stepFx(dt) {
+  for (let i = 0; i < NB; i++) { const b = bits.a[i]; if (b.t <= 0) { O.scale.setScalar(0); O.updateMatrix(); bits.m.setMatrixAt(i, O.matrix); continue; } b.t -= dt; if (b.v) { b.v[1] -= 10 * dt; acc(b.p, b.v, dt); b.r += dt * 9; if (b.p[1] < .02) { b.p[1] = .02; if (abs(b.v[1]) < 1) b.v = null; else { b.v[1] *= -.3; b.v[0] *= .5; b.v[2] *= .5; } } } O.position.set(...b.p); O.rotation.set(b.r, b.r * 1.3, 0); O.scale.setScalar(b.s * min(1, b.t)); O.updateMatrix(); bits.m.setMatrixAt(i, O.matrix); }
+  bits.m.instanceMatrix.needsUpdate = true;
+  for (const [S, f] of [[sparks, 0], [smoke, 1]]) { S.a.forEach((o, i) => { if (!o) { S.A[i * 4 + 1] = 0; return; } o.t -= dt * o.k; if (o.t <= 0) { S.a[i] = null; S.A[i * 4 + 1] = 0; return; } if (!f) { o.v[1] -= 9 * dt; if (o.p[1] < .03 && o.v[1] < 0) o.v[1] *= -.4; } acc(o.p, o.v, dt); S.P.set(o.p, i * 3); S.A.set(f ? [o.s * (1.6 - o.t), o.t * o.a, o.g, 0] : [.07, o.t, 0, 0], i * 4); }); S.g.attributes.position.needsUpdate = S.g.attributes.a.needsUpdate = true; }
+}
+
+/* ---- зомби: картинка ---- */
+const ZN = 70, zg = (() => { const p = [], c = [], k = []; const bx = (x, y, z, a, b, d, col, part) => { const g = new THREE.BoxGeometry(a, b, d).toNonIndexed(), q = g.attributes.position, C = new THREE.Color(col); for (let i = 0; i < q.count; i++) { p.push(q.getX(i) + x, q.getY(i) + y, q.getZ(i) + z); c.push(C.r, C.g, C.b); k.push(part); } };
+  const SK = 0x8fb35a, SH = 0xd8cdb8, TR = 0x5b5148; for (const s of [-1, 1]) { bx(0, .42, s * .12, .17, .84, .17, TR, s); bx(.06, .05, s * .12, .28, .1, .17, 0x2a221e, s); bx(.3, 1.33, s * .29, .56, .12, .12, SK, 2 * s); bx(.08, 1.33, s * .29, .24, .16, .16, SH, 2 * s); bx(.165, 1.72, s * .065, .02, .06, .06, 0xfff2c0, 0); }
+  bx(0, 1.14, 0, .26, .62, .46, SH, 0); bx(.135, 1.1, .05, .02, .3, .12, 0x6d8a35, 0); bx(.03, 1.66, 0, .28, .32, .27, SK, 0); bx(-.03, 1.84, 0, .26, .08, .29, 0x3a3026, 0); bx(.17, 1.57, 0, .02, .05, .14, 0x2c1512, 0);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(k, 1)); g.computeVertexNormals(); g.setAttribute('ph', new THREE.InstancedBufferAttribute(new Float32Array(ZN), 1)); return g; })();
+const zHook = m => { m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float part,ph;').replace('#include <begin_vertex>', 'vec3 transformed=position;if(part!=0.){float leg=step(abs(part),1.5),py=mix(1.33,.84,leg),a=sin(ph)*sign(part)*mix(.16,.55,leg),s=sin(a),c=cos(a);vec2 q=vec2(transformed.x,transformed.y-py);transformed.xy=vec2(q.x*c-q.y*s,q.x*s+q.y*c+py);}'); }; m.customProgramCacheKey = () => 'zomb'; return m; };
+const zm = new THREE.InstancedMesh(zg, zHook(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .85 })), ZN); zm.customDepthMaterial = zHook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); zm.castShadow = zm.receiveShadow = true; zm.frustumCulled = false; for (let i = 0; i < ZN; i++) zm.setColorAt(i, new THREE.Color().setHSL(Math.random(), .28, rnd(.6, .82))); scene.add(zm);
+const goo = (() => { const N = 170, t = canvasTex(128, 128, g => { g.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { const a = rnd(0, 6.3), d = Math.random() ** 1.7 * 50; g.beginPath(); g.arc(64 + cos(a) * d, 64 + sin(a) * d, rnd(3, 20) * (1 - d / 62), 0, 7); g.fill(); } }), m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, color: 0x5f8f1e, transparent: true, depthWrite: false, roughness: .25, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), N); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; scene.add(m); let i = 0; return { m, clear() { m.count = i = 0; }, add(x, z, s, a) { const g = ground(x, z, 3); if (g.y > .02) return; O.position.set(x, .014 + i % 9 * .001, z); O.rotation.set(0, -a, 0); O.scale.set(s * 1.7, 1, s); O.updateMatrix(); m.setMatrixAt(i % N, O.matrix); i++; m.count = min(N, i); m.instanceMatrix.needsUpdate = true; } }; })();
+const DB = 15, dollM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .85 }), (DOLLS + 1) * DB); dollM.castShadow = dollM.receiveShadow = true; dollM.frustumCulled = false; dollM.setColorAt(0, new THREE.Color()); scene.add(dollM);
+const dC = { skin: new THREE.Color(0x8fb35a), shirt: new THREE.Color(0xd8cdb8), legs: new THREE.Color(0x5b5148), dark: new THREE.Color(0x2a221e), eye: new THREE.Color(0xfff2c0) }, dT = new THREE.Color(), dU = new THREE.Color(), dM4 = new THREE.Matrix4();
+let drawK = 1;
+function drawDolls() {
+  let n = 0;
+  for (const ped of peds) if (ped.state === 'doll') {
+    const q = ped.doll.p, o = ped.doll.q, P = i => { i *= 3; return [mix(o[i], q[i], drawK), mix(o[i + 1], q[i + 1], drawK), mix(o[i + 2], q[i + 2], drawK)]; }, k = min(1, ped.t); zm.getColorAt(ped.id, dT);
+    const box = (o, X, Y, Z, a, b, c, col) => { dM4.set(X[0] * a * k, Y[0] * b * k, Z[0] * c * k, o[0], X[1] * a * k, Y[1] * b * k, Z[1] * c * k, o[1], X[2] * a * k, Y[2] * b * k, Z[2] * c * k, o[2], 0, 0, 0, 1); dollM.setMatrixAt(n, dM4); dollM.setColorAt(n++, dU.copy(col).multiply(dT)); };
+    const mid = (a, b) => mul(add(a, b), .5), frame = (up, side) => { const Y = norm(up), X = norm(cross(Y, side)); return [X, Y, cross(X, Y)]; };
+    const sh = mid(P(3), P(4)), hp = mid(P(13), P(14)), side = norm(sub(P(4), P(3))), [X, Y, Z] = frame(sub(sh, hp), side);
+    box(add(mid(sh, hp), mul(Y, .06)), X, Y, Z, .26, .62, .46, dC.shirt);
+    const [hX, hY, hZ] = frame(sub(P(0), P(1)), side), h = P(0), off = (x, y) => add(h, add(mul(hX, x), mul(hY, y)));
+    box(h, hX, hY, hZ, .28, .32, .27, dC.skin); box(off(-.03, .18), hX, hY, hZ, .26, .08, .29, dC.dark); box(off(.137, .06), hX, hY, hZ, .02, .05, .18, dC.eye);
+    const bone = (a, b, w, ex, col, ref) => { const A = P(a), B = P(b), [x, y, z] = frame(sub(A, B), ref); box(mid(A, B), x, y, z, w, len(sub(A, B)) + ex, w, col); return [x, y, z, B]; };
+    for (const e of [0, 1]) { bone(3 + e, 5 + e, .16, .06, dC.shirt, Z); bone(5 + e, 7 + e, .12, .1, dC.skin, Z); bone(13 + e, 9 + e, .18, .06, dC.legs, Z); const [x, y, z, B] = bone(9 + e, 11 + e, .165, .04, dC.legs, Z); box(add(B, mul(x, .06)), x, y, z, .28, .1, .17, dC.dark); }
+  }
+  dollM.count = n; if (n) { dollM.instanceMatrix.needsUpdate = true; dollM.instanceColor.needsUpdate = true; }
+}
+function drawPeds() { const ph = zg.attributes.ph.array; peds.forEach((p, i) => { O.position.set(p.x, p.state === 'walk' ? ground(p.x, p.z, .3).y : 0, p.z); O.rotation.set(sin(p.ph) * .09, -p.a, 0, 'YXZ'); O.scale.setScalar(p.state === 'walk' ? 1 : 0); O.updateMatrix(); zm.setMatrixAt(i, O.matrix); ph[i] = p.ph; }); O.rotation.order = 'XYZ'; zm.instanceMatrix.needsUpdate = zg.attributes.ph.needsUpdate = true; drawDolls(); }
+
+/* ---- заезд на время ---- */
+let peds = makePeds(ZN, me.p), race = null, combo = 0, lastKill = -9, best = 0; try { best = +localStorage.getItem('crashlab-best') || 0; } catch (e) { }
+function pop(t) { document.querySelectorAll('.pop').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'pop'; d.textContent = t; d.addEventListener('animationend', () => d.remove()); document.body.append(d); setTimeout(() => d.remove(), 1100); }
+const GRID = [[-44, -2.75], [-44, 0], [-44, 2.75], [-51, -2.75], [-51, 2.75]]; let beat = 0, spinT = 0;
+function startRace() {                                       // решётка: два ряда по три, ты в середине второго
+  reset(); setRivals([...pack]); place(me, -51, 0, 0); GRID.map((g, n) => [g, pack[n]]).forEach(([g, c]) => { revive(c, ...g, 0); c.rev = 0; c.ph = rnd(0, 6); });
+  $('#end').hidden = true; peds = makePeds(ZN, me.p); peds.slice(0, 24).forEach(p => { p.x = rnd(-12, 0); p.z = rnd(-9, 9); p.a = rnd(2.4, 3.9); p.sp = .5; }); goo.clear(); combo = 0; lastKill = -9; spinT = 0; me.rev = 0;
+  race = { t: 60, pts: 0, kills: 0, best: 0, wrecks: 0, count: 3.6, n: 4 }; for (const c of [me, ...pack]) c.hold = [c.p[0], c.p[2], [...c.q]];
+  $('#race').hidden = false; $('#rev').hidden = false; $('#run').classList.add('on'); $('#run').textContent = 'Стоп'; $('#more').classList.remove('open'); $('#big').textContent = ''; camYaw = 0; zoom = 1; pitch = .24; snap = true;
+}
+function holdGrid() {                                        // машины держит тормоз, моторы ревут
+  race.count -= DT; const n = Math.ceil(race.count); orbit = 2.9 * sat((race.count - .5) / 3.1) ** 1.6; idle = 0;
+  if (n < race.n && n > 0) { race.n = n; say(n, 1); sound.beep(440); }
+  for (const c of [me, ...rivals]) {
+    const gas = c === me ? keys.G : sin(simT * (3 + c.id % 3) + c.ph) > -.2; c.rev = clamp(c.rev + (gas ? DT / 1.35 : -DT / 1), 0, 1);
+    c.p[0] = c.hold[0]; c.p[2] = c.hold[1]; c.q = [...c.hold[2]]; c.v[0] = c.v[2] = 0; c.w.fill(0); c.rpm = 900 + c.rev * 5300; c.gear = 1; for (const w of [2, 3]) { c.spin[w] += c.rev * 70 * DT; c.slip[w] = max(0, c.rev - .45) * 1.5; }
+  }
+  $('#rev i').style.width = me.rev * 100 + '%';
+  if (race.count > 0) return;
+  $('#rev').hidden = true; say('ДАВИ!', 1.1); sound.beep(880); shake = .5; orbit = 0;
+  const good = me.rev > .55 && me.rev < .85; if (good) { me.v[0] = 7; race.t += 5; pop('Идеальный старт! +5 с'); } else if (me.rev >= .85) { spinT = 1; pop('Перегазовал!'); } else me.v[0] = 1.5;
+  for (const c of rivals) { c.ai.mode = 'launch'; c.ai.t = 1.8 + Math.random() * .8; c.ai.sw = (c.p[2] && Math.random() < .9 ? -sgn(c.p[2]) : Math.random() < .5 ? -1 : 1) * c.pers.sw; c.v[0] = rnd(2, 6.5); }
+}
+function stopRace(title) { if (title) { const n = race.pts > best; if (n) { best = race.pts; try { localStorage.setItem('crashlab-best', best); } catch (e) { } } $('#eh').textContent = title; $('#ep').textContent = `Очки: ${race.pts}${n ? ', новый рекорд!' : `\nРекорд: ${best}`}\nСбито зомби: ${race.kills} из ${ZN}\nЛучшая серия: ${race.best}\nРазбито соперников: ${race.wrecks}`; $('#end').hidden = false; $('#big').textContent = ''; for (const k in keys) keys[k] = 0; } race = null; $('#rev').hidden = true; for (const c of rivals) c.in.thr = 0; $('#race').hidden = true; $('#run').classList.remove('on'); $('#run').textContent = 'Заезд'; if (!title) { setRivals(foeOn ? [foe] : []); if (foeOn) foeHome(); } }
+function onAgain(d, c, s) { const x = d.p[6], z = d.p[8]; burst([x, .4, z], mul(c.v, .4), 6, 0x7fae2c, 2, .08); goo.add(x, z, rnd(.7, 1.3), rnd(0, 6)); sound.splat(min(.6, 8 / (4 + hypot(x - me.p[0], z - me.p[2])))); }
+function onSplat(p, c, s) {
+  const at = [p.x, .9, p.z], v = mul(c.v, .55); burst(at, v, 9 + s * .5 | 0, 0x7fae2c, 2.6, .1); burst(at, v, 4, 0xd8cdb8, 2, .07); for (let i = 0; i < 3; i++) puff(at, mul(c.v, .3), 1.1, .5, .3, 1.5); const a = atan2(c.v[2], c.v[0]); goo.add(p.x, p.z, rnd(1.1, 2), a); goo.add(p.x + cos(a) * rnd(1.5, 3.5), p.z + sin(a) * rnd(1.5, 3.5), rnd(.5, 1.1), a); sound.splat(min(1, 14 / (4 + len(sub(at, me.p)))));
+  if (c !== me) return;
+  shake = max(shake, .12); combo = simT - lastKill < 2.5 ? combo + 1 : 1; lastKill = simT;
+  const f = qrot(me.q, [1, 0, 0]), air = !me.contact.some(Boolean), rev = dot(me.v, f) < -2, drift = abs(dot(me.v, qrot(me.q, [0, 0, 1]))) > 4, how = air ? 'В прыжке! ' : rev ? 'Задом! ' : drift ? 'В заносе! ' : '';
+  const pts = 100 * combo * (how ? 2 : 1), sec = min(3, 1 + .5 * combo) + (how ? 1 : 0);
+  p.mine = true; if (race) { race.t += sec; race.pts += pts; race.kills++; race.best = max(race.best, combo); }
+  pop(`${how}${combo > 1 ? 'x' + combo + ' ' : ''}+${pts}${race ? ` +${String(sec).replace('.', ',')} с` : ''}`);
+}
+
+/* ---- звук: всё синтезируется ---- */
+const sound = { on: true, ac: null,
+  start() { if (this.ac) { this.ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ac = this.ac = new A(), out = this.out = ac.createGain(), cp = ac.createDynamicsCompressor(); out.gain.value = this.on ? .7 : 0; out.connect(cp).connect(ac.destination);
+    const n = this.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    this.eng = [1, .5, 1.51].map((m, i) => { const o = ac.createOscillator(); o.type = i ? 'square' : 'sawtooth'; o.m = m; const g = ac.createGain(); g.gain.value = [.5, .4, .12][i]; o.connect(g); o.g = g; o.start(); return o; }); this.lp = ac.createBiquadFilter(); this.lp.type = 'lowpass'; this.eg = ac.createGain(); this.eg.gain.value = 0; this.eng.forEach(o => o.g.connect(this.lp)); this.lp.connect(this.eg).connect(out);
+    const loop = (f, q) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(); return { g: g.gain, f: b.frequency }; }; this.voice = [0, 1, 2].map(k => { const o = ac.createOscillator(), l = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.detune.value = k * 23 - 20; l.type = 'lowpass'; l.frequency.value = 560 + k * 90; g.gain.value = 0; o.connect(l).connect(g).connect(out); o.start(); return { o, g }; }); this.sk = loop(1100, 5); this.sc = loop(2600, 1.2); },
+  hit(type, f, q, g, a, d, at = 0) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.001, t + a + d); s.connect(b).connect(e).connect(this.out); s.start(t, Math.random()); s.stop(t + a + d + .05); },
+  tone(f, g, d, at = 0, type = 'sine', f2 = f) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(e).connect(this.out); o.start(t); o.stop(t + d); },
+  crash(v) { const k = sat(v / 26), st = 1 / rate(); this.tone(95, .5 + .5 * k, .18 + .3 * k, 0, 'sine', 32); this.hit('lowpass', 900 + 2400 * k, .6, .5 + k, .002, .12 + .45 * k); const n = 3 + k * 16 | 0; for (let i = 0; i < n; i++) this.hit('bandpass', rnd(350, 2600), rnd(3, 14), rnd(.4, 1.3) * (.4 + k), .001, rnd(.03, .14), Math.random() ** 1.6 * (.08 + .5 * k) * min(st, 2.2)); },
+  splat(g) { this.hit('lowpass', 700, 1.5, g * 1.1, .002, .16); this.hit('bandpass', rnd(300, 600), 4, g, .004, .1, .04); this.tone(150, g * .5, .14, 0, 'sine', 48); if (Math.random() < .5) this.tone(rnd(190, 260), g * .16, .35, .02, 'sawtooth', rnd(70, 110)); },
+  glass(g) { for (let i = 0; i < 9; i++) this.tone(rnd(2400, 7200), g * .07, rnd(.05, .3), Math.random() * .25, 'triangle'); this.hit('highpass', 4200, .7, g * .5, .002, .22); }, last: 0,
+  clank(g) { const t = performance.now(); if (t - this.last < 60) return; this.last = t; this.tone(rnd(280, 900), g * .1, .16, 0, 'square'); this.hit('bandpass', rnd(1200, 3000), 6, g * .5, .001, .08); },
+  beep(f) { this.tone(f, .35, f > 600 ? .6 : .22, 0, 'square'); },
+  enemy(list) { if (!this.ac) return; const t = this.ac.currentTime, n = list.filter(c => c.health > 0).map(c => [c, len(sub(c.p, me.p))]).sort((a, b) => a[1] - b[1]); this.voice.forEach((v, k) => { const e = n[k]; v.g.gain.setTargetAtTime(e ? .26 / (1 + e[1] * e[1] / 90) : 0, t, .08); if (e) v.o.frequency.setTargetAtTime(max(14, e[0].rpm / 60 * 1.6 * (.4 + .6 * rate())), t, .04); }); },
+  run(c, slip, scr) { if (!this.ac) return; const t = this.ac.currentTime, r = rate(), f = c.rpm / 60 * 2 * (.4 + .6 * r); this.eng.forEach(o => o.frequency.setTargetAtTime(max(12, f * o.m), t, .03)); this.lp.frequency.setTargetAtTime(260 + c.rpm * .22 + c.thr * 900, t, .05); this.eg.gain.setTargetAtTime(c.health > 0 ? .09 + c.thr * .12 : 0, t, .06); this.sk.g.setTargetAtTime(slip * .3, t, .04); this.sk.f.setTargetAtTime((800 + slip * 500) * (.5 + .5 * r), t, .05); this.sc.g.setTargetAtTime(scr * .35, t, .03); } };
+
+/* ---- управление ---- */
+const keys = {}, K = { KeyW: 'G', ArrowUp: 'G', KeyS: 'B', ArrowDown: 'B', KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R', Space: 'H' };
+addEventListener('keydown', e => { sound.start(); if (e.code === 'Enter' && e.target.closest?.('button')) return; if (e.ctrlKey || e.metaKey) return; if (K[e.code]) { keys[K[e.code]] = 1; e.preventDefault(); } if (e.repeat) return; ({ Digit1: () => test(60), Digit2: () => test(110), Digit3: () => test(160), KeyR: fix, KeyQ: toggleSlow, KeyT: () => { if (race) stopRace(); reset(); }, Enter: () => { if (!race) startRace(); }, KeyF: toggleFoe })[e.code]?.(); });
+addEventListener('keyup', e => { if (K[e.code]) keys[K[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+document.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, up = () => { keys[k] = 0; b.classList.remove('on'); }; b.addEventListener('pointerdown', e => { e.preventDefault(); sound.start(); b.setPointerCapture(e.pointerId); keys[k] = 1; b.classList.add('on'); }); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+const act = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { sound.start(); f(b); b.blur(); }));
+let slow = false, auto = 0, armed = false, fixing = 0, orbit = 0, pitch = .27, zoom = 1, idle = 9, shake = 0, side0 = 0, hitInfo = null;
+const rate = () => slow || auto > 0 ? .16 : 1;
+function toggleSlow() { slow = !slow; auto = 0; $('#slow').classList.toggle('on', slow); $('#slow').setAttribute('aria-pressed', slow); }
+function clearJunk() { for (const j of junk) { scene.remove(j.o); j.o.free?.(); } junk.length = 0; }
+function test(kmh) { if (race) stopRace(); $('#end').hidden = true; $('#more').classList.remove('open'); heal(me); fixing = 0; place(me, kmh > 130 ? 14 : 20, 0, 0, kmh / 3.6); me.gear = 3; clearJunk(); if (foeOn) { foeHome(); foe.ai.t = 6; } myDead = false; me.lastBy = null; $('#big').textContent = ''; armed = true; auto = 0; orbit = side0 = 1.15; idle = 0; camYaw = 0; hitInfo = null; $('#note').textContent = ''; snap = true; }
+function fix() { if (fixing > 0 || race?.count > 0) return; if (race) { if (me.health > .97 && !me.bent) return; race.t = max(.1, race.t - 8); pop('Ремонт: −8 с'); } if (myDead) { myDead = false; if (!race) { foe.ai.mode = 'wait'; foe.ai.t = 1.5; } } if (me.contact.reduce((a, b) => a + b) < 3 && len(me.v) < 2) { place(me, ...START[0]); heal(me); snap = true; camYaw = orbit = 0; } hitInfo = null; $('#note').textContent = ''; auto = 0; fixing = .9; me.broken = me.loose = 0; me.health = 1; me.soft = false; }
+function reset() { setRivals(foeOn ? [foe] : []); clearJunk(); for (const c of cars) { heal(c); place(c, ...c.home); if (c.pers && c !== me) revive(c, ...c.home); } me.lastBy = null; score = [0, 0]; myDead = false; fixing = 0; auto = 0; armed = false; orbit = side0 = 0; hitInfo = null; $('#note').textContent = ''; skid.C.fill(0); skid.g.attributes.color.needsUpdate = true; camYaw = 0; snap = true; }
+act('[data-t]', b => test(+b.dataset.t)); act('#fix', fix); act('#slow', toggleSlow); act('#reset', () => { if (race) stopRace(); reset(); }); act('#foe', toggleFoe); act('#run', () => race ? stopRace() : startRace()); act('#again', startRace); act('#free', () => { $('#end').hidden = true; reset(); peds = makePeds(ZN, me.p); }); act('#moreB', b => b.setAttribute('aria-expanded', $('#more').classList.toggle('open'))); act('#mute', b => { sound.on = !sound.on; b.textContent = sound.on ? 'Звук' : 'Без звука'; b.setAttribute('aria-pressed', sound.on); if (sound.ac) sound.out.gain.value = sound.on ? .7 : 0; });
+let drag = null; const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { sound.start(); drag = drag || { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (drag?.id !== e.pointerId) return; orbit += (e.clientX - drag.x) * .007; pitch = clamp(pitch + (e.clientY - drag.y) * .004, .06, 1.2); drag.x = e.clientX; drag.y = e.clientY; idle = 0; });
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (drag?.id === e.pointerId) drag = null; });
+cv.addEventListener('wheel', e => { zoom = clamp(zoom * (1 + e.deltaY * .001), .55, 2.2); e.preventDefault(); }, { passive: false });
+
+/* ---- цикл ---- */
+const DT = 1 / 120; let bank = 0, prev = 0, camYaw = 0, snap = true, scr = 0, frames = 0;
+function tick() {
+  for (const c of cars) { for (let i = 0; i < 3; i++) c.pp[i] = c.p[i]; for (let i = 0; i < 4; i++) c.pq[i] = c.q[i]; if (c.soft || c.dirty) c.pd.set(c.d); c.hp = c.health; }
+  const i = me.in, st = (keys.R ? 1 : 0) - (keys.L ? 1 : 0); i.steer = damp(i.steer, st, st ? 7 : 12, DT); i.thr = (keys.G ? 1 : 0) - (keys.B ? 1 : 0); i.brk = 0; i.hand = !!keys.H;
+  const block = cars.filter(c => !c.pers || c.health <= 0), field = [me, ...rivals], held = race?.count > 0;
+  beat = (beat + 1) % 4;
+  if (!held) rivals.forEach((c, n) => { if (n % 4 !== beat) return; if (c.health <= 0) { c.in.thr = c.in.steer = 0; return; } if (race) { runRival(c, field, me, peds, block, DT * 4); if (c.ai.lost > 3.5) { const at = [[50, -32], [50, 32], [-50, -32], [-50, 32]].find(([x, z]) => cars.every(o => hypot(o.p[0] - x, o.p[2] - z) > 9)); if (at) { const h = c.health; place(c, ...at, at[0] > 0 ? Math.PI : 0); c.health = h; c.ai.lost = 0; } } } else { think(c.ai, c, me, block, DT * 4); if (c.ai.lost > 2.5) foeHome(); } });
+  if (spinT > 0) { spinT -= DT; i.thr *= .3; }
+  EV.length = 0; stepWorld(cars, DT);
+  if (held) holdGrid();
+  for (const e of EV) if (e.t === 'crash' && e.c.sturdy) { e.c.arm = armOf(e, e.c !== me); e.c.armT = .35; if (e.foe?.pers) e.c.lastBy = { c: e.foe, t: simT }; }
+  if (!race || race.t > 0) stepPeds(peds, cars, me, DT, onSplat, onAgain);
+  for (const p of peds) if (p.state === 'gone' && (race ? !p.mine : p.t < -8)) placePed(p, undefined, undefined, me.p);              // чужая добыча возвращается, твоя - нет
+  if (race && !held) {
+    for (const e of EV) if (e.t === 'crash' && e.c === me && e.foe?.pers && e.foe.health > 0 && e.bang > 4 && dot(e.away, qrot(me.q, [1, 0, 0])) < -.6) { const sec = min(6, Math.round(e.bang * .3)), pts = Math.round(e.bang * 3.6) * 10; race.t += sec; race.pts += pts; pop(`Таран! +${pts} +${sec} с`); }
+    race.t -= DT;
+    if (race.kills >= ZN || !peds.some(p => p.state === 'walk')) { race.pts += Math.round(race.t) * 50; stopRace('Полигон зачищен!'); } else if (rivals.every(c => c.health <= 0 && c.down)) { race.pts += 10000 + Math.round(race.t) * 50; stopRace('Все соперники в хлам!'); } else if (race.t <= 0) stopRace('Время вышло');
+  }
+  for (const c of field) if ((c.armT = (c.armT || 0) - DT) > 0 && c.health < c.hp && c.hp > 0) c.health = clamp(c.hp - (c.hp - c.health) * (1 - c.arm), 0, 1);          // таранишь носом - бережёшь себя, подставил бок - получаешь больше
+  for (const c of rivals) if (c.health <= 0) {
+    if (!c.down) {
+      c.down = 6; c.driver = false; const won = c.lastBy?.c === me && simT - c.lastBy.t < 6; if (won) score[1]++;
+      say(race ? won ? `${c.name} разбит! +20 с` : `${c.name} выбыл` : 'Соперник разбит!', won || !race ? 2.4 : 1.4); if (race && won) { race.t += 20; race.pts += 3000; race.wrecks++; } if (won) auto = max(auto, .9);
+      for (let i = 0; i < 26; i++) puff(add(c.p, [0, .9, 0]), [0, 2, 0], 2.2, .1, .8, .5); for (const p of [2, 3, 0, 8, 9, 10, 11]) tearOff(c, p, [rnd(-3, 3), rnd(4, 8), rnd(-3, 3)]); c.v[1] += 4; sound.crash(20);
+    } else if (!race && (c.down -= DT) <= 0) foeHome();
+  }
+  if (me.health <= 0 && !myDead && (race || foeOn)) { myDead = true; const by = me.lastBy && simT - me.lastBy.t < 4 ? me.lastBy.c : null; if (by) { score[0]++; say(race ? `${by.name} тебя разбил. Жми «Починить»` : 'Тебя разбили. Жми «Починить»', 4); } else if (race) say('Мотор мёртв. Жми «Починить»', 4); }
+  if (fixing > 0) { fixing -= DT; const k = fixing > 0 ? exp(-7 * DT) : 0; for (let n = 0; n < 252; n++) { me.d[n] *= k; me.set[n] = me.d[n]; me.dv[n] = 0; } me.soft = false; me.dirty = true; me.toe = [0, 1, 2, 3].map(w => wheelBend(me.s, w, me.d)[0]); if (fixing <= 0) heal(me); }
+  scr = max(0, scr - DT * 8);
+  for (const e of EV) {
+    if (e.t === 'part') dropPart(e);
+    else if (e.t === 'crash') {
+      const v = add(mul(e.c.v0, .5), mul(e.away, e.bang * .5)); sound.crash(e.bang);
+      if (e.bang > 4) { spray(e.at, v, 4 + e.bang * 1.6 | 0); for (let q = 0; q < e.bang / 5; q++) puff(e.at, mul(v, .15), .9, .55, .35); }
+      if (e.bang > 5.5) { burst(e.at, v, 4 + e.bang * .7 | 0, e.c.paint, 3, .035); burst(e.at, v, 4 + e.bang * .5 | 0, 0x1c1816, 3, .04); }
+      if (e.c === me || dot(sub(e.at, me.p), sub(e.at, me.p)) < 40) shake = max(shake, sat(e.bang / 28));
+      if (e.c === me && e.bang > 3) hitInfo = { v: e.bang, t: 0, max: 0 };
+      if (e.bang > 20 && dot(e.away, qrot(e.c.q, [1, 0, 0])) < -.6) tearOff(e.c, 8, mul(e.away, 3));
+      if (armed && e.c === me) { armed = false; auto = 2.6; }
+    } else { scr = max(scr, sat(e.slide / 16)); if (Math.random() < .3) spray(e.at, mul(e.v, .7), 2); }
+  }
+  for (const c of cars) if (c.sim) for (let w = 0; w < 4; w++) {
+    const k = c.slip[w];
+    if (k > .12 && c.contact[w]) { const p = toWorld(c, wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null)); p[1] = max(0, p[1] - c.s.wheelR); const o = (c.mk ||= [])[w]; if (o) { const L = len(sub(p, o)); if (L > .24) { if (L < 2.5) skidMark(o, p, c.s.wheelW * .9, k); c.mk[w] = p; } } else c.mk[w] = p; if (Math.random() < k * k * .22) puff(p, mul(c.v, .2), 1.1, .72, .4); } else if (c.mk) c.mk[w] = null;
+  }
+  for (const c of cars) { let f = 0; for (let k = 0; k < 4; k++) f = max(f, -c.set[((18 + 1) * 4 + k) * 3]); if ((f > .22 || c.health < .4) && Math.random() < .09) puff(toWorld2(c, [c.s.half[0] * .62, .95, 0]), mul(c.v, .3), 1.2, c.health < .25 ? .14 : .82, .42, .55); }
+  stepJunk(DT); stepFx(DT);
+}
+const toWorld2 = (c, l) => add(c.p, qrot(c.q, l)), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), eye = new V3(), aim = new V3();
+function draw(dt, k) {
+  for (const c of cars) {
+    c.g.position.set(mix(c.pp[0], c.p[0], k), mix(c.pp[1], c.p[1], k), mix(c.pp[2], c.p[2], k)); c.g.quaternion.copy(Qa.set(...c.pq).slerp(Qb.set(...c.q), k));
+    if (c.dirty || c.soft || !c.shown) { latSet(c.tex, c.pd, c.d, k); c.mats.u.uBent.value = c.bent || c.soft || fixing > 0 ? 1 : 0; c.shown = true; if (!c.soft && k >= 0) c.settle = (c.settle || 0) + 1; else c.settle = 0; if (c.settle > 4) { latSet(c.tex, c.d); c.dirty = false; c.settle = 0; } }
+    const sp = len(c.v), jig = sin(simT * 31 + c.id) * min(1, sp / 25);
+    const whole = !(c.broken || c.loose); c.whole[0].visible = c.whole[1].visible = whole;
+    for (const n in c.mesh) { const p = +n, h = c.mesh[n], L = p >= 0 && c.loose >> p & 1; h.visible = !whole && (p < 0 || !(c.broken >> p & 1)); if (p >= 0 && p < 8) { const f = L ? 1 : 0; h.rotation.set(p < 2 ? f * -.16 : 0, p >= 4 ? f * (p & 1 ? 1 : -1) * (.28 + .12 * jig) : p < 2 ? f * .05 * jig : 0, p === 2 ? f * (.10 + .09 * jig + sat(sp / 40) * .25) : p === 3 ? f * -(.16 + .06 * jig) : 0); } }
+    c.wheels.forEach((o, w) => { o.visible = !(c.broken >> (12 + w) & 1); const h = wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null), cam = c.bent ? wheelBend(c.s, w, c.d)[1] : 0; o.position.set(...h); o.rotation.set(cam, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ'); o.children[0].rotation.z = -c.spin[w]; });
+  }
+  for (const c of cars) if (c.man) drawDriver(c, dt);
+  for (const j of junk) { j.o.position.set(...j.p); j.o.quaternion.set(...j.q); }
+  drawK = clamp(k, 0, 1); drawPeds();
+  // камера
+  const f = qrot(me.q, [1, 0, 0]), v = me.v, sp = hypot(v[0], v[2]), dir = sp > 4 && dot(v, f) > -1 ? atan2(v[2], v[0]) : atan2(f[2], f[0]); let d = dir - camYaw; d -= Math.round(d / 6.28319) * 6.28319; if (auto <= 0 && !armed) camYaw += d * (1 - exp(-3.2 * dt));
+  idle += dt; if (idle > 2.2 && auto <= 0 && !armed && sp > 3 && !drag) orbit *= exp(-2 * dt);
+  const a = camYaw + Math.PI + orbit, R = (6.4 + sp * .05) * zoom * (innerWidth < innerHeight ? 1.2 : 1), p = me.g.position; shake *= exp(-6 * dt); const j = calm ? 0 : shake * .28;
+  aim.set(p.x, p.y + .75, p.z); eye.set(p.x + cos(a) * cos(pitch) * R, max(.5, p.y + .75 + sin(pitch) * R), p.z + sin(a) * cos(pitch) * R); eye.x = clamp(eye.x, -FX + 1.3, FX - 1.3); eye.z = clamp(eye.z, -FZ + 1.3, FZ - 1.3); if (abs(eye.z) < 7.4 && eye.y < 3.6 && abs(eye.x - 34) < 1.5) eye.x = p.x < 34 ? 32.4 : 35.6;
+  if (snap) { camera.position.copy(eye); snap = false; } else camera.position.lerp(eye, 1 - exp(-12 * dt)); camera.position.x += rnd(-j, j); camera.position.y += rnd(-j, j); camera.lookAt(aim);
+  sun.target.position.copy(aim); sun.position.set(aim.x - 28, aim.y + 38, aim.z - 34); sky.position.copy(camera.position);
+  smokeM.uniforms.h.value = sparkM.uniforms.h.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+  renderer.render(scene, camera);
+}
+const mk = new V3(), nearest = () => rivals.filter(c => c.health > 0).sort((a, b) => len(sub(a.p, me.p)) - len(sub(b.p, me.p)))[0];
+function marker() { const m = $('#mark'); const c = nearest(); m.hidden = !c || race?.count > 0; if (m.hidden) return; mk.copy(c.g.position); mk.y += 1.9; mk.project(camera); let { x, y } = mk; const back = mk.z > 1; if (back) { x = -x; y = -1; } const off = back || abs(x) > .93 || abs(y) > .8; if (off) { x = clamp(x, -.93, .93); y = clamp(y, -.5, .2); } const a = off ? (x < 0 ? 90 : -90) : 0; m.style.transform = `translate(${(x + 1) * innerWidth / 2}px,${(1 - y) * innerHeight / 2}px) rotate(${a}deg)`; }
+function hud(dt) {
+  if (race) { $('#clock').textContent = Math.ceil(race.t); $('#race').classList.toggle('low', race.t < 10); $('#rs').textContent = `${race.pts} очков, зомби: ${peds.filter(p => p.state === 'walk').length}`; }
+  const nc = nearest(); $('#foeBox').hidden = !rivals.length; $('#bar2 i').style.width = (nc ? nc.health : 0) * 100 + '%'; $('#score').textContent = race ? `В строю ${rivals.filter(c => c.health > 0).length}. ${nc ? nc.name : ''}` : `Соперник ${score[0]} : ${score[1]} ты`; if (bigT > 0 && (bigT -= dt) <= 0) $('#big').textContent = '';
+  $('#kmh').textContent = Math.round(hypot(me.v[0], me.v[2]) * 3.6); $('#bar i').style.width = me.health * 100 + '%';
+  $('#state').textContent = fixing > 0 ? 'Выправляю кузов' : me.health <= 0 ? 'Мотор мёртв' : me.health < .35 ? 'Еле едет' : me.bent ? 'Кузов помят' : 'Кузов цел';
+  if (hitInfo) { let m = 0; for (let n = 0; n < 252; n += 3) m = max(m, hypot(me.d[n], me.d[n + 1], me.d[n + 2])); hitInfo.max = max(hitInfo.max, m); hitInfo.t += dt; $('#note').innerHTML = `<b>Удар ${Math.round(hitInfo.v * 3.6)} км/ч</b>Смятие до ${Math.round(m * 100)} см`; if (hitInfo.t > 7) { hitInfo = null; $('#note').textContent = ''; } }
+}
+function frame(t) {
+  const dt = min(.05, (t - prev) / 1000 || 0); prev = t;
+  if (auto > 0) auto -= dt;
+  marker(); bank += $('#end').hidden ? dt * rate() : 0; let n = 0; while (bank >= DT && n++ < 8) { tick(); bank -= DT; } if (n > 8) bank = 0;
+  draw(dt, bank / DT); if (++frames % 4 === 0) hud(dt * 4); sound.run(me, max(...me.slip), scr); sound.enemy(rivals);
+  if (!window.STOP) requestAnimationFrame(frame);
+}
+window.LAB = { me, foe, marker, get ai() { return foe.ai; }, pack, get rivals() { return rivals; }, get cars_() { return cars; }, get score() { return score; }, get peds() { return peds; }, get race() { return race; }, startRace, keys, toggleFoe, cars, tick, draw, hud, test, fix, reset, junk, renderer, set(o) { if ('orbit' in o) orbit = o.orbit; if ('pitch' in o) pitch = o.pitch; if ('zoom' in o) zoom = o.zoom; snap = true; }, get auto() { return auto; } };
+$('#msg').remove(); requestAnimationFrame(frame);
+</script></body></html>
