@@ -1,0 +1,55 @@
+/* Фонари: машина сносит их с ходу, столб падает и остаётся лежать. Без three.js */
+import { POST, CAR_G } from './config.js';
+import { abs, max, min, hypot, sgn } from './math.js';
+import { vec } from './vec.js';
+import { solids, nearby, takeOut, putBack, ground } from './world.js';
+import { pose, toLocal } from './contacts.js';
+import { dent } from './lattice.js';
+
+export const posts = [];                       // a, b - низ и верх столба; pa, pb - они же шаг назад
+export function initPosts() {
+  posts.length = 0;
+  solids.forEach((s, id) => { if (s.lamp) posts.push({ id, down: false, rest: true, yaw: s.a, a: new Float64Array(3), b: new Float64Array(3), pa: new Float64Array(3), pb: new Float64Array(3) }); });
+  standPosts();
+}
+export function standPosts() {
+  for (const p of posts) { const s = solids[p.id]; if (p.down) putBack(p.id); p.down = false; p.rest = true; p.a[0] = p.b[0] = s.cx; p.a[2] = p.b[2] = s.cz; p.a[1] = 0; p.b[1] = POST.len; p.pa.set(p.a); p.pb.set(p.b); }
+}
+const list = [];
+/* до шага физики: снести столбы, в которые машина въедет за этот шаг. hit(столб, машина, скорость) */
+export function snapPosts(cars, dt, hit) {
+  for (const c of cars) {
+    const v = hypot(c.v[0], c.v[2]); if (!c.sim || v < POST.snap) continue;
+    const R = c.s.half[0] + 1, n = nearby(c.p[0] - R, c.p[0] + R, c.p[2] - R, c.p[2] + R, list); let posed = false;
+    for (let i = 0; i < n; i++) {
+      const s = solids[list[i]]; if (!s.lamp || c.p[1] > s.yb) continue;
+      if (!posed) { pose(c); posed = true; }
+      const l = toLocal(c, vec(s.cx, c.p[1] + .5, s.cz)), vx = c.v[0] * c.X[0] + c.v[2] * c.X[2], vz = c.v[0] * c.Z[0] + c.v[2] * c.Z[2], r = s.hx + .04;
+      const gx = abs(l[0]) - c.s.half[0] - r - max(0, sgn(l[0]) * vx * dt), gz = abs(l[2]) - c.s.half[2] - r - max(0, sgn(l[2]) * vz * dt); if (gx > 0 || gz > 0) continue;
+      const nose = gx > gz, into = nose ? sgn(l[0]) * vx : sgn(l[2]) * vz; if (into < POST.snap * .6) continue;
+      const p = posts.find(q => q.id === list[i]); if (!p) continue;
+      takeOut(p.id); p.down = true; p.rest = false;
+      const k = 1450 / c.s.mass * POST.drag, side = (nose ? 0 : sgn(vx) * .15);
+      for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - (j === 1 ? 1.2 + v * .05 : c.v[j] * 1.05) * dt; p.pb[j] = p.b[j] - (j === 1 ? 0 : c.v[j] * (.12 + side)) * dt; }
+      for (let j = 0; j < 3; j++) c.v[j] *= 1 - k;
+      if (v > 7) dent(c, -1, vec(nose ? sgn(l[0]) * c.s.half[0] : l[0], c.s.cy - .1, nose ? l[2] : sgn(l[2]) * c.s.half[2]), nose ? vec(-sgn(l[0]), 0, 0) : vec(0, 0, -sgn(l[2])), min(POST.dent, v * .006));
+      c.health = max(0, c.health - POST.harm * min(1, v / 20)); hit(p, c, v);
+    }
+  }
+}
+function end(q, o, dt) {                       // один конец падающего столба: полёт и земля
+  for (let j = 0; j < 3; j++) { const v = q[j] - o[j]; o[j] = q[j]; q[j] += v * .999 - (j === 1 ? CAR_G * dt * dt : 0); }
+  const y = ground(q[0], q[2], q[1] + .5) + .13;
+  if (q[1] < y) { q[1] = y; o[1] = y + (q[1] - o[1]) * .2; o[0] += (q[0] - o[0]) * .09; o[2] += (q[2] - o[2]) * .09; return true; }
+  return false;
+}
+/* fall(столб) - конец грохнулся о землю */
+export function stepPosts(dt, fall) {
+  for (const p of posts) {
+    if (p.rest) continue;
+    const { a, b, pa, pb } = p, was = b[1] - pb[1], A = end(a, pa, dt), B = end(b, pb, dt), x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = hypot(x, y, z) || 1, e = (l - POST.len) / l * .5;
+    a[0] += x * e; a[1] += y * e; a[2] += z * e; b[0] -= x * e; b[1] -= y * e; b[2] -= z * e;
+    if (B && was < -.02) fall(p);
+    if (A && B && abs(a[0] - pa[0]) + abs(a[2] - pa[2]) + abs(b[0] - pb[0]) + abs(b[2] - pb[2]) < .002) p.rest = true;
+  }
+}

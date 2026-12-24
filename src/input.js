@@ -3,9 +3,10 @@ import { DT, STEER } from './config.js';
 import { damp } from './math.js';
 
 const keys = {}, K = { KeyW: 'G', ArrowUp: 'G', KeyS: 'B', ArrowDown: 'B', KeyA: 'L', ArrowLeft: 'L', KeyD: 'R', ArrowRight: 'R', Space: 'H' };
-const clear = () => { for (const k in keys) keys[k] = 0; };
+export const gas = () => !!keys.G;
+export const clear = () => { for (const k in keys) keys[k] = 0; };
 export function initInput(commands) {          // commands: { KeyT: функция, ... }
-  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (K[e.code]) { keys[K[e.code]] = 1; e.preventDefault(); } if (!e.repeat && commands[e.code]) { e.preventDefault(); commands[e.code](); } });
+  addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (K[e.code]) { keys[K[e.code]] = 1; e.preventDefault(); } if (!e.repeat && commands[e.code]) { if (commands[e.code]() !== false) e.preventDefault(); } });
   addEventListener('keyup', e => { if (K[e.code]) keys[K[e.code]] = 0; });
   addEventListener('blur', clear);
   document.addEventListener('contextmenu', e => e.preventDefault());

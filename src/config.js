@@ -30,3 +30,13 @@ export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, 
 /* чёткость картинки: точек на пиксель, не больше max; если кадр дольше slow, мс, снижаем шагами до min */
 export const PIXELS = { max: 1.75, maxPhone: 1.5, min: 1, step: .2, slow: 18.5, wait: 1.5 };
 export const STEER = { press: 7, release: 12 }; // скорость поворота руля с кнопок
+
+/* ---- фонари: snap - с какой скорости ломаются, м/с; drag - какую долю скорости отнимают у маслкара; dent - вмятина, м; harm - урон ---- */
+export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
+
+/* ---- зомби: числа поведения из пробника ---- */
+export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5], clump: [4, 9], sight: 22, reach: 2.45, hurry: 1.35, turn: 1.4, killSpeed: 3.2, slow: .988, lie: 16, back: 8, apart: .62, dolls: 32 };
+
+/* ---- заезд ---- */
+export const RACE = { time: 60, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
+  rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };

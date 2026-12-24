@@ -162,11 +162,11 @@ quarter(-51, 41, 101, 170, [['s', 10, 9], ['w', 135, 9]], 9, 18);
   house(...at(45, 13.5), 20, 6, a); house(...at(90.5, 13.5), 18.5, 6, a); house(...at(67, -13.5), 20, 6, a); house(...at(112.5, -13.5), 18.5, 6, a);
   row(59, 80, 152, 170, 8, 12); row(152, 170, 101, 116, 8, 12); }
 
-/* ---- фонари вдоль домов ---- */
+/* ---- фонари вдоль домов: ломаются, см. posts.js. Поворот у них - куда смотрит лампа ---- */
 for (const [a, b, width, kind] of ROADS) {
   if (kind) continue;
   const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz), ux = dx / l, uz = dz / l, off = width / 2 + (width < 11 ? 1.4 : 2.2);
-  for (let t = 24, s = 1; t < l - 18; t += 34, s = -s) { const x = ax + ux * t - uz * off * s, z = az + uz * t + ux * off * s; if (BLOCKS.some(q => q[0] !== 'cyl' && Math.abs(q[1] - x) < q[3] + 1 && Math.abs(q[2] - z) < q[4] + 1 && !q[5])) continue; pole(x, z, .13, 6.4, 'steel'); decor('box', x + uz * s * .9, z - ux * s * .9, 1, .14, atan2(-ux * s, uz * s), 6.2, 6.4, 6.4, 'steel'); }
+  for (let t = 24, s = 1; t < l - 18; t += 34, s = -s) { const x = ax + ux * t - uz * off * s, z = az + uz * t + ux * off * s; if (BLOCKS.some(q => q[0] !== 'cyl' && Math.abs(q[1] - x) < q[3] + 1 && Math.abs(q[2] - z) < q[4] + 1 && !q[5])) continue; block('cyl', x, z, .13, .13, atan2(-ux * s, uz * s), 0, 6.4, 6.4, 'lamp'); }
 }
 
 /* ---- модели из мопедной игры; твёрдое стоит в осях модели: вид, u, v, hx, hz, высота ---- */
@@ -179,4 +179,4 @@ function prop(name, x, z, a) { const c = cos(a), s = sin(a); PROPS.push([name, x
 prop('grocery', 36, 46, HALF); prop('kvas', -37, 50, 0);
 prop('playground', -25, -133, 0); prop('playground', 17, -132, PI); prop('playground', -120, 50, HALF); prop('playground', -98, -48, 0);
 prop('garages', -125, -47, 0); prop('garages', -7, 133, 0);
-export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb] of BLOCKS) solid(t, cx, cz, hx, hz, a, y0, ya, yb); }
+export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; } }
