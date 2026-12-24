@@ -1,7 +1,7 @@
 /* Запуск и игровой цикл */
 import * as THREE from 'three';
 import './style.css';
-import { DT, PIXELS } from './config.js';
+import { DT, PIXELS, PEDS } from './config.js';
 import { min, max, sat, len, add, sub, mul, hypot, dot, qrot } from './math.js';
 import { buildCity, nearestRoad, START, TARGET, CRASH } from './city.js';
 import { buildScene } from './cityMesh.js';
@@ -15,11 +15,16 @@ import { stepWorld } from './step.js';
 import { EV, tearOff, noseHit, afterStep, startRepair, stepRepair } from './damage.js';
 import { PART } from './parts.js';
 import { junk, dropPart, stepJunk, drawJunk, clearJunk } from './debris.js';
-import { initFx, stepFx, drawFx, burst, spray, puff, skidMark, clearSkids } from './fx.js';
+import { rnd, initFx, stepFx, drawFx, burst, spray, puff, skidMark, clearSkids } from './fx.js';
 import { sound } from './audio.js';
+import { posts, initPosts, standPosts, snapPosts, stepPosts } from './posts.js';
+import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
+import { fillPeds, placePed, stepPeds, standing } from './peds.js';
+import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
+import { race, NEWS, startRace, stopRace, beforeStep, stepRace, killed, payRepair } from './rules.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
-import { initInput, drive } from './input.js';
-import { hud, showHit, countPhysics, toggleDebug } from './hud.js';
+import { initInput, drive, gas, clear } from './input.js';
+import { hud, say, pop, showRace, showEnd, showHit, countPhysics, toggleDebug } from './hud.js';
 
 const $ = q => document.querySelector(q), phone = matchMedia('(pointer:coarse)').matches;
 let renderer;
@@ -34,29 +39,38 @@ addEventListener('resize', size); size();
 
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
 const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
-buildCity(); initFx(scene);
+buildCity(); initFx(scene); initPosts(); initPostMesh(scene); initPeds(scene);
 const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; addCarMesh(scene, me, 0x0c6a80); addCarMesh(scene, dummy, 0xb8451b);
 makeDriver(me, { skin: 0xe0a982, suit: 0xd8641e, helmet: 0xf3ead6, stripe: 0x0c6a80, visor: 0x182329 });
 
+const peds = fillPeds([], me.p);
+
 /* ---- кнопки ---- */
 let armed = false, scrape = 0;                 // armed - идёт краш-тест, удар включит замедление
+const START_P = [START[0], 0, START[1]]; let left = standing(peds);
+function leave() { stopRace(); showRace(false); $('#end').hidden = true; }
+function run() {                               // начать заезд или бросить его
+  if (race.on) { reset(); return; }
+  reset(); startRace(me); showRace(true);
+}
 function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.man) { c.man.sp = v || 0; c.man.nod = c.man.lean = 0; } c.mk?.fill(null); }
-function reset() { put(me, ...START); put(dummy, ...TARGET); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
+function reset() { leave(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); left = standing(peds); put(me, ...START); put(dummy, ...TARGET); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
 function fix() {
-  if (me.fixing > 0) return;
+  if (me.fixing > 0 || !payRepair(me)) return;
   if (me.contact.reduce((a, b) => a + b) < 3 && len(me.v) < 2) { const [x, z, a] = nearestRoad(me.p[0], me.p[2]); put(me, x, z, a); resetCamera(a); }   // лежит на боку или висит: на ближайшую дорогу
   armed = view.hold = false; view.auto = 0; showHit(0); startRepair(me);
 }
 function test(kmh) {                           // разгон в стену, камера сбоку
-  put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
+  leave(); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
 }
 function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classList.toggle('on', view.slow); $('#slow').setAttribute('aria-pressed', view.slow); }
 function toggleSound() { sound.mute(!sound.on); $('#mute').textContent = sound.on ? 'Звук' : 'Без звука'; $('#mute').setAttribute('aria-pressed', sound.on); }
-initInput({ KeyT: reset, KeyR: fix, KeyQ: toggleSlow, KeyM: toggleSound, Digit1: () => test(60), Digit2: () => test(110), Digit3: () => test(160), F3: toggleDebug });
+initInput({ Enter: () => { if (document.activeElement?.tagName === 'BUTTON' || race.on) return false; run(); }, KeyT: reset, KeyR: fix, KeyQ: toggleSlow, KeyM: toggleSound, Digit1: () => test(60), Digit2: () => test(110), Digit3: () => test(160), F3: toggleDebug });
+const closeMenu = () => { $('#menu').hidden = true; $('#more').setAttribute('aria-expanded', false); };
 const click = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); b.blur(); }));
-click('#reset', reset); click('#fix', fix); click('#slow', toggleSlow); click('#mute', toggleSound); click('#gauge', toggleDebug);
-click('#more', b => b.setAttribute('aria-expanded', !($('#menu').hidden = !$('#menu').hidden))); click('[data-t]', b => { $('#menu').hidden = true; $('#more').setAttribute('aria-expanded', false); test(+b.dataset.t); });
+click('#reset', () => { closeMenu(); reset(); }); click('#run', run); click('#again', run); click('#free', reset); click('#fix', fix); click('#slow', toggleSlow); click('#mute', toggleSound); click('#gauge', toggleDebug);
+click('#more', b => b.setAttribute('aria-expanded', !($('#menu').hidden = !$('#menu').hidden))); click('[data-t]', b => { closeMenu(); test(+b.dataset.t); });
 for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, () => sound.start(), true);
 watchPointer(renderer.domElement);
 
@@ -71,6 +85,23 @@ function react(e) {
   if (c === me && bang > 3) showHit(bang);
   if (bang > 20 && noseHit(e)) tearOff(c, PART.GLASS_F, mul(e.away, 3));                                         // добавит событие в конец EV
   if (armed && c === me) { armed = view.hold = false; view.auto = 2.6; }
+}
+const heard = (x, z) => 4 + hypot(x - me.p[0], z - me.p[2]);
+function splat(p, c, s) {                      // сбит первый раз
+  const at = [p.x, .9, p.z], v = mul(c.v, .55), a = Math.atan2(c.v[2], c.v[0]), far = heard(p.x, p.z), slime = 0x7fae2c;
+  burst(at, v, 9 + s * .5 | 0, slime, 2.6, .1); burst(at, v, 4, 0xd8cdb8, 2, .07); for (let i = 0; i < 3; i++) puff(at, c.v, .3, 1.1, .5, .3, 1.5);
+  addGoo(p.x, p.z, rnd(1.1, 2), a); addGoo(p.x + Math.cos(a) * rnd(1.5, 3.5), p.z + Math.sin(a) * rnd(1.5, 3.5), rnd(.5, 1.1), a); sound.splat(min(1, 14 / far));
+  if (c === me) { view.shake = max(view.shake, .12); killed(p, me); }
+}
+function again(d, c) { const x = d.p[6], z = d.p[8]; burst([x, .4, z], mul(c.v, .4), 6, 0x7fae2c, 2, .08); addGoo(x, z, rnd(.7, 1.3), rnd(0, 6)); sound.splat(min(.6, 8 / heard(x, z))); }
+function snapped(p, c, v) {                    // снесли фонарь
+  const at = [p.a[0], .5, p.a[2]], top = [p.b[0], p.b[1] - .2, p.b[2]]; spray(at, c.v, 14); burst(at, mul(c.v, .5), 7, 0x4c4a48, 2.4, .05); burst(top, mul(c.v, .1), 10, 0xfff3d0, 1.6, .05); puff(at, c.v, .2, 1, .5, .4);
+  const g = min(1, 10 / heard(at[0], at[2])); sound.post(g); sound.glass(g * .5); if (c === me) view.shake = max(view.shake, min(.5, v / 40));
+}
+const fell = p => sound.post(min(.5, 5 / heard(p.b[0], p.b[2])));
+function news() {
+  for (const n of NEWS) { if (n.t === 'pop') pop(n.text); else if (n.t === 'say') { say(n.text, n.time); if (!race.held) view.shake = .5; } else if (n.t === 'beep') sound.beep(n.f); else { showRace(false); showEnd(n.title, PEDS.count); clear(); } }
+  NEWS.length = 0;
 }
 function trails(c) {                           // следы шин, дым из-под колёс и из-под капота
   for (let w = 0; w < 4; w++) {
@@ -89,9 +120,10 @@ function steam(c) {
 let phys = 0;
 function tick() {
   for (const c of cars) savePose(c);
-  drive(me.in);
-  const hp = me.health, a = performance.now(); EV.length = 0; stepWorld(cars, DT); phys += performance.now() - a;
-  afterStep(me, hp, DT); stepRepair(me, DT);
+  drive(me.in); beforeStep(me, DT);
+  const hp = me.health, a = performance.now(); EV.length = 0; snapPosts(cars, DT, snapped); stepWorld(cars, DT); stepPosts(DT, fell); stepRace(me, gas(), left, DT); stepPeds(peds, cars, me, DT, splat, again); phys += performance.now() - a;
+  left = 0; for (const p of peds) { if (p.state === 'gone' && (race.on ? !p.mine : p.t < -PEDS.back)) placePed(p, undefined, undefined, me.p, 45); if (p.state === 'walk' || race.on && !p.mine) left++; }     // в заезде сбитый тобой не возвращается
+  news(); afterStep(me, hp, DT); stepRepair(me, DT);
   scrape = max(0, scrape - DT * 8);
   for (let i = 0; i < EV.length; i++) react(EV[i]);
   for (const c of cars) { if (c.sim) trails(c); steam(c); }
@@ -105,14 +137,14 @@ function watchSpeed(ms) {                      // не успеваем - рис
 function draw(dt, k) {
   resetPool();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); follow(me, dt); light(cam.position, view.aim); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); drawPosts(k); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
   const dt = min(.05, (t - prev) / 1000 || 0); watchSpeed(min(100, t - prev)); prev = t; if (view.auto > 0) view.auto -= dt;
-  bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
-  draw(dt, bank / DT); hud(me, dt, renderer.info, cars.length, junk.length, sharp); sound.run(me, scrape);
+  if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
+  draw(dt, bank / DT); hud(me, dt, renderer.info, cars.length, junk.length, sharp, left); sound.run(me, scrape);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { me, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { me, peds, posts, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
 $('#msg').remove(); requestAnimationFrame(frame);

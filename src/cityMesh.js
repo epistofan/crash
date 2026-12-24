@@ -65,7 +65,7 @@ function shape(P, [t, cx, cz, hx, hz, a, y0, ya, yb, mat], id) {
 }
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true }));
-  [...BLOCKS, ...DECOR].forEach((b, id) => { if (!b[9]) return; const k = floor(b[1] / CHUNK) + ',' + floor(b[2] / CHUNK); if (!parts.has(k)) parts.set(k, pen()); shape(parts.get(k), b, id); });
+  [...BLOCKS, ...DECOR].forEach((b, id) => { if (!b[9] || b[9] === 'lamp') return; const k = floor(b[1] / CHUNK) + ',' + floor(b[2] / CHUNK); if (!parts.has(k)) parts.set(k, pen()); shape(parts.get(k), b, id); });
   for (const P of parts.values()) { const m = new THREE.Mesh(P.geo(), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); }
 }
 /* ---- земля: один меш, слои с шагом 1 см ---- */

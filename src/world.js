@@ -7,6 +7,9 @@ export const solids = [];
 const CELL = 16, N = 32, cells = Array.from({ length: N * N }, () => []), at = v => clamp(floorOf(v / CELL) + N / 2, 0, N - 1);
 function file(s, id) { for (let i = at(s.cx - s.rx - .01); i <= at(s.cx + s.rx + .01); i++) for (let j = at(s.cz - s.rz - .01); j <= at(s.cz + s.rz + .01); j++) cells[i * N + j].push(id); }
 export function clearWorld() { solids.length = 0; for (const c of cells) c.length = 0; }
+/* убрать тело с пути и вернуть обратно: номер сохраняется, поэтому порядок остальных не меняется */
+export function takeOut(id) { for (const c of cells) { const k = c.indexOf(id); if (k >= 0) c.splice(k, 1); } }
+export function putBack(id) { takeOut(id); file(solids[id], id); for (const c of cells) if (c.length > 1 && c[c.length - 1] === id) c.sort((a, b) => a - b); }
 export const cellAt = (x, z) => cells[at(x) * N + at(z)];                                                    // номера тел, которые могут стоять в этой точке
 /* номера тел, задевающих прямоугольник: пишет в list по возрастанию, возвращает сколько */
 export function nearby(x0, x1, z0, z1, list) {
