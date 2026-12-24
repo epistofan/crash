@@ -4,6 +4,8 @@ import { solid } from './world.js';
 export const YARD = { x: 60, z: 42 };          // половина размера площадки, м
 export const START = [-34, 0, 0];              // x, z, поворот
 const { PI } = Math;
+export const TARGET = [-4, 0, PI / 2];         // вторая машина стоит боком поперёк дорожки
+export const TESTS = { 60: 20, 110: 20, 160: 14 };                                                             // краш-тест: км/ч -> x старта перед стеной
 /* t, cx, cz, hx, hz, поворот, y0, ya, yb, материал. Первые восемь - как в пробнике */
 export const BLOCKS = [
   ['box', 34, 0, 1, 7, 0, 0, 3.2, 3.2, 'hazardEnds'],

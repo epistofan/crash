@@ -60,10 +60,17 @@ export function buildCar(kind, paint, stripe = 0xf6ecd6, spikes = false) {
   box('body', 1.55, .56, 0, .38, .17, .24, MET, 3); box('body', 1.55, .75, 0, .2, .035, .3, RED, 2); box('body', 2.12, .56, 0, .03, .18, .42, DK, 3);
   const out = {}; for (const [n, b] of Object.entries(parts)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.computeVertexNormals(); g.computeBoundingBox(); out[n] = g; } return out;
 }
-export function mergeGeo(list) { let n = 0; for (const g of list) n += g.attributes.position.count; const P = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0; for (const g of list) { P.set(g.attributes.position.array, o); C.set(g.attributes.color.array, o); o += g.attributes.position.array.length; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); m.computeVertexNormals(); return m; }
+export function mergeGeo(list, tags) {         // tags: числа для атрибута part, по одному на кусок
+  let n = 0; for (const g of list) n += g.attributes.position.count;
+  const P = new Float32Array(n * 3), C = new Float32Array(n * 3), T = new Float32Array(n); let o = 0;
+  list.forEach((g, i) => { P.set(g.attributes.position.array, o); C.set(g.attributes.color.array, o); if (tags) T.fill(tags[i], o / 3, o / 3 + g.attributes.position.count); o += g.attributes.position.array.length; });
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(P, 3)); m.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (tags) m.setAttribute('part', new THREE.BufferAttribute(T, 1)); m.computeVertexNormals(); return m;
+}
+/* покрасить геометрию одним цветом, чтобы слить с другими */
+export function tint(g, c) { g = g.toNonIndexed(); const C = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([C.r, C.g, C.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .7 }), wheelGeo = {};
 export function buildWheel(s) {
   const r = s.wheelR, w = s.wheelW, key = r + '_' + w;
-  if (!wheelGeo[key]) { const tint = (g, c) => { g = g.toNonIndexed(); const C = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([C.r, C.g, C.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }; wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...[-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
+  if (!wheelGeo[key]) { wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...[-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
   const m = new THREE.Mesh(wheelGeo[key], wheelMat); m.castShadow = true; return m;
 }

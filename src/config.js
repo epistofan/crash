@@ -21,6 +21,10 @@ export const SHED = {
 /* ---- здоровье: work - сколько работы удара (Дж/кг) убивает целую машину; land - урон от жёсткого приземления ---- */
 export const HEALTH = { work: 760, land: .0022, landFrom: 6 };
 
+/* доля урона, которую снимает (плюс) или добавляет (минус) сторона удара. nose - таранил носом, side - подставил бок или зад */
+export const ARMOR = { nose: .55, side: -.6, time: .35 };
+export const REPAIR = { time: .9, speed: 7 };  // ремонт, с, и как быстро выправляется металл
+
 /* ---- камера и управление ---- */
-export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, portraitK: 1.2, height: .75, pitch: .27, minPitch: .06, maxPitch: 1.2, minZoom: .55, maxZoom: 2.2, turn: 3.2, follow: 12, idle: 2.2 };
+export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, portraitK: 1.2, height: .75, pitch: .27, minPitch: .06, maxPitch: 1.2, minZoom: .55, maxZoom: 2.2, turn: 3.2, follow: 12, idle: 2.2, shake: .28, slow: .16 };
 export const STEER = { press: 7, release: 12 }; // скорость поворота руля с кнопок

@@ -1,28 +1,48 @@
-/* Меш машины. Пока кузов рисуется целым: вмятины и отрыв деталей появятся на этапе 2 вместе с шейдером изгиба */
+/* Меш машины: кузов, стёкла и колёса по состоянию физики */
 import * as THREE from 'three';
-import { mix } from './math.js';
+import { min, sat, sin, len, mix } from './math.js';
+import { clock } from './drive.js';
 import { wheelHub, wheelBend } from './lattice.js';
-import { buildCar, buildWheel, mergeGeo } from './carModels.js';
+import { LOOK, buildCar, buildWheel, mergeGeo } from './carModels.js';
+import { BODY, bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
+import { drawDriver } from './driver.js';
 
-const body = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .36, metalness: .35 });
-const glass = new THREE.MeshStandardMaterial({ color: 0x1d2b30, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .38, roughness: .08, metalness: .5 });
-const isGlass = n => n !== 'body' && +n.slice(1) >= PART.GLASS_F && +n.slice(1) <= PART.GLASS_RT;
-
-export function addCarMesh(scene, c, paint, stripe) {
-  const parts = Object.entries(buildCar(c.kind, paint, stripe)); c.g = new THREE.Group();
-  for (const gl of [false, true]) { const m = new THREE.Mesh(mergeGeo(parts.filter(([n]) => isGlass(n) === gl).map(e => e[1])), gl ? glass : body); m.castShadow = m.receiveShadow = !gl; c.g.add(m); }
+export function addCarMesh(scene, c, paint, stripe, spikes) {
+  c.paint = paint; c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.geo = buildCar(c.kind, paint, stripe, spikes); c.g = new THREE.Group();
+  const parts = Object.entries(c.geo).map(([n, g]) => [n === 'body' ? BODY : +n.slice(1), g]), L = LOOK[c.kind], hinge = c.mats.u.uHinge.value;
+  for (const [p, g] of parts) if (p < 8) {     // петля: вокруг неё болтается оторванное наполовину
+    const b = g.boundingBox;
+    if (p === PART.HOOD) hinge[p].set(...L.cowl, 0); else if (p === PART.TRUNK) hinge[p].set(...L.rg, 0); else if (p >= PART.DOOR_FL) hinge[p].set(b.max.x, .6, p & 1 ? .95 : -.95); else hinge[p].set((b.min.x + b.max.x) / 2, .45, .8);
+  }
+  for (const gl of [false, true]) {
+    const list = parts.filter(([p]) => (p >= PART.GLASS_F && p <= PART.GLASS_RT) === gl), m = new THREE.Mesh(mergeGeo(list.map(e => e[1]), list.map(e => e[0])), gl ? c.mats.glass : c.mats.body);
+    m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; m.frustumCulled = false; c.g.add(m);
+  }
   c.wheels = [0, 1, 2, 3].map(() => { const o = new THREE.Group(); o.add(buildWheel(c.s)); c.g.add(o); return o; });
-  savePose(c); scene.add(c.g);
+  c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
 }
-/* поза прошлого шага, между ней и текущей рендер интерполирует */
-export function savePose(c) { c.pp = [...c.p]; c.pq = [...c.q]; }
-const A = new THREE.Quaternion(), B = new THREE.Quaternion();
-export function drawCar(c, k) {
-  c.g.position.set(mix(c.pp[0], c.p[0], k), mix(c.pp[1], c.p[1], k), mix(c.pp[2], c.p[2], k)); c.g.quaternion.copy(A.set(...c.pq).slerp(B.set(...c.q), k));
-  c.wheels.forEach((o, w) => {
-    o.visible = !(c.broken >> (PART.WHEEL + w) & 1);
+/* состояние прошлого шага, между ним и текущим рендер интерполирует */
+export function savePose(c) { for (let i = 0; i < 3; i++) c.pp[i] = c.p[i]; for (let i = 0; i < 4; i++) c.pq[i] = c.q[i]; if (c.soft || c.dirty) c.pd.set(c.d); }
+
+const A = new THREE.Quaternion(), B = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4();
+export function drawCar(c, k, dt) {
+  c.g.position.set(mix(c.pp[0], c.p[0], k), mix(c.pp[1], c.p[1], k), mix(c.pp[2], c.p[2], k)); c.g.quaternion.copy(A.fromArray(c.pq).slerp(B.fromArray(c.q), k));
+  const u = c.mats.u; u.uBroken.value = c.broken; u.uBent.value = c.bent || c.soft || c.fixing > 0 ? 1 : 0;
+  if (c.dirty || c.soft) {
+    latSet(c.tex, c.pd, c.d, k); c.settle = c.soft ? 0 : c.settle + 1;
+    if (c.settle > 4) { latSet(c.tex, c.d); c.dirty = false; c.settle = 0; }                                  // металл успокоился, текстуру больше не трогаем
+  }
+  const sp = len(c.v), jig = sin(clock.t * 31 + c.id) * min(1, sp / 25);
+  for (let p = 0; p < 8; p++) {
+    const f = c.loose >> p & 1;
+    if (p < 2) E.set(f * -.16, f * .05 * jig, 0); else if (p === PART.HOOD) E.set(0, 0, f * (.10 + .09 * jig + sat(sp / 40) * .25)); else if (p === PART.TRUNK) E.set(0, 0, f * -(.16 + .06 * jig)); else E.set(0, f * (p & 1 ? 1 : -1) * (.28 + .12 * jig), 0);
+    u.uTurn.value[p].setFromMatrix4(M.makeRotationFromEuler(E));
+  }
+  for (let w = 0; w < 4; w++) {
+    const o = c.wheels[w]; o.visible = !(c.broken >> (PART.WHEEL + w) & 1);
     o.position.set(...wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null));
     o.rotation.set(c.bent ? wheelBend(c.s, w, c.d)[1] : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ'); o.children[0].rotation.z = -c.spin[w];
-  });
+  }
+  if (c.man) drawDriver(c, dt);
 }
