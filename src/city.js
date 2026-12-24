@@ -2,6 +2,7 @@
    x вправо, z на зрителя, метры. Всё расставлено от старта: широкая улица идёт по +x и сужается к перекрёстку b3 */
 import { solid } from './world.js';
 import { hypot, clamp, sin, cos, atan2 } from './math.js';
+import { WALLS as PANELS } from './houses.js';
 
 const { PI } = Math, HALF = PI / 2;
 export const EDGE = 191;                       // за этой линией стена домов
@@ -46,6 +47,8 @@ export function nearestRoad(x, z) {
 /* ---- из чего собирать ---- */
 /* запись: вид, cx, cz, hx, hz, поворот, y0, ya, yb, материал. BLOCKS - твёрдые, DECOR - только картинка; материал null не рисуется */
 export const BLOCKS = [], DECOR = [];
+/* дома и модели из мопедной игры, тоже только картинка: HOUSES рисует houses.js, PROPS - [модель, x, z, поворот, растяжение вдоль]. Перед смотрит в +v */
+export const HOUSES = [], PROPS = [];
 let seed = 20021; const rnd = (a, b) => a + (b - a) * (seed = seed * 16807 % 2147483647) / 2147483647, pick = l => l[rnd(0, l.length) | 0];
 const block = (...a) => BLOCKS.push(a), decor = (...a) => DECOR.push(a);
 const box = (x0, x1, z0, z1, y0, y1, mat, to = block) => to('box', (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, y1, mat);
@@ -54,24 +57,31 @@ const pole = (x, z, r, h, mat, to = block) => to('cyl', x, z, r, r, 0, 0, h, h, 
 const ramp = (x, z, hx, hz, a, ya, yb, mat = 'wood') => block('wedge', x, z, hx, hz, a, 0, ya, yb, mat);
 const WALLS = ['brick', 'plaster', 'ochre', 'grey', 'green', 'rust'];
 
-/* ряд домов: одно твёрдое тело без стыков, снаружи разрезанное на дома разной высоты */
-function row(x0, x1, z0, z1, lo = 9, hi = 20, low = 0) {
+const flat = (x, z, hx, hz, a, o) => HOUSES.push({ x, z, hx, hz, a, floors: 5, wall: pick(PANELS), seed: HOUSES.length + 1, ...o });
+/* ряд домов: одно твёрдое тело без стыков, снаружи разрезанное на дома. Выше 12 м - пятиэтажки, ниже - кирпичные склады; model - ряд из готовых моделей шириной wide */
+function row(x0, x1, z0, z1, lo = 9, hi = 20, low = 0, model = null, wide = 19, long = x1 - x0 > z1 - z0) {
   box(x0, x1, z0, z1, low, 24, null);
-  const long = x1 - x0 > z1 - z0, a0 = long ? x0 : z0, a1 = long ? x1 : z1, n = Math.max(1, Math.round((a1 - a0) / 19));
+  const a0 = long ? x0 : z0, a1 = long ? x1 : z1, L = a1 - a0, mid = (a, b) => long ? [(a + b) / 2, (z0 + z1) / 2] : [(x0 + x1) / 2, (a + b) / 2];
+  if (model) { const n = Math.round(L / wide); for (let i = 0; i < n; i++) PROPS.push([model, ...mid(a0 + L * i / n, a0 + L * (i + 1) / n), (long ? 0 : HALF) + (i & 1) * PI, L / n / wide]); return; }
+  if (hi > 12) {
+    const n = Math.max(1, Math.round(L / 45)), cut = i => i === n ? a1 : a0 + 3 * Math.round(L * i / n / 3), hz = (long ? z1 - z0 : x1 - x0) / 2;
+    for (let i = 0; i < n; i++) { const back = rnd(0, 1) < .6, s = back !== long; flat(...mid(cut(i), cut(i + 1)), (cut(i + 1) - cut(i)) / 2, hz, (long ? 0 : HALF) + back * PI, { low, left: s ? i === 0 : i === n - 1, right: s ? i === n - 1 : i === 0 }); }
+    return;
+  }
+  const n = Math.max(1, Math.round(L / 19));
   for (let i = 0, a = a0; i < n; i++) {
-    const b = i === n - 1 ? a1 : a0 + (a1 - a0) * (i + 1) / n + rnd(-2.5, 2.5), h = Math.round(rnd(lo, hi) / 3.2) * 3.2 + .8, mat = pick(WALLS), put = (e, y0, y1, m) => long ? box(a - e * !i, b + e * (i === n - 1), z0 - e, z1 + e, y0, y1, m, decor) : box(x0 - e, x1 + e, a - e * !i, b + e * (i === n - 1), y0, y1, m, decor);
+    const b = i === n - 1 ? a1 : a0 + L * (i + 1) / n + rnd(-2.5, 2.5), h = Math.round(rnd(lo, hi) / 3.2) * 3.2 + .8, mat = pick(WALLS), put = (e, y0, y1, m) => long ? box(a - e * !i, b + e * (i === n - 1), z0 - e, z1 + e, y0, y1, m, decor) : box(x0 - e, x1 + e, a - e * !i, b + e * (i === n - 1), y0, y1, m, decor), [mx, mz] = mid(a, b);
     put(0, low, h, mat); put(.25, h, h + .5, 'trim');
-    const mx = long ? (a + b) / 2 : (x0 + x1) / 2, mz = long ? (z0 + z1) / 2 : (a + b) / 2;
     if (rnd(0, 1) < .55) box(mx - 1.5, mx + 1.5, mz - 1.2, mz + 1.2, h + .5, h + rnd(1.8, 3.2), 'steel', decor);
     a = b;
   }
 }
 /* дом под углом */
-function house(x, z, hx, hz, a, h, mat) { block('box', x, z, hx, hz, a, 0, 24, 24, null); decor('box', x, z, hx, hz, a, 0, h, h, mat); decor('box', x, z, hx + .25, hz + .25, a, h, h + .5, h + .5, 'trim'); }
+function house(x, z, hx, hz, a) { block('box', x, z, hx, hz, a, 0, 24, 24, null); flat(x, z, hx, hz, a); }
 /* квартал: дома по периметру, двор внутри. gaps: сторона n, s, w, e; середина и ширина проезда; arch - над проездом дом */
 function quarter(x0, x1, z0, z1, gaps, lo, hi, D = 12) {
   for (const side of 'nswe') {
-    const along = side === 'n' || side === 's', a0 = along ? x0 : z0 + D, a1 = along ? x1 : z1 - D, put = (a, b, low) => side === 'n' ? row(a, b, z0, z0 + D, lo, hi, low) : side === 's' ? row(a, b, z1 - D, z1, lo, hi, low) : side === 'w' ? row(x0, x0 + D, a, b, lo, hi, low) : row(x1 - D, x1, a, b, lo, hi, low);
+    const along = side === 'n' || side === 's', a0 = along ? x0 : z0 + D, a1 = along ? x1 : z1 - D, put = (a, b, low = 0) => row(...side === 'n' ? [a, b, z0, z0 + D] : side === 's' ? [a, b, z1 - D, z1] : side === 'w' ? [x0, x0 + D, a, b] : [x1 - D, x1, a, b], lo, hi, low, null, 19, along);
     let a = a0;
     for (const [s, mid, w, arch] of gaps) if (s === side) { if (mid - w / 2 > a) put(a, mid - w / 2); if (arch) put(mid - w / 2, mid + w / 2, 5); a = mid + w / 2; }
     if (a < a1) put(a, a1);
@@ -82,9 +92,9 @@ const container = (x, z, a, mat) => block('box', x, z, 3, 1.25, a, 0, 2.6, 2.6, 
 
 /* ---- граница: стена домов вокруг кольцевой ---- */
 for (const s of [-1, 1]) { block('box', 0, s * (EDGE + 6), EDGE + 12, 6, 0, 0, 40, 40, null); block('box', s * (EDGE + 6), 0, 6, EDGE + 12, 0, 0, 40, 40, null); }
-for (const s of [-1, 1]) for (const v of [0, 1]) for (let i = 0, a = -EDGE; a < EDGE; i++) {
-  const w = Math.min(rnd(16, 30), EDGE - a), b = EDGE - a - w < 9 ? EDGE : a + w, h = Math.round(rnd(10, 27) / 3.2) * 3.2 + .8, m = pick(WALLS), n0 = s < 0 ? -EDGE - 13 : EDGE, n1 = s < 0 ? -EDGE : EDGE + 13;
-  if (v) { box(a, b, n0, n1, 0, h, m, decor); box(a, b, n0 - .25, n1 + .25, h, h + .5, 'trim', decor); } else { box(n0, n1, a, b, 0, h, m, decor); box(n0 - .25, n1 + .25, a, b, h, h + .5, 'trim', decor); }
+for (const s of [-1, 1]) for (const v of [0, 1]) for (let i = 0, a = -EDGE; a < EDGE; i++) {      // пятиэтажки и девятиэтажки, спиной к пустоте
+  const w = 3 * Math.round(rnd(9, 16)), b = EDGE - a - w < 24 ? EDGE : a + w, m = (a + b) / 2, off = s * (EDGE + 6), face = rnd(0, 1) < .5 ? 0 : PI, inward = (v ? -s : s) * (face ? -1 : 1);
+  flat(...v ? [m, off] : [off, m], (b - a) / 2, 6, (v ? 0 : HALF) + face, { floors: rnd(0, 1) < .35 ? 9 : 5, only: inward });
   a = b;
 }
 
@@ -92,7 +102,7 @@ for (const s of [-1, 1]) for (const v of [0, 1]) for (let i = 0, a = -EDGE; a < 
 quarter(-170, -69, -79, -16, [['n', -140, 9], ['n', -88, 9], ['e', -46, 8]], 10, 21);
 quarter(-170, -69, 16, 83, [['s', -100, 9], ['w', 50, 9]], 10, 21);
 for (const s of [-1, 1]) {                     // дома выходят к перекрёстку, полосатые отбойники сводят улицу
-  if (s < 0) row(-85, -69, -16, -12.6, 9, 12); else row(-85, -69, 12.6, 16, 9, 12);
+  if (s < 0) row(-85, -69, -16, -12.6, 9, 20); else row(-85, -69, 12.6, 16, 9, 20);
   box(-70, -69, s < 0 ? -12.6 : 7.6, s < 0 ? -7.6 : 12.6, 0, 1.15, 'concrete'); box(-76, -70, s < 0 ? -12.6 : 10, s < 0 ? -10 : 12.6, 0, 1.15, 'concrete');
   const { wide, narrow, from, to } = START_ROAD, z0 = wide + 3.2, z1 = narrow + 1.7;             // концы утоплены в дома, чтобы за отбойник нельзя было заехать
   block('box', (from + to) / 2, s * (z0 + z1) / 2, hypot(to - from, z0 - z1) / 2, .4, -s * atan2(z0 - z1, to - from), 0, 1.15, 1.15, 'hazard');
@@ -105,12 +115,12 @@ quarter(-51, 41, -170, -97, [['n', -5, 9, true], ['s', -5, 9, true], ['w', -134,
 for (const x of [-30, -20, 12, 22]) { tree(x, -141); tree(x, -124); }
 
 /* ---- крыши: заезд от улицы b, полка гаражей, трамплин через улицу c ---- */
-row(-51, 41, -22, -10, 6, 12);
+row(-51, 41, -22, -10, 0, 0, 0, 'townhouse');
 ramp(-43, -58, 8, 5, 0, 0, 3.6, 'concrete'); box(-35, 32, -65, -51, 0, 3.6, 'garage'); ramp(36, -58, 4, 5, 0, 3.6, 5, 'hazard');
 box(-22, 24, -76, -65, 0, 2.6, 'garage');      // с большой крыши можно съехать на низкую
 ramp(6, -42.5, 8.5, 4, -HALF, 0, 3.6, 'concrete');                                                             // второй заезд, со двора
 box(62, 112, -67, -49, 0, 3.2, 'garage'); ramp(120, -58, 8, 6, PI, 0, 3.2, 'concrete');                        // приземление и съезд
-row(59, 146, -22, -10, 6, 12); row(158, 170, -66, -10, 8, 16);
+row(59, 146, -22, -10, 0, 0, 0, 'townhouse'); row(158, 170, -66, -10, 8, 16);
 container(142, -72, 0, 'boxRed'); container(149, -71, .5, 'boxBlue'); container(66, -36, HALF, 'boxGreen');
 
 /* ---- стройка ---- */
@@ -134,7 +144,7 @@ container(142, -72, 0, 'boxRed'); container(149, -71, .5, 'boxBlue'); container(
 /* ---- площадь ---- */
 pole(-5, 20, 5, .8, 'concrete'); pole(-5, 20, 1, 3.4, 'stone'); decor('cone', -5, 20, 1.6, 1.6, 0, 3.4, 0, 5.6, 'stone');
 ramp(-15, 71, 6, 3, 0, 0, 1.8); ramp(4, 71, 6, 3, PI, 0, 1.3);                                                 // прыжок рампа в рампу
-for (const [x, z] of [[-46, 46], [36, 46]]) { box(x - 1.6, x + 1.6, z - 2.4, z + 2.4, 0, 2.7, 'kiosk'); box(x - 2.1, x + 2.1, z - 2.9, z + 2.9, 2.7, 3, 'trim', decor); }
+{ const x = -46, z = 46; box(x - 1.6, x + 1.6, z - 2.4, z + 2.4, 0, 2.7, 'kiosk'); box(x - 2.1, x + 2.1, z - 2.9, z + 2.9, 2.7, 3, 'trim', decor); }
 for (const x of [-32, -18, 8, 22]) tree(x, 12.5);
 for (const z of [30, 62]) for (const x of [-48, 38]) tree(x, z);
 
@@ -149,7 +159,7 @@ box(-160, -159, 112, 128, 0, 2.6, 'ruin'); box(-159, -148, 112, 113, 0, 2.6, 'ru
 for (const [x, z] of [[-164, 106], [-140, 108], [-120, 110], [-100, 108], [-78, 106], [-164, 142], [-140, 160], [-118, 160], [-104, 120], [-75, 126], [-74, 162], [-150, 140]]) tree(x, z);
 quarter(-51, 41, 101, 170, [['s', 10, 9], ['w', 135, 9]], 9, 18);
 { const a = atan2(88, 130), at = (t, n) => [50 + cos(a) * t - sin(a) * n, 92 + sin(a) * t + cos(a) * n];
-  house(...at(45, 13.5), 20, 6, a, 13.6, 'brick'); house(...at(90.5, 13.5), 18.5, 6, a, 10.4, 'plaster'); house(...at(67, -13.5), 20, 6, a, 10.4, 'ochre'); house(...at(112.5, -13.5), 18.5, 6, a, 13.6, 'grey');
+  house(...at(45, 13.5), 20, 6, a); house(...at(90.5, 13.5), 18.5, 6, a); house(...at(67, -13.5), 20, 6, a); house(...at(112.5, -13.5), 18.5, 6, a);
   row(59, 80, 152, 170, 8, 12); row(152, 170, 101, 116, 8, 12); }
 
 /* ---- фонари вдоль домов ---- */
@@ -158,4 +168,15 @@ for (const [a, b, width, kind] of ROADS) {
   const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz), ux = dx / l, uz = dz / l, off = width / 2 + (width < 11 ? 1.4 : 2.2);
   for (let t = 24, s = 1; t < l - 18; t += 34, s = -s) { const x = ax + ux * t - uz * off * s, z = az + uz * t + ux * off * s; if (BLOCKS.some(q => q[0] !== 'cyl' && Math.abs(q[1] - x) < q[3] + 1 && Math.abs(q[2] - z) < q[4] + 1 && !q[5])) continue; pole(x, z, .13, 6.4, 'steel'); decor('box', x + uz * s * .9, z - ux * s * .9, 1, .14, atan2(-ux * s, uz * s), 6.2, 6.4, 6.4, 'steel'); }
 }
+
+/* ---- модели из мопедной игры; твёрдое стоит в осях модели: вид, u, v, hx, hz, высота ---- */
+const BODY = {
+  grocery: [['box', 0, 0, 6.2, 4.2, 4.6], ['box', 0, 5, 1.9, .9, .5], ['box', 6.9, -1.8, .7, 1, 1.1]],
+  kvas: [['box', .38, 0, 2.4, 1, 2.6]], garages: [['box', 2.17, .08, 9.83, 2.97, 2.7]],
+  playground: [['cyl', -3.3, 1.2, .15, .15, 2.3], ['cyl', 1.4, 2.2, 1.1, 1.1, 1], ['box', -.5, -1.8, .15, .75, 2.3], ['box', 2.1, -1.8, .15, .75, 2.3]],
+};
+function prop(name, x, z, a) { const c = cos(a), s = sin(a); PROPS.push([name, x, z, a, 1]); for (const [t, u, v, hx, hz, h] of BODY[name]) block(t, x + u * c - v * s, z + u * s + v * c, hx, hz, a, 0, h, h, null); }
+prop('grocery', 36, 46, HALF); prop('kvas', -37, 50, 0);
+prop('playground', -25, -133, 0); prop('playground', 17, -132, PI); prop('playground', -120, 50, HALF); prop('playground', -98, -48, 0);
+prop('garages', -125, -47, 0); prop('garages', -7, 133, 0);
 export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb] of BLOCKS) solid(t, cx, cz, hx, hz, a, y0, ya, yb); }

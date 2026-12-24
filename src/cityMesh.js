@@ -1,7 +1,9 @@
 /* Картинка района: небо и свет из proto/index.html, город слит в куски 96×96 м: чего не видно, то не рисуется */
 import * as THREE from 'three';
 import { sin, cos, abs, max, floor, hypot, atan2 } from './math.js';
-import { BLOCKS, DECOR, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH } from './city.js';
+import { panelHouse } from './houses.js';
+import { MODELS } from './models.js';
+import { BLOCKS, DECOR, HOUSES, PROPS, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
@@ -31,15 +33,23 @@ function paintWalls(mat) {
 }
 /* ---- сборка геометрии ---- */
 const COL = new THREE.Color();
-function pen() {                               // копит грани с плоскими нормалями
-  const p = [], n = [], c = [], f = [];
-  const tri = (a, b, d, fa, fb, fd, col) => {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z) || 1;
-    p.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) { n.push(x / l, y / l, z / l); c.push(col.r, col.g, col.b); } f.push(...fa, ...fb, ...fd);
+/* массив, который растёт сам: город копит до миллиона чисел */
+function store(Type, size) { let a = new Type(size), n = 0; return { add(...v) { if (n + v.length > a.length) { const b = new Type(a.length * 2); b.set(a); a = b; } for (const x of v) a[n++] = x; }, get length() { return n; }, get data() { return a.slice(0, n); } }; }
+/* копит вершины и грани. Слой 1 - мелочь (рамы, швы, модели на стенах): она рисуется, но в карту теней не идёт */
+function pen() {
+  const p = store(Float32Array, 6000), n = store(Int8Array, 8000), c = store(Uint8Array, 8000), f = store(Float32Array, 8000), index = [store(Uint32Array, 4000), store(Uint32Array, 4000)];
+  const vertex = (q, x, y, z, col, F) => { p.add(q[0], q[1], q[2]); n.add(x * 127, y * 127, z * 127, 0); c.add(col.r * 255 + .5, col.g * 255 + .5, col.b * 255 + .5, 255); f.add(F[0], F[1], F[2], F[3]); return p.length / 3 - 1; };
+  const flat = (v, F, col, layer = 0) => {     // выпуклая грань с одной нормалью
+    const [a, b, d] = v, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z) || 1;
+    const i = v.map((q, k) => vertex(q, x / l, y / l, z / l, col, F[k])); for (let k = 2; k < i.length; k++) index[layer].add(i[0], i[k - 1], i[k]);
   };
   return {
-    tri, quad(a, b, d, e, F, col) { tri(a, b, d, F[0], F[1], F[2], col); tri(a, d, e, F[0], F[2], F[3], col); },
-    geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('f', new THREE.Float32BufferAttribute(f, 4)); return g; },
+    vertex, flat, index, tri(a, b, d, fa, fb, fd, col) { flat([a, b, d], [fa, fb, fd], col); }, quad(a, b, d, e, F, col) { flat([a, b, d, e], F, col); },
+    geo() {
+      const g = new THREE.BufferGeometry(), set = (k, a, size, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, size, norm)), all = new Uint32Array(index[0].length + index[1].length);
+      set('position', p.data, 3); set('normal', n.data, 4, true); set('color', c.data, 4, true); set('f', f.data, 4);
+      all.set(index[0].data); all.set(index[1].data, index[0].length); g.setIndex(new THREE.BufferAttribute(p.length / 3 < 65536 ? new Uint16Array(all) : all, 1)); g.userData.solid = index[0].length; return g;
+    },
   };
 }
 const FLOOR = 3.2;                             // этаж и шаг окон, м
@@ -63,10 +73,29 @@ function shape(P, [t, cx, cz, hx, hz, a, y0, ya, yb, mat], id) {
   const tk = kind === WINDOWS ? PLAIN : kind; P.quad(at(-hx, l, hz), at(hx, r, hz), at(hx, r, -hz), at(-hx, l, -hz), [[-hx, hz, tk, 999], [hx, hz, tk, 999], [hx, -hz, tk, 999], [-hx, -hz, tk, 999]], top);
   if (y0 > .5) P.quad(at(-hx, y0, -hz), at(hx, y0, -hz), at(hx, y0, hz), at(-hx, y0, hz), F4, col);
 }
+const PALETTE = new Map(), linear = c => { const k = typeof c === 'number' ? c : c.join(); if (!PALETTE.has(k)) PALETTE.set(k, typeof c === 'number' ? new THREE.Color(c) : new THREE.Color().setRGB(...c, THREE.SRGBColorSpace)); return PALETTE.get(k); };
+/* есть ли у стены столб, сосед или что-то высокое: там балкон и козырёк не ставим */
+const busy = (x, z) => BLOCKS.some(([t, cx, cz, hx, hz, a, , , yb]) => t === 'cyl' ? hx < .5 && hypot(x - cx, z - cz) < 1.1 : yb > 2.4 && abs(x - cx) < hx + hz && abs(z - cz) < hx + hz && abs((x - cx) * cos(a) + (z - cz) * sin(a)) < hx && abs((z - cz) * cos(a) - (x - cx) * sin(a)) < hz);
+function drawHouse(P, h) { panelHouse(h, (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), busy); }
+/* модель целиком: поворот a, растяжение k вдоль фасада */
+function drawModel(P, [name, x, z, a, k]) {
+  const m = MODELS[name], cs = cos(a), sn = sin(a), cols = m.colors.map(linear), N = new THREE.Vector3(); let first = 0;
+  for (let i = 0; i < m.v; i++) {
+    const u = m.pos[i * 3] / 1000 * k, y = m.pos[i * 3 + 1] / 1000, v = m.pos[i * 3 + 2] / 1000; N.set(m.nor[i * 3] / k, m.nor[i * 3 + 1], m.nor[i * 3 + 2]).normalize();
+    const id = P.vertex([x + u * cs - v * sn, y, z + u * sn + v * cs], N.x * cs - N.z * sn, N.y, N.x * sn + N.z * cs, cols[m.col[i]], [0, 0, PLAIN, y]); if (!i) first = id;
+  }
+  for (let i = 0; i < m.i; i += 3) P.index[0].add(m.idx[i] + first, m.idx[i + 1] + first, m.idx[i + 2] + first);
+}
 function buildBlocks(scene) {
-  const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true }));
-  [...BLOCKS, ...DECOR].forEach((b, id) => { if (!b[9]) return; const k = floor(b[1] / CHUNK) + ',' + floor(b[2] / CHUNK); if (!parts.has(k)) parts.set(k, pen()); shape(parts.get(k), b, id); });
-  for (const P of parts.values()) { const m = new THREE.Mesh(P.geo(), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); }
+  const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
+  [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9]) shape(at(b[1], b[2]), b, id); });
+  for (const h of HOUSES) drawHouse(at(h.x, h.z), h); for (const p of PROPS) drawModel(at(p[1], p[2]), p);
+  for (const P of parts.values()) {
+    const g = P.geo(), m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
+    const box = new THREE.Box3().setFromBufferAttribute(g.attributes.position), FAR = 195;                       // дальше всё в тумане, остаются силуэты
+    m.onBeforeRender = (r, s, cam) => { if (box.distanceToPoint(cam.position) > FAR) g.setDrawRange(0, g.userData.solid); }; m.onAfterRender = () => g.setDrawRange(0, Infinity);
+    m.onBeforeShadow = () => g.setDrawRange(0, g.userData.solid); m.onAfterShadow = () => g.setDrawRange(0, Infinity);
+  }
 }
 /* ---- земля: один меш, слои с шагом 1 см ---- */
 function buildGround(scene) {
