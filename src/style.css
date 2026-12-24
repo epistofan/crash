@@ -1,0 +1,20 @@
+@font-face{font-family:"Russo One";src:url(./assets/russo-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
+@font-face{font-family:"Russo One";src:url(./assets/russo-one-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{color-scheme:light;--cream:#f6ecd6;--ink:#231a16;--red:#c6281c;--glass:#f6ecd6e6}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfc5b1;color:var(--ink);font:16px/1.35 "Russo One","Arial Black",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--cream);background:var(--ink);border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:none}
+button:active,button.on{background:var(--red)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#reset{position:fixed;right:14px;top:14px}
+#gauge{position:fixed;left:14px;top:14px;background:var(--glass);border-radius:4px;padding:8px 12px}
+#gauge b{font-weight:400;font-size:40px;line-height:1}#gauge small{font-size:15px}
+#bar{width:150px;height:10px;background:#231a1644;margin:4px 0}#bar i{display:block;height:100%;width:100%;background:var(--red)}
+#debug{position:fixed;right:14px;top:66px;margin:0;background:var(--glass);border-radius:4px;padding:8px 12px;font:13px/1.4 ui-monospace,monospace;text-align:right;pointer-events:none}#debug[hidden]{display:none}@media (max-width:480px){#debug{top:124px}}
+.pad{position:fixed;bottom:18px;display:flex;gap:10px;align-items:flex-end}.pad button{width:72px;height:72px;font-size:15px;padding:0;opacity:.9;box-shadow:0 0 0 2px var(--cream)}
+#padL{left:14px}#padR{right:14px}#padL button{font-size:28px}#padR #gas{height:104px}
+#keys{position:fixed;left:14px;bottom:12px;font-size:14px;display:none;background:var(--glass);border-radius:4px;padding:6px 10px}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px;pointer-events:none}
+@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:13px}#padL button{width:60px}}
+@media (hover:hover) and (pointer:fine){.pad{display:none}#keys{display:block}}
+@media (min-width:760px) and (min-height:500px){#gauge b{font-size:56px}}

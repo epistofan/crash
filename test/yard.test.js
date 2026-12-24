@@ -1,0 +1,46 @@
+/* Площадка: машина не проваливается, не взлетает от стыков, переживает пять минут езды */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import S from './src.js';
+import { buildYard, YARD, START } from '../src/city.js';
+import { qrot } from '../src/math.js';
+
+const DT = 1 / 120;
+function car(kind, x, z, yaw, v) { S.reset(); buildYard(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
+
+for (const kind of ['muscle', 'sedan', 'suv']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
+  const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
+  for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
+    c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);
+    const g = S.ground(c.p[0], c.p[2], 9).y; top = Math.max(top, c.p[1]); low = Math.min(low, c.p[1] - g); up = Math.min(up, qrot(c.q, [0, 1, 0])[1]); vy = Math.max(vy, c.v[1]);
+  }
+  const info = `верх ${top.toFixed(2)}, низ ${low.toFixed(2)}, наклон ${up.toFixed(2)}, vy ${vy.toFixed(2)}, x ${c.p[0].toFixed(1)}`;
+  assert.ok(c.p[0] >= -2, 'не проехала: ' + info);
+  assert.ok(low > -.35, 'провалилась: ' + info);
+  assert.ok(top < 1.5 + v * v / 144 * .7 + .25 && up > .85 && vy < v * .25 + .6, 'подбросило: ' + info);
+});
+
+test('низкая ступенька не останавливает', () => {
+  const c = car('muscle', -50, 14, 0, 9);
+  for (let t = 0; t < 120 * 6 && c.p[0] < -20; t++) { c.in.thr = .4; S.stepWorld([c], DT); assert.ok(c.p[1] < .9 && c.p[1] > -.2, 'высота ' + c.p[1]); }
+  assert.ok(c.p[0] >= -20); assert.ok(c.health > .95, 'здоровье ' + c.health);
+});
+
+/* водитель гоняет по случайным точкам, упёрся - сдаёт назад */
+for (const seed of [1, 2, 3, 4]) test('пять минут езды ' + seed, () => {
+  let r = seed * 7919; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, c = car('muscle', ...START, 0);
+  let km = 0, goal = [30, 10], till = 0, stuck = 0, back = 0, air = 0, high = 0;
+  for (let t = 0; t < 120 * 300; t++) {
+    const dx = goal[0] - c.p[0], dz = goal[1] - c.p[2], v = Math.hypot(...c.v), f = qrot(c.q, [1, 0, 0]);
+    if (t > till || Math.hypot(dx, dz) < 5) { goal = [rnd() * 100 - 50, rnd() * 66 - 33]; till = t + 120 * 12; }
+    let err = Math.atan2(dz, dx) - Math.atan2(f[2], f[0]); err -= Math.round(err / 6.283185) * 6.283185;
+    stuck = v < 1 ? stuck + 1 : 0; if (stuck > 100 && back <= 0) back = 150;
+    Object.assign(c.in, { thr: back > 0 ? -1 : 1, steer: Math.max(-1, Math.min(1, err * 2)) * (back-- > 0 ? -1 : 1), hand: Math.abs(err) > 1.2 && v > 9 });
+    if (c.health <= 0) S.resetCar(c, ...START);
+    S.stepWorld([c], DT); km += v * DT / 1000;
+    air = c.contact.some(Boolean) ? 0 : air + 1; high = Math.max(high, c.p[1]);
+    if (!(c.p[1] > -1 && Math.abs(c.p[0]) < YARD.x + 1 && Math.abs(c.p[2]) < YARD.z + 1)) assert.fail(`шаг ${t}: машина в ${c.p.map(v => v.toFixed(1))}`);
+    assert.ok(air < 120 * 6, `шаг ${t}: шесть секунд без опоры, ${c.p.map(v => v.toFixed(1))}`);
+  }
+  assert.ok(high < 6, 'взлетела на ' + high.toFixed(1)); assert.ok(km > 2, 'проехала всего ' + km.toFixed(2));
+});
