@@ -1,7 +1,7 @@
 /* Процедурные кузова из лоскутов. Сетка частая, иначе на этапе 2 не видно складок. Перенесено из proto/index.html */
 import * as THREE from 'three';
 import { KINDS } from './config.js';
-import { abs, min, max, sqrt, sin, cos, clamp, sat, mix, smooth, add, mul } from './math.js';
+import { abs, min, max, sqrt, sin, cos, sat, mix, smooth, add, mul } from './math.js';
 
 export const LOOK = {
   muscle: { hood: [2.36, .80], cowl: [.98, .98], rf: [.28, 1.27], rr: [-.62, 1.28], rg: [-1.42, 1.0], deck: [-2.38, .92], doors: [[-.52, .88]], cw: .46, stripe: true },

@@ -8,6 +8,7 @@ import { buildScene } from './cityMesh.js';
 import { makeCar, resetCar } from './car.js';
 import { id3, wheelHub } from './lattice.js';
 import { toWorld } from './contacts.js';
+import { resetPool, copy } from './vec.js';
 import { addCarMesh, savePose, drawCar } from './carMesh.js';
 import { makeDriver } from './driver.js';
 import { stepWorld } from './step.js';
@@ -74,7 +75,7 @@ function trails(c) {                           // следы шин, дым из
   for (let w = 0; w < 4; w++) {
     const k = c.slip[w], mk = c.mk ||= [null, null, null, null]; if (!(k > .12 && c.contact[w])) { mk[w] = null; continue; }
     const p = toWorld(c, wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null)), o = mk[w]; p[1] = max(0, p[1] - c.s.wheelR);
-    if (!o) mk[w] = p; else { const L = hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); if (L > .24) { if (L < 2.5) skidMark(o, p, c.s.wheelW * .9, k); mk[w] = p; } }
+    if (!o) mk[w] = [...p]; else { const L = hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); if (L > .24) { if (L < 2.5) skidMark(o, p, c.s.wheelW * .9, k); copy(o, p); } }
     if (Math.random() < k * k * .22) puff(p, c.v, .2, 1.1, .72, .4);
   }
 }
@@ -97,6 +98,7 @@ function tick() {
 }
 let bank = 0, prev = 0;
 function draw(dt, k) {
+  resetPool();
   for (const c of cars) drawCar(c, k, dt * rate());
   drawJunk(); follow(me, dt); light(cam.position, view.aim); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { min, sat, sin, len, mix } from './math.js';
 import { clock } from './drive.js';
-import { wheelHub, wheelBend } from './lattice.js';
+import { wheelHub, camberOf } from './lattice.js';
 import { LOOK, buildCar, buildWheel, mergeGeo } from './carModels.js';
 import { BODY, bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
@@ -42,7 +42,7 @@ export function drawCar(c, k, dt) {
   for (let w = 0; w < 4; w++) {
     const o = c.wheels[w]; o.visible = !(c.broken >> (PART.WHEEL + w) & 1);
     o.position.set(...wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null));
-    o.rotation.set(c.bent ? wheelBend(c.s, w, c.d)[1] : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ'); o.children[0].rotation.z = -c.spin[w];
+    o.rotation.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ'); o.children[0].rotation.z = -c.spin[w];
   }
   if (c.man) drawDriver(c, dt);
 }

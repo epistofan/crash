@@ -4,7 +4,7 @@ import { CAR_G, SUSP_REST } from './config.js';
 import { abs, min, sgn, len, add, mul, hypot } from './math.js';
 import { latticeAt, wheelHub } from './lattice.js';
 import { toWorld, velAt } from './contacts.js';
-import { ground, solids, uv, inFoot, topOf } from './world.js';
+import { ground, solids, uOf, vOf, inFoot, topOf } from './world.js';
 import { buildWheel } from './carModels.js';
 import { bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
@@ -42,7 +42,7 @@ export function stepJunk(cars, dt) {
     if (j.rest) continue;
     v.y -= CAR_G * dt; const e = R.makeRotationFromQuaternion(j.q).elements, low = abs(e[1]) * j.half[0] + abs(e[5]) * j.half[1] + abs(e[9]) * j.half[2];
     p.addScaledVector(v, dt); const l = w.length(); if (l > 1e-4) j.q.premultiply(Q.setFromAxisAngle(T.copy(w).divideScalar(l), l * dt)).normalize();
-    const y = ground(p.x, p.z, p.y + .4).y;
+    const y = ground(p.x, p.z, p.y + .4);
     if (p.y - low < y) {
       p.y = y + low; if (v.y < -2) { v.y *= -.28; w.multiplyScalar(.7); if (l > 1) sound.clank(min(1, v.length() / 14)); } else v.y = 0;
       v.x *= 1 - 2.6 * dt; v.z *= 1 - 2.6 * dt;
@@ -50,7 +50,7 @@ export function stepJunk(cars, dt) {
       w.multiplyScalar(1 - 5 * dt); w.x += ax * 26 * dt; w.z += az * 26 * dt;
       if (v.length() < .25 && hypot(ax, az) < .06 && w.length() < .5) j.rest = true;
     }
-    for (const s of solids) { if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const [a, b] = uv(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
+    for (const s of solids) { if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const a = uOf(s, p.x, p.z), b = vOf(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
   }
 }
 export function drawJunk() { for (const j of junk) { j.o.position.copy(j.p); j.o.quaternion.copy(j.q); } }

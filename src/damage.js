@@ -1,14 +1,16 @@
 /* Что и когда отваливается */
 import { ARMOR, REPAIR, SHED, SUSP_REST } from './config.js';
 import { PART } from './parts.js';
-import { id3, latticeAt, wheelHub, nodeNoise, wheelBend } from './lattice.js';
-import { max, exp, hypot, clamp, dot, len, add, mul, qrot } from './math.js';
+import { id3, latticeAt, wheelHub, nodeNoise, toeOf } from './lattice.js';
+import { max, exp, hypot, clamp, dot, len } from './math.js';
+import { add, mul, qrot } from './vec.js';
 
 /* ---- что отваливается ---- */
 export const EV = [];                                 // события шага: {t:'part'|'crash'|'scrape', ...}
 export const hasPart = (s, p) => !((p === 6 || p === 7) && !s.rear);
 export function tearOff(c, part, kick = [0, 0, 0]) { if (c.broken >> part & 1 || !hasPart(c.s, part)) return; c.broken |= 1 << part; c.loose &= ~(1 << part); EV.push({ t: 'part', c, part, kick }); }
 export const NEVER = 9;                               // смятие, которого не бывает
+const hubShift = (s, d, w) => { const h = wheelHub(s, w, SUSP_REST, null); return latticeAt(s, d, h[0], h[1], h[2]); };
 export function shed(c, bang, out) {
   const { d, dv, s } = c, D = (i, j, k, a) => d[id3(i, j, k) * 3 + a], L = (i, j, k) => { const n = id3(i, j, k) * 3; return hypot(d[n], d[n + 1], d[n + 2]); };
   const test = (p, amt, loose, gone) => { if (c.broken >> p & 1) return; if (amt > gone) tearOff(c, p, out); else if (amt > loose && hasPart(s, p)) c.loose |= 1 << p; };
@@ -29,7 +31,7 @@ export function shed(c, bang, out) {
   for (let k = 0; k < 4; k++) { gf = max(gf, sh(4, k)); gr = max(gr, sh(1, k)); }
   for (let i = 2; i < 5; i++) { gl = max(gl, sh(i, 0)); gt = max(gt, sh(i, 3)); }
   test(8, gf, NEVER, S.glassF); test(9, gr, NEVER, S.glassR); test(10, gl, NEVER, S.glassSide); test(11, gt, NEVER, S.glassSide);
-  if (bang > S.wheel.bang && !(c.sturdy && c.health > 0)) for (let w = 0; w < 4; w++) if (len(latticeAt(s, d, ...wheelHub(s, w, SUSP_REST, null))) > S.wheel.off + S.wheel.spread * nodeNoise(c.gen, w, 7)) tearOff(c, PART.WHEEL + w, add(out, mul(c.Z, w & 1 ? 2 : -2)));
+  if (bang > S.wheel.bang && !(c.sturdy && c.health > 0)) for (let w = 0; w < 4; w++) if (len(hubShift(s, d, w)) > S.wheel.off + S.wheel.spread * nodeNoise(c.gen, w, 7)) tearOff(c, PART.WHEEL + w, add(out, mul(c.Z, w & 1 ? 2 : -2)));
 }
 
 /* ---- сторона удара: таранишь носом - бережёшь себя, подставил бок или зад - получаешь больше ---- */
@@ -45,6 +47,6 @@ export function stepRepair(c, dt) {
   if (!(c.fixing > 0)) return;
   c.fixing -= dt; const k = c.fixing > 0 ? exp(-REPAIR.speed * dt) : 0;
   for (let n = 0; n < c.d.length; n++) { c.d[n] *= k; c.set[n] = c.d[n]; c.dv[n] = 0; }
-  c.soft = false; c.dirty = true; for (let w = 0; w < 4; w++) c.toe[w] = k ? wheelBend(c.s, w, c.d)[0] : 0;
+  c.soft = false; c.dirty = true; for (let w = 0; w < 4; w++) c.toe[w] = k ? toeOf(c.s, w, c.d) : 0;
   if (!k) { c.bent = false; c.health = 1; c.broken = c.loose = 0; }
 }

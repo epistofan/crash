@@ -12,11 +12,11 @@ button:active,button.on{background:var(--red)}button:focus-visible{outline:3px s
 #gauge{position:fixed;left:14px;top:14px;background:var(--glass);border-radius:4px;padding:8px 12px}
 #gauge b{font-weight:400;font-size:40px;line-height:1}#gauge small{font-size:15px}
 #bar{width:150px;height:10px;background:#231a1644;margin:4px 0}#bar i{display:block;height:100%;width:100%;background:var(--red)}
-#debug{position:fixed;right:14px;top:66px;margin:0;background:var(--glass);border-radius:4px;padding:8px 12px;font:13px/1.4 ui-monospace,monospace;text-align:right;pointer-events:none}#debug[hidden]{display:none}@media (max-width:480px){#debug{top:66px}}
+#debug{position:fixed;right:14px;top:66px;margin:0;background:var(--glass);border-radius:4px;padding:8px 12px;font:13px/1.4 ui-monospace,monospace;text-align:right;pointer-events:none}#debug[hidden]{display:none}@media (max-width:480px){#debug{top:106px}}
 .pad{position:fixed;bottom:18px;display:flex;gap:10px;align-items:flex-end}.pad button{width:72px;height:72px;font-size:15px;padding:0;opacity:.9;box-shadow:0 0 0 2px var(--cream)}
 #padL{left:14px}#padR{right:14px}#padL button{font-size:28px}#padR #gas{height:104px}
 #keys{position:fixed;left:14px;bottom:12px;font-size:14px;display:none;background:var(--glass);border-radius:4px;padding:6px 10px}
 #msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px;pointer-events:none}
-@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#gauge{padding:6px 10px}#bar{width:110px}#state{display:block;max-width:110px;line-height:1.15}#gauge small{font-size:13px}#padL button{width:60px}}
+@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#gauge{padding:6px 10px}#bar{width:96px}#state{display:block;max-width:96px;line-height:1.15}#gauge small{font-size:13px}#padL button{width:60px}}
 @media (hover:hover) and (pointer:fine){.pad{display:none}#keys{display:block}}
 @media (min-width:760px) and (min-height:500px){#gauge b{font-size:56px}}

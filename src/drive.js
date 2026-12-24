@@ -1,14 +1,17 @@
 /* Подвеска, шины, двигатель. Порт с GRIDLOCK '02 (Unlicense) */
 import { CAR_G, SUSP_REST, HEALTH } from './config.js';
 import { PART } from './parts.js';
-import { ground } from './world.js';
+import { ground, floor } from './world.js';
 import { wheelHub, dent } from './lattice.js';
 import { turnIn, toWorld, velAt, push } from './contacts.js';
-import { abs, min, max, sqrt, sin, cos, atan, atan2, hypot, clamp, sat, mix, damp, sgn, dot, len, add, sub, mul, cross, norm, acc, UP } from './math.js';
+import { abs, min, max, sqrt, sin, cos, atan, atan2, hypot, clamp, sat, mix, damp, sgn, dot, len, acc, UP } from './math.js';
+import { vec, add, sub, mul, cross, norm } from './vec.js';
 
 /* ---- езда: подвеска, шины, двигатель ---- */
 export const clock = { t: 0 };                        // время мира, с
 export const gearTop = (s, g) => s.vmax * 1.05 * .27 ** ((s.feel.gears - g) / (s.feel.gears - 1));
+const yaw = (om, Y, r) => acc(om, Y, -r);
+const hub = [null, null, null, null], up = [UP, UP, UP, UP], comp = [.5, .5, .5, .5], N0 = [.5, .5, .5, .5], gy = [.5, .5, .5, .5];      // по колёсам, на время шага
 export function driveCar(c, dt) {
   const { s, v, w: om, X, Y, Z } = c, f = s.feel, m = s.mass, sp = dot(v, X), side = dot(v, Z), a = abs(sp), T = s.susp, dead = c.health <= 0;
   let thr = dead ? 0 : c.in.thr, brk = c.in.brk;
@@ -29,13 +32,14 @@ export function driveCar(c, dt) {
   let pw = 0;
   if (thr !== 0 && c.shiftT <= 0 && x < 1.03) { const q = max(x, .3); pw = s.power * f.pull * 1000 * (.72 + .9 * q - .75 * q * q) / (.87 * vg) * thr * fine * (rev ? .55 : 1); }
   c.rpm = damp(c.rpm, dead ? 0 : 850 + (f.red - 850) * max(min(x, 1.08), x < .35 ? c.thr * .34 : 0), c.shiftT > 0 ? 9 : 16, dt);
-  const hub = [], comp = [-1, -1, -1, -1], N0 = [], gr = [];
   for (let w = 0; w < 4; w++) {
-    N0[w] = m * CAR_G * (w < 2 ? -s.axR : s.axF) / wb * .5; c.contact[w] = 0;
+    N0[w] = m * CAR_G * (w < 2 ? -s.axR : s.axF) / wb * .5; c.contact[w] = 0; comp[w] = -1;
     if (c.broken >> (PART.WHEEL + w) & 1 || Y[1] < .3) continue;
-    const p = hub[w] = toWorld(c, wheelHub(s, w, 0, c.bent ? c.d : null)), ym = p[1] + T * Y[1] + .08, g = gr[w] = ground(p[0], p[2], ym);
-    for (const q of [.66, -.66]) { const e = ground(p[0] + X[0] * s.wheelR * q, p[2] + X[2] * s.wheelR * q, ym).y - s.wheelR * .249; if (e > g.y) g.y = e; }
-    comp[w] = (g.y + s.wheelR - p[1]) / max(.35, Y[1]);
+    const p = hub[w] = toWorld(c, wheelHub(s, w, 0, c.bent ? c.d : null)), ym = p[1] + T * Y[1] + .08, dx = X[0] * s.wheelR, dz = X[2] * s.wheelR;
+    let g = ground(p[0], p[2], ym); up[w] = floor.n;
+    for (let q = .66; q > -1; q -= 1.32) { const e = ground(p[0] + dx * q, p[2] + dz * q, ym) - s.wheelR * .249; if (e > g) g = e; }
+    gy[w] = g;
+    comp[w] = (g + s.wheelR - p[1]) / max(.35, Y[1]);
   }
   const tc = c.in.hand ? 1.6 : f.spin, first = Math.round(clock.t * 120) & 1;
   let down = 0, slam = 6, slamP = null;
@@ -47,7 +51,7 @@ export function driveCar(c, dt) {
       continue;
     }
     c.contact[w] = 1; down++;
-    const k = N0[w] / (SUSP_REST * T), z = comp[w], gp = [hub[w][0], gr[w].y, hub[w][2]], n = gr[w].n, vc = velAt(c, gp), vd = -dot(vc, n) / max(.4, dot(Y, n));
+    const k = N0[w] / (SUSP_REST * T), z = comp[w], gp = vec(hub[w][0], gy[w], hub[w][2]), n = up[w], vc = velAt(c, gp), vd = -dot(vc, n) / max(.4, dot(Y, n));
     const cd = 2 * sqrt(k * N0[w] / CAR_G) * (vd > 0 ? .30 : .46);
     let load = k * z + cd * vd + k * .16 * (z - max(0, comp[w ^ 1]));
     if (z > T * .9) load += k * 7 * (z - T * .9);
@@ -84,14 +88,14 @@ export function driveCar(c, dt) {
     const l = turnIn(c, slamP); l[1] += .1;
     dent(c, -1, l, UP, clamp((slam - 6) * .022, 0, .2)); c.health = max(0, c.health - (slam - HEALTH.landFrom) ** 2 * HEALTH.land); c.hitT = 0; c.hitV = slam * .6; c.slam = slam;
   }
-  const yaw = r => acc(om, Y, -r), turn = -dot(om, Y);
+  const turn = -dot(om, Y);
   if (down >= 2) {                             // аркадная часть: ручник бросает зад, занос сам ловится
-    if (c.in.hand && V > 4 && turn * c.in.steer < 1.7) yaw(c.in.steer * 4.2 * f.hand * sat(V / 9) * dt);
-    if (!c.in.hand && V > 4) { const past = abs(beta) > 1.62, al = past ? beta - sgn(beta) * Math.PI : beta; yaw(clamp(al, -.8, .8) * 4.2 * sat(V / 12) * dt); if (!past && turn * beta < 0) yaw(-turn * min(1, sat((abs(beta) - .38) * 3) * 11 * dt)); }
+    if (c.in.hand && V > 4 && turn * c.in.steer < 1.7) yaw(om, Y, c.in.steer * 4.2 * f.hand * sat(V / 9) * dt);
+    if (!c.in.hand && V > 4) { const past = abs(beta) > 1.62, al = past ? beta - sgn(beta) * Math.PI : beta; yaw(om, Y, clamp(al, -.8, .8) * 4.2 * sat(V / 12) * dt); if (!past && turn * beta < 0) yaw(om, Y, -turn * min(1, sat((abs(beta) - .38) * 3) * 11 * dt)); }
     const mx = CAR_G * s.grip * 1.3 / max(a, 5) + (c.in.hand ? 1.3 : .15);
-    if (abs(turn) > mx) yaw(-sgn(turn) * min(abs(turn) - mx, 1) * 7 * dt);
-    if (abs(c.in.steer) < .05) yaw(-turn * min(1, .9 + a * .03) * dt);
-  } else if (!down) { acc(om, cross(Y, UP), 2.2 * max(0, Y[1]) * dt); for (let i = 0; i < 3; i++) om[i] *= 1 - .9 * dt; yaw(c.in.steer * 1.3 * dt); }
+    if (abs(turn) > mx) yaw(om, Y, -sgn(turn) * min(abs(turn) - mx, 1) * 7 * dt);
+    if (abs(c.in.steer) < .05) yaw(om, Y, -turn * min(1, .9 + a * .03) * dt);
+  } else if (!down) { acc(om, cross(Y, UP), 2.2 * max(0, Y[1]) * dt); for (let i = 0; i < 3; i++) om[i] *= 1 - .9 * dt; yaw(om, Y, c.in.steer * 1.3 * dt); }
   if (Y[1] < .4 && len(v) < 3 && c.driver && !dead) {
     c.flipT += dt;
     if (c.flipT > (c.in.thr || c.in.steer ? .5 : 1.4)) { const d = abs(Z[1]) < .35 && abs(c.in.steer) > .1 ? c.in.steer : Z[1] >= 0 ? 1 : -1; acc(om, X, (2.4 * d - dot(om, X)) * 9 * dt); v[1] += CAR_G * .35 * dt; }

@@ -12,7 +12,7 @@ for (const kind of ['muscle', 'sedan', 'suv']) for (const v of [4, 8, 12]) test(
   const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
   for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
     c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);
-    const g = S.ground(c.p[0], c.p[2], 9).y; top = Math.max(top, c.p[1]); low = Math.min(low, c.p[1] - g); up = Math.min(up, qrot(c.q, [0, 1, 0])[1]); vy = Math.max(vy, c.v[1]);
+    const g = S.ground(c.p[0], c.p[2], 9); top = Math.max(top, c.p[1]); low = Math.min(low, c.p[1] - g); up = Math.min(up, qrot(c.q, [0, 1, 0])[1]); vy = Math.max(vy, c.v[1]);
   }
   const info = `верх ${top.toFixed(2)}, низ ${low.toFixed(2)}, наклон ${up.toFixed(2)}, vy ${vy.toFixed(2)}, x ${c.p[0].toFixed(1)}`;
   assert.ok(c.p[0] >= -2, 'не проехала: ' + info);
