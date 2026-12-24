@@ -1,9 +1,9 @@
 /* Запуск и игровой цикл */
 import * as THREE from 'three';
 import './style.css';
-import { DT } from './config.js';
+import { DT, PIXELS } from './config.js';
 import { min, max, sat, len, add, sub, mul, hypot, dot, qrot } from './math.js';
-import { buildYard, START, TARGET, TESTS } from './city.js';
+import { buildCity, nearestRoad, START, TARGET, CRASH } from './city.js';
 import { buildScene } from './cityMesh.js';
 import { makeCar, resetCar } from './car.js';
 import { id3, wheelHub } from './lattice.js';
@@ -21,19 +21,20 @@ import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from
 import { initInput, drive } from './input.js';
 import { hud, showHit, countPhysics, toggleDebug } from './hud.js';
 
-const $ = q => document.querySelector(q);
+const $ = q => document.querySelector(q), phone = matchMedia('(pointer:coarse)').matches;
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#msg').textContent = 'Браузер не дал WebGL 2.'; throw e; }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.info.autoReset = false;               // иначе в draw calls не попадают тени
 document.body.prepend(renderer.domElement);
-const size = () => { renderer.setPixelRatio(min(devicePixelRatio, 1.75)); renderer.setSize(innerWidth, innerHeight, false); resizeCamera(); };
+let sharp = min(devicePixelRatio, phone ? PIXELS.maxPhone : PIXELS.max);
+const size = () => { renderer.setPixelRatio(sharp); renderer.setSize(innerWidth, innerHeight, false); resizeCamera(); };
 addEventListener('resize', size); size();
 
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
-const scene = new THREE.Scene(), light = buildScene(scene, renderer);
-buildYard(); initFx(scene);
+const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
+buildCity(); initFx(scene);
 const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; addCarMesh(scene, me, 0x0c6a80); addCarMesh(scene, dummy, 0xb8451b);
 makeDriver(me, { skin: 0xe0a982, suit: 0xd8641e, helmet: 0xf3ead6, stripe: 0x0c6a80, visor: 0x182329 });
@@ -44,11 +45,11 @@ function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.ma
 function reset() { put(me, ...START); put(dummy, ...TARGET); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
 function fix() {
   if (me.fixing > 0) return;
-  if (me.contact.reduce((a, b) => a + b) < 3 && len(me.v) < 2) { put(me, ...START); resetCamera(START[2]); }   // лежит на боку или висит
+  if (me.contact.reduce((a, b) => a + b) < 3 && len(me.v) < 2) { const [x, z, a] = nearestRoad(me.p[0], me.p[2]); put(me, x, z, a); resetCamera(a); }   // лежит на боку или висит: на ближайшую дорогу
   armed = view.hold = false; view.auto = 0; showHit(0); startRepair(me);
 }
 function test(kmh) {                           // разгон в стену, камера сбоку
-  put(me, TESTS[kmh], 0, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
+  put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
 }
 function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classList.toggle('on', view.slow); $('#slow').setAttribute('aria-pressed', view.slow); }
 function toggleSound() { sound.mute(!sound.on); $('#mute').textContent = sound.on ? 'Звук' : 'Без звука'; $('#mute').setAttribute('aria-pressed', sound.on); }
@@ -96,7 +97,11 @@ function tick() {
   for (const c of cars) { if (c.sim) trails(c); steam(c); }
   stepJunk(cars, DT); stepFx(DT);
 }
-let bank = 0, prev = 0;
+let bank = 0, prev = 0, late = 0, count = 0;
+function watchSpeed(ms) {                      // не успеваем - рисуем чуть менее чётко
+  late += ms; count++; if (late < PIXELS.wait * 1000) return;
+  if (late / count > PIXELS.slow && sharp > PIXELS.min) { sharp = max(PIXELS.min, sharp - PIXELS.step); size(); } late = count = 0;
+}
 function draw(dt, k) {
   resetPool();
   for (const c of cars) drawCar(c, k, dt * rate());
@@ -104,9 +109,9 @@ function draw(dt, k) {
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
-  const dt = min(.05, (t - prev) / 1000 || 0); prev = t; if (view.auto > 0) view.auto -= dt;
+  const dt = min(.05, (t - prev) / 1000 || 0); watchSpeed(min(100, t - prev)); prev = t; if (view.auto > 0) view.auto -= dt;
   bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
-  draw(dt, bank / DT); hud(me, dt, renderer.info, cars.length, junk.length); sound.run(me, scrape);
+  draw(dt, bank / DT); hud(me, dt, renderer.info, cars.length, junk.length, sharp); sound.run(me, scrape);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
 if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { me, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли

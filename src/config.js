@@ -26,5 +26,7 @@ export const ARMOR = { nose: .55, side: -.6, time: .35 };
 export const REPAIR = { time: .9, speed: 7 };  // ремонт, с, и как быстро выправляется металл
 
 /* ---- камера и управление ---- */
-export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, portraitK: 1.2, height: .75, pitch: .27, minPitch: .06, maxPitch: 1.2, minZoom: .55, maxZoom: 2.2, turn: 3.2, follow: 12, idle: 2.2, shake: .28, slow: .16 };
+export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, portraitK: 1.2, height: .75, pitch: .27, minPitch: .06, maxPitch: 1.2, minZoom: .55, maxZoom: 2.2, turn: 3.2, follow: 12, idle: 2.2, shake: .28, slow: .16, lift: 1.1 };   // lift - насколько приподняться, когда прижало к стене, м
+/* чёткость картинки: точек на пиксель, не больше max; если кадр дольше slow, мс, снижаем шагами до min */
+export const PIXELS = { max: 1.75, maxPhone: 1.5, min: 1, step: .2, slow: 18.5, wait: 1.5 };
 export const STEER = { press: 7, release: 12 }; // скорость поворота руля с кнопок

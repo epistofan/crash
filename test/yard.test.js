@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
-import { buildYard, YARD, START } from '../src/city.js';
+import { buildYard, YARD, START } from './yard.js';
 import { qrot } from '../src/math.js';
 
 const DT = 1 / 120;

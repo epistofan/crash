@@ -4,7 +4,7 @@ import { CAR_G, SUSP_REST } from './config.js';
 import { abs, min, sgn, len, add, mul, hypot } from './math.js';
 import { latticeAt, wheelHub } from './lattice.js';
 import { toWorld, velAt } from './contacts.js';
-import { ground, solids, uOf, vOf, inFoot, topOf } from './world.js';
+import { ground, solids, cellAt, uOf, vOf, inFoot, topOf } from './world.js';
 import { buildWheel } from './carModels.js';
 import { bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
@@ -50,7 +50,7 @@ export function stepJunk(cars, dt) {
       w.multiplyScalar(1 - 5 * dt); w.x += ax * 26 * dt; w.z += az * 26 * dt;
       if (v.length() < .25 && hypot(ax, az) < .06 && w.length() < .5) j.rest = true;
     }
-    for (const s of solids) { if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const a = uOf(s, p.x, p.z), b = vOf(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
+    for (const id of cellAt(p.x, p.z)) { const s = solids[id]; if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const a = uOf(s, p.x, p.z), b = vOf(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
   }
 }
 export function drawJunk() { for (const j of junk) { j.o.position.copy(j.p); j.o.quaternion.copy(j.q); } }

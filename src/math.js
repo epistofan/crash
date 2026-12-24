@@ -1,5 +1,5 @@
 /* Скаляры, vec3 и кватернионы на обычных массивах, как в пробнике */
-export const { abs, min, max, sqrt, sin, cos, atan, atan2, exp, hypot } = Math;
+export const { abs, min, max, sqrt, sin, cos, atan, atan2, exp, hypot, ceil, floor } = Math;
 export const clamp = (v, a, b) => !(v >= a) ? a : v > b ? b : v, sat = v => clamp(v, 0, 1), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => mix(b, a, exp(-k * dt)), sgn = v => v < 0 ? -1 : 1;
