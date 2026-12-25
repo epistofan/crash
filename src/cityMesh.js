@@ -91,7 +91,7 @@ function drawModel(P, [name, x, z, a, k]) {
     P.index[thin < .13 ? 2 : 0].add(p + first, q + first, r + first);
   }
 }
-const BARE = ['lamp', 'booth', 'arrow'];         // у них своя картинка
+const BARE = ['lamp', 'booth', 'barrel', 'arrow'];         // у них своя картинка
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
   [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && !BARE.includes(b[9])) shape(at(b[1], b[2]), b, id); });

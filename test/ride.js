@@ -20,7 +20,7 @@ export function setup(seed) {
   const g = { me, rivals, fighters: [me, ...rivals], cars: [me, ...rivals], peds: fillPeds([], me.p), left: 150, moved: [], wrecks: [] }; g.left = standing(g.peds);
   const put = (c, x, z, yaw, v) => { g.moved.push({ name: c.name, t: race.clock, from: c.p.map(e => +e.toFixed(1)), idle: c.ai.idle, lost: c.ai.lost, mode: c.ai.mode, job: c.ai.job }); S.resetCar(c, x, z, yaw, v); };
   gridRivals(rivals, (c, x, z, yaw) => S.resetCar(c, x, z, yaw)); startRace(me);
-  g.on = { snapped: none, fell: none, again: none, put, splat: (p, c) => { if (c === me) killed(p, me); else g.eaten = (g.eaten || 0) + 1; }, wreck: (c, mine) => { g.wrecks.push([c.name, mine, race.clock | 0]); for (const p of [2, 3, 0]) tearOff(c, p, [0, 5, 0]); c.v[1] += 4; } };
+  g.on = { snapped: none, fell: none, again: none, bang: (b, by) => { g.bangs = (g.bangs || 0) + 1; }, put, splat: (p, c) => { if (c === me) killed(p, me); else g.eaten = (g.eaten || 0) + 1; }, wreck: (c, mine) => { g.wrecks.push([c.name, mine, race.clock | 0]); for (const p of [2, 3, 0]) tearOff(c, p, [0, 5, 0]); c.v[1] += 4; } };
   return g;
 }
 /* боты вместо игрока: stand стоит, gates едет по чекпоинтам, fight гоняется за ближайшим */

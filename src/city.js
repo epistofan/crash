@@ -1,7 +1,7 @@
 /* Глушково для заездов: твёрдые тела, украшения и граф дорог. Без three.js, рисует cityMesh.js. Дома, станция, рынок и лес - из мопедной игры.
    x вправо, z на зрителя, метры. Всё расставлено от старта: широкая улица идёт по +x и сужается к перекрёстку b3 */
 import { solid } from './world.js';
-import { hypot, clamp, sin, cos, atan2 } from './math.js';
+import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
 import { WALLS as PANELS } from './houses.js';
 import { ROUTE } from './config.js';
 
@@ -252,4 +252,15 @@ for (let u = -218; u < 218; u += 3.9) for (let v = -218; v < 218; v += 3.9) {
   const x = u + rnd(-1.4, 1.4), z = v + rnd(-1.4, 1.4), d = Math.max(Math.abs(x), Math.abs(z)) - EDGE; if (d < .9 || d > 22) continue;
   TREES.push([x, z, rnd(.9, 1.35) * (1 + d * .018), rnd(0, 1) < .2 ? 1 : 0, d > 7 ? 1 : 0]); if (d < 4 && rnd(0, 1) < .5) TREES.push([x + rnd(-2, 2), z + rnd(-2, 2), rnd(.5, .9), 3, 1]);
 }
-export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; s.booth = mat === 'booth'; } }
+/* ---- бочки с горючим, взрываются: barrels.js. Вдоль улиц за бордюром, по одной, две и три, и кучками во дворах, на стройке, у складов и на пустыре: x, z, сколько ---- */
+{
+  const R = .3, put = (x, z) => { if (BLOCKS.every(([t, cx, cz, hx, hz, a, y0]) => y0 > 2 || (t === 'cyl' ? hypot(x - cx, z - cz) > hx + R + .02 : abs((x - cx) * cos(a) + (z - cz) * sin(a)) > hx + R + .1 || abs((z - cz) * cos(a) - (x - cx) * sin(a)) > hz + R + .1))) block('cyl', x, z, R, R, 0, 0, .92, .92, 'barrel'); };
+  const pile = (x, z, n, q = 0) => { for (let i = 0; i < n; i++) { const u = i === 2 ? .33 : i * .66, v = i === 2 ? .58 : 0; put(x + u * cos(q) - v * sin(q), z + u * sin(q) + v * cos(q)); } };
+  let n = 0;
+  for (const [a, b, width, kind] of ROADS) {
+    if (kind) continue; const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz), q = atan2(dz, dx);
+    for (let t = 28, s = 1; t < l - 18; t += 68, s = -s) { const off = s * (width / 2 + .9); pile(ax + dx / l * t - dz / l * off, az + dz / l * t + dx / l * off, 1 + n++ % 3, q + (s < 0 ? PI : 0)); }
+  }
+  for (const [x, z, k] of [[-146, -34, 3], [-84, -34, 2], [-92, 34, 3], [-150, 60, 2], [-128, -128, 3], [-68, -110, 3], [-36, -112, 2], [26, -150, 3], [66, -150, 3], [97, -104, 3], [122, -138, 2], [160, -106, 3], [-30, 56, 2], [20, 40, 3], [84, 24, 3], [83, 44, 2], [146, 62, 3], [-150, 122, 3], [-100, 140, 2], [-76, 116, 3], [-5, 108, 3], [28, 122, 2], [128, 116, 3], [150, 116, 2], [-30, 164, 3], [30, 164, 2]]) pile(x, z, k, x + z);
+}
+export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; s.booth = mat === 'booth'; s.barrel = mat === 'barrel'; } }
