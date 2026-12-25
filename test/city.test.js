@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
-import { buildCity, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
+import { buildCity, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
 import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby } from '../src/world.js';
 import { startRepair, stepRepair } from '../src/damage.js';
 import { qrot } from '../src/math.js';
@@ -43,6 +43,12 @@ test('граф связный, на осях дорог и на старте н�
   for (const [x, z] of [...GRID, TARGET]) assert.ok(!walled(x, z));
   for (const kmh in CRASH.run) for (let x = CRASH.wall - CRASH.run[kmh] - 3; x < CRASH.wall - .1; x += .5) for (let z = -2; z <= 2; z += .5) assert.ok(!walled(x, CRASH.z + z), 'краш-тест');
   const [x, z] = nearestRoad(-20, -40); assert.ok(!walled(x, z));
+});
+
+test('под каждым нарисованным домом и моделью есть твёрдое тело', () => {
+  S.reset(); buildCity(); const under = (x, z, y) => solids.some(s => s.y0 < y && topOf(s, uOf(s, x, z)) > y && inFoot(s, uOf(s, x, z), vOf(s, x, z)));
+  for (const h of HOUSES) for (let u = -h.hx + .3; u < h.hx; u += 1) for (const v of [-h.hz + .3, 0, h.hz - .3]) { const x = h.x + u * cos(h.a) - v * sin(h.a), z = h.z + u * sin(h.a) + v * cos(h.a); assert.ok(under(x, z, 6), `дом без стены: ${x.toFixed(1)}, ${z.toFixed(1)}`); if (h.low) assert.ok(!walled(x, z), 'арка закрыта'); }
+  for (const [name, x, z] of PROPS) if (name !== 'playground') assert.ok(under(x, z, 1), name);
 });
 
 test('сетка находит те же тела, что и полный перебор', () => {
