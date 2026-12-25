@@ -7,7 +7,7 @@ import { WALLS as PANELS } from './houses.js';
 const { PI } = Math, HALF = PI / 2;
 export const EDGE = 191;                       // за этой линией стена домов
 export const GRID = [[-158, -2.6], [-158, 2.6], [-164.4, -2.6], [-164.4, 2.6], [-170.8, -2.6], [-170.8, 2.6]].map(([x, z]) => [x, z, 0]);   // решётка 2×3: x, z, поворот
-export const START = GRID[0];
+export const START = GRID[4];                  // игрок в последнем ряду, как в пробнике: все впереди, за спиной только камера
 export const TARGET = [-112, 5, HALF];         // вторая машина стоит боком, объехать можно
 export const CRASH = { wall: 155, z: -112, run: { 60: 13, 110: 13, 160: 19 } };                                // краш-тест на стройке: км/ч -> разбег до стены, м
 

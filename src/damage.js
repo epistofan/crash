@@ -36,8 +36,9 @@ export function shed(c, bang, out) {
 
 /* ---- сторона удара: таранишь носом - бережёшь себя, подставил бок или зад - получаешь больше ---- */
 export const noseHit = e => dot(e.away, qrot(e.c.q, [1, 0, 0])) < -.6;
-export function afterStep(c, hp, dt) {         // hp - здоровье до шага
-  for (const e of EV) if (e.t === 'crash' && e.c === c && c.sturdy) { c.arm = e.foe ? noseHit(e) ? ARMOR.nose : ARMOR.side : 0; c.armT = ARMOR.time; }
+const armOf = (e, foe) => foe ? e.foe ? noseHit(e) ? ARMOR.foe.nose : ARMOR.foe.side : ARMOR.foe.wall : e.foe ? noseHit(e) ? ARMOR.nose : ARMOR.side : 0;
+export function afterStep(c, hp, dt) {         // hp - здоровье до шага; у соперников (c.pers) броня своя
+  for (const e of EV) if (e.t === 'crash' && e.c === c && c.sturdy) { c.arm = armOf(e, !!c.pers); c.armT = ARMOR.time; }
   if ((c.armT = (c.armT || 0) - dt) > 0 && c.health < hp && hp > 0) c.health = clamp(hp - (hp - c.health) * (1 - c.arm), 0, 1);
 }
 

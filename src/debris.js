@@ -5,7 +5,7 @@ import { abs, min, sgn, len, add, mul, hypot } from './math.js';
 import { latticeAt, wheelHub } from './lattice.js';
 import { toWorld, velAt } from './contacts.js';
 import { ground, solids, cellAt, uOf, vOf, inFoot, topOf } from './world.js';
-import { buildWheel } from './carModels.js';
+import { putWheel } from './wheels.js';
 import { bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
 import { burst, rnd } from './fx.js';
@@ -22,10 +22,10 @@ export function dropPart(scene, { c, part, kick }) {
     burst(p, add(c.v, mul(kick, lamp ? .4 : .5)), lamp ? 12 : 26, lamp ? 0xfff3d0 : 0xbfd6d4, lamp ? 2 : 2.6, lamp ? .035 : .05); sound.glass(lamp ? .3 : .8); return;
   }
   const o = new THREE.Group(), j = { o, own: c, t: 0, rest: false }; let m;
-  if (part >= PART.WHEEL) { m = wheelHub(c.s, part - PART.WHEEL, SUSP_REST, c.d); o.add(buildWheel(c.s)); j.half = [c.s.wheelR, c.s.wheelR, c.s.wheelW / 2]; }
+  if (part >= PART.WHEEL) { m = wheelHub(c.s, part - PART.WHEEL, SUSP_REST, c.d); j.wheel = c.kind; j.half = [c.s.wheelR, c.s.wheelR, c.s.wheelW / 2]; }
   else {
     j.tex = latTex(); latSet(j.tex, c.d); const mt = bendMats(c.s, j.tex); mt.u.uBent.value = 1; j.body = mt.body; j.depth = mt.depth; m = g.boundingBox.getCenter(new V3()).toArray();
-    const q = new THREE.Mesh(g, mt.body); q.customDepthMaterial = mt.depth; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.position.set(-m[0], -m[1], -m[2]); o.add(q); j.half = g.boundingBox.getSize(new V3()).multiplyScalar(.5).toArray();
+    const q = new THREE.Mesh(g, mt.body); q.customDepthMaterial = mt.depth; q.castShadow = q.receiveShadow = true; q.position.set(-m[0], -m[1], -m[2]); o.add(q); j.mesh = q; j.half = g.boundingBox.getSize(new V3()).multiplyScalar(.5).toArray();
   }
   const p = toWorld(c, bent(m)); j.p = new V3(...p); j.q = new THREE.Quaternion(...c.q); j.v = new V3(...add(velAt(c, p), kick)); j.w = new V3(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)); j.thin = j.half.indexOf(min(...j.half));
   scene.add(o); junk.push(j); while (junk.length > MAX) remove(junk.shift());
@@ -53,4 +53,4 @@ export function stepJunk(cars, dt) {
     for (const id of cellAt(p.x, p.z)) { const s = solids[id]; if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const a = uOf(s, p.x, p.z), b = vOf(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
   }
 }
-export function drawJunk() { for (const j of junk) { j.o.position.copy(j.p); j.o.quaternion.copy(j.q); } }
+export function drawJunk() { for (const j of junk) { if (j.mesh) j.mesh.castShadow = !j.rest; j.o.position.copy(j.p); j.o.quaternion.copy(j.q); if (j.wheel) { j.o.updateMatrix(); putWheel(j.wheel, j.o.matrix); } } }

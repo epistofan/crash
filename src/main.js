@@ -4,6 +4,7 @@ import './style.css';
 import { DT, PIXELS, PEDS } from './config.js';
 import { min, max, sat, len, add, sub, mul, hypot, dot, qrot } from './math.js';
 import { buildCity, nearestRoad, START, TARGET, CRASH } from './city.js';
+import { buildNav } from './nav.js';
 import { buildScene } from './cityMesh.js';
 import { makeCar, resetCar } from './car.js';
 import { id3, wheelHub } from './lattice.js';
@@ -11,17 +12,20 @@ import { toWorld } from './contacts.js';
 import { resetPool, copy } from './vec.js';
 import { addCarMesh, savePose, drawCar } from './carMesh.js';
 import { makeDriver } from './driver.js';
-import { stepWorld } from './step.js';
-import { EV, tearOff, noseHit, afterStep, startRepair, stepRepair } from './damage.js';
+import { EV, tearOff, noseHit, startRepair } from './damage.js';
 import { PART } from './parts.js';
 import { junk, dropPart, stepJunk, drawJunk, clearJunk } from './debris.js';
 import { rnd, initFx, stepFx, drawFx, burst, spray, puff, skidMark, clearSkids } from './fx.js';
 import { sound } from './audio.js';
-import { posts, initPosts, standPosts, snapPosts, stepPosts } from './posts.js';
+import { posts, initPosts, standPosts } from './posts.js';
 import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
-import { fillPeds, placePed, stepPeds, standing } from './peds.js';
+import { fillPeds, standing } from './peds.js';
 import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
-import { race, NEWS, startRace, stopRace, beforeStep, stepRace, killed, payRepair } from './rules.js';
+import { race, NEWS, startRace, stopRace, killed, payRepair } from './rules.js';
+import { ROSTER, makeRivals, gridRivals } from './rivals.js';
+import { stepRound } from './round.js';
+import { initMarks, drawMarks } from './marks.js';
+import { initWheels, clearWheels, showWheels } from './wheels.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
 import { initInput, drive, gas, clear } from './input.js';
 import { hud, say, pop, showRace, showEnd, showHit, countPhysics, toggleDebug } from './hud.js';
@@ -39,30 +43,34 @@ addEventListener('resize', size); size();
 
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
 const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
-buildCity(); initFx(scene); initPosts(); initPostMesh(scene); initPeds(scene);
-const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), cars = [me, dummy];
+buildCity(); buildNav(); initMarks(scene); initWheels(scene); initFx(scene); initPosts(); initPostMesh(scene); initPeds(scene);
+const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), rivals = makeRivals(2), fighters = [me, ...rivals], cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; addCarMesh(scene, me, 0x0c6a80); addCarMesh(scene, dummy, 0xb8451b);
 makeDriver(me, { skin: 0xe0a982, suit: 0xd8641e, helmet: 0xf3ead6, stripe: 0x0c6a80, visor: 0x182329 });
+rivals.forEach((c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes); makeDriver(c, r.man); c.g.visible = false; });
 
 const peds = fillPeds([], me.p);
 
 /* ---- кнопки ---- */
 let armed = false, scrape = 0;                 // armed - идёт краш-тест, удар включит замедление
-const START_P = [START[0], 0, START[1]]; let left = standing(peds);
+const START_P = [START[0], 0, START[1]], round = { me, rivals, fighters, cars, peds, left: standing(peds) };
+function setRivals(on) {                       // вне заезда соперников на улицах нет
+  cars.length = 0; cars.push(me); if (on) cars.push(...rivals); cars.push(dummy); for (const c of rivals) c.g.visible = on;
+}
 function leave() { stopRace(); showRace(false); $('#end').hidden = true; }
 function run() {                               // начать заезд или бросить его
   if (race.on) { reset(); return; }
-  reset(); startRace(me); showRace(true);
+  reset(); setRivals(true); gridRivals(rivals, put); startRace(me); showRace(true);
 }
 function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.man) { c.man.sp = v || 0; c.man.nod = c.man.lean = 0; } c.mk?.fill(null); }
-function reset() { leave(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); left = standing(peds); put(me, ...START); put(dummy, ...TARGET); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
+function reset() { leave(); setRivals(false); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
 function fix() {
   if (me.fixing > 0 || !payRepair(me)) return;
   if (me.contact.reduce((a, b) => a + b) < 3 && len(me.v) < 2) { const [x, z, a] = nearestRoad(me.p[0], me.p[2]); put(me, x, z, a); resetCamera(a); }   // лежит на боку или висит: на ближайшую дорогу
   armed = view.hold = false; view.auto = 0; showHit(0); startRepair(me);
 }
 function test(kmh) {                           // разгон в стену, камера сбоку
-  leave(); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
+  leave(); setRivals(false); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
 }
 function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classList.toggle('on', view.slow); $('#slow').setAttribute('aria-pressed', view.slow); }
 function toggleSound() { sound.mute(!sound.on); $('#mute').textContent = sound.on ? 'Звук' : 'Без звука'; $('#mute').setAttribute('aria-pressed', sound.on); }
@@ -116,35 +124,41 @@ function steam(c) {
   if ((f > .22 || c.health < .4) && Math.random() < .09) puff(add(c.p, qrot(c.q, [c.s.half[0] * .62, .95, 0])), c.v, .3, 1.2, c.health < .25 ? .14 : .82, .42, .55);
 }
 
+function boom(c, mine) {                        // соперник выбыл
+  const at = add(c.p, [0, .9, 0]); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5);
+  for (const p of WRECK) tearOff(c, p, [rnd(-3, 3), rnd(4, 8), rnd(-3, 3)]); c.v[1] += 4; sound.crash(min(20, 200 / heard(c.p[0], c.p[2]))); if (mine) view.auto = max(view.auto, .9);
+}
+const WRECK = [PART.HOOD, PART.TRUNK, 0, PART.GLASS_F, PART.GLASS_R, PART.GLASS_L, PART.GLASS_RT];
+const on = { snapped, fell, splat, again, put, wreck: boom };
+
 /* ---- цикл ---- */
 let phys = 0;
 function tick() {
   for (const c of cars) savePose(c);
-  drive(me.in); beforeStep(me, DT);
-  const hp = me.health, a = performance.now(); EV.length = 0; snapPosts(cars, DT, snapped); stepWorld(cars, DT); stepPosts(DT, fell); stepRace(me, gas(), left, DT); stepPeds(peds, cars, me, DT, splat, again); phys += performance.now() - a;
-  left = 0; for (const p of peds) { if (p.state === 'gone' && (race.on ? !p.mine : p.t < -PEDS.back)) placePed(p, undefined, undefined, me.p, 45); if (p.state === 'walk' || race.on && !p.mine) left++; }     // в заезде сбитый тобой не возвращается
-  news(); afterStep(me, hp, DT); stepRepair(me, DT);
+  drive(me.in); me.look = view.yaw + view.orbit;
+  const a = performance.now(); stepRound(round, gas(), on); phys += performance.now() - a;
+  news();
   scrape = max(0, scrape - DT * 8);
   for (let i = 0; i < EV.length; i++) react(EV[i]);
   for (const c of cars) { if (c.sim) trails(c); steam(c); }
   stepJunk(cars, DT); stepFx(DT);
 }
-let bank = 0, prev = 0, late = 0, count = 0;
+const none = []; let bank = 0, prev = 0, late = 0, count = 0;
 function watchSpeed(ms) {                      // не успеваем - рисуем чуть менее чётко
   late += ms; count++; if (late < PIXELS.wait * 1000) return;
   if (late / count > PIXELS.slow && sharp > PIXELS.min) { sharp = max(PIXELS.min, sharp - PIXELS.step); size(); } late = count = 0;
 }
 function draw(dt, k) {
-  resetPool();
+  resetPool(); clearWheels();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); drawPosts(k); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); drawPosts(k); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
   const dt = min(.05, (t - prev) / 1000 || 0); watchSpeed(min(100, t - prev)); prev = t; if (view.auto > 0) view.auto -= dt;
   if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
-  draw(dt, bank / DT); hud(me, dt, renderer.info, cars.length, junk.length, sharp, left); sound.run(me, scrape);
+  draw(dt, bank / DT); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(me, scrape); sound.rivals(race.on ? rivals : none, me);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { me, peds, posts, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { me, rivals, round, cam, scene, peds, posts, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
 $('#msg').remove(); requestAnimationFrame(frame);

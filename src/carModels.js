@@ -69,8 +69,8 @@ export function mergeGeo(list, tags) {         // tags: числа для атр
 /* покрасить геометрию одним цветом, чтобы слить с другими */
 export function tint(g, c) { g = g.toNonIndexed(); const C = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([C.r, C.g, C.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 const wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .7 }), wheelGeo = {};
-export function buildWheel(s) {
+export function wheelParts(s) {
   const r = s.wheelR, w = s.wheelW, key = r + '_' + w;
   if (!wheelGeo[key]) { wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...[-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
-  const m = new THREE.Mesh(wheelGeo[key], wheelMat); m.castShadow = true; return m;
+  return { geo: wheelGeo[key], mat: wheelMat };
 }

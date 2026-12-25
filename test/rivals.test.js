@@ -1,0 +1,73 @@
+/* Соперники: маршруты, целые заезды от решётки до экрана результатов, три победы, выезд из тупиков */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import S from './src.js';
+import { setup, bot, ride, seeded, DT } from './ride.js';
+import { EDGE, START, GRID } from '../src/city.js';
+import { COURSE, RIVAL, RACE } from '../src/config.js';
+import { newWay, route, fits, straight, offRoad } from '../src/nav.js';
+import { race, NEWS, stopRace } from '../src/rules.js';
+import { seen } from '../src/rivals.js';
+import { afterStep, EV } from '../src/damage.js';
+
+const real = Math.random, { hypot, abs, max } = Math;
+test.afterEach(() => { Math.random = real; stopRace(); NEWS.length = 0; });
+
+test('маршрут есть отовсюду и не ведёт сквозь дома', () => {
+  setup(1); const w = newWay(), r = seeded(3), rnd = () => r() * 372 - 186, spot = () => { for (;;) { const x = rnd(), z = rnd(); if (fits(x, z)) return [x, z]; } };
+  for (const [x, z] of COURSE.gates) assert.equal(offRoad(x, z), 0, `чекпоинт не на улице: ${x}, ${z}`);
+  let legs = 0, bad = 0;
+  for (let k = 0; k < 2000; k++) {
+    const a = spot(), b = spot(); assert.ok(offRoad(...a) >= 0, 'нет выезда ' + a); route(w, ...a, ...b, 1, 0, k % 5); let [x, z] = a; assert.ok(hypot(w.x[w.n - 1] - b[0], w.z[w.n - 1] - b[1]) < .1);
+    for (let i = 0; i < w.n; i++) { legs++; if (!straight(x, z, w.x[i], w.z[i])) { bad++; let deep = 0; for (let t = 0; t < 1; t += .05) deep += !fits(x + (w.x[i] - x) * t, z + (w.z[i] - z) * t); assert.ok(deep < 14, `сквозь дом: ${x} ${z} к ${w.x[i]} ${w.z[i]}`); } x = w.x[i]; z = w.z[i]; }
+  }
+  assert.ok(bad / legs < .03, `задевает углы: ${bad} из ${legs}`);
+});
+
+test('решётка: все стоят до сигнала, срываются вместе и сразу сталкиваются', () => {
+  let hits = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    const g = setup(seed), slots = GRID.filter(q => q !== START); let first = 0, early = 0;
+    ride(g, RACE.count + 10, bot('gates'), (g, t) => {
+      if (race.held) g.rivals.forEach((c, k) => assert.ok(hypot(c.p[0] - slots[k][0], c.p[2] - slots[k][1]) < .2 && c.health === 1));
+      else for (const e of EV) if (e.t === 'crash' && e.foe && e.c.id < e.foe.id) { early++; first ||= t * DT - RACE.count; }
+    });
+    assert.ok(first > 0 && first < 4, 'первое столкновение через ' + first); hits += early; for (const c of g.rivals) assert.ok(c.p[0] > START[0] + 20 || abs(c.p[2]) > 20, c.name + ' не уехал');
+  }
+  assert.ok(hits >= 12, 'столкновений за 10 с: ' + hits / 4);
+});
+
+/* заезд до экрана результатов. Каждый, кто на ходу, обязан выбираться из тупика */
+function whole(seed, kind, limit) {
+  const g = setup(seed), way = g.fighters.map(() => 0); let shut = 0, worst = 0, name = '';
+  const r = ride(g, limit, bot(kind), (g, t) => {
+    g.fighters.forEach((c, i) => { way[i] += hypot(...c.v) * DT; if (!(c.p[1] > -1 && c.p[1] < 14 && abs(c.p[0]) < EDGE + 1 && abs(c.p[2]) < EDGE + 1)) assert.fail(`${c.name}: ${c.p}`); });
+    for (const c of g.rivals) if (c.health > 0 && c.ai.idle > worst) { worst = c.ai.idle; name = `${c.name} ${c.p.map(v => v | 0)}`; }
+  });
+  console.log(`${kind} ${seed}: ${r.end}, ${r.t | 0} с, очки ${race.pts}, круг ${race.lap}, выбыли ${g.wrecks.map(w => w[0] + (w[1] ? ' от игрока' : '')).join(', ') || 'никто'}, возвратов на трассу ${g.moved.length}, дольше всех на месте ${worst.toFixed(0)} с`);
+  assert.ok(worst < 25, `застрял: ${name}, ${worst.toFixed(0)} с`); g.rivals.forEach((c, i) => { if (c.health > 0) assert.ok(way[i + 1] / r.t > 4, `${c.name} едва ездит: ${way[i + 1] / r.t} м/с`); });
+  return { ...r, g };
+}
+for (const seed of [1, 2, 3, 4]) test('заезд по чекпоинтам ' + seed, () => { const { end } = whole(seed, 'gates', 420); assert.ok(['Все чекпоинты пройдены!', 'Время вышло'].includes(end), end); if (end !== 'Время вышло') assert.equal(race.lap, COURSE.laps); });
+for (const seed of [1, 2]) test('заезд в драке ' + seed, () => { const { end } = whole(seed, 'fight', 420); assert.ok(end, 'не кончился'); });
+
+test('победа: все соперники в хлам, за своих дают секунды', () => {
+  const g = setup(5); let end = null, was = 0; const news = []; ride(g, 6, bot('stand')); was = race.t;
+  g.rivals.forEach((c, k) => { c.health = 0; c.by = k ? g.me : null; c.byT = race.clock; }); ({ end } = ride(g, 1, bot('stand'), () => news.push(...NEWS)));
+  assert.equal(end, 'Все соперники в хлам!'); assert.equal(race.wrecks, 4); assert.ok(abs(race.t - was - 4 * RIVAL.wreckTime) < .1); assert.ok(race.pts >= RIVAL.win + 4 * RIVAL.wreckPts); assert.ok(news.some(n => n.text === 'Кирпич выбыл') && news.some(n => n.text?.startsWith('Мамонт разбит!'))); assert.ok(g.rivals.every(c => !c.driver));
+});
+test('победа по чекпоинтам: только по порядку и нужное число кругов', () => {
+  const g = setup(6); ride(g, 5, bot('stand')); const go = ([x, z]) => { S.resetCar(g.me, x, z, 0); return ride(g, .02, bot('stand')).end; };
+  go(COURSE.gates[3]); assert.equal(race.gate, 0, 'не по порядку'); let end = null;
+  for (let l = 0; l < COURSE.laps; l++) for (const p of COURSE.gates) { assert.equal(end, null); end = go(p); }
+  assert.equal(end, 'Все чекпоинты пройдены!');
+});
+test('броня по стороне удара, ремонт в отступлении, возврат на трассу только без свидетелей', () => {
+  const g = setup(7), foe = g.rivals[0], shot = (c, nose, other) => { EV.length = 0; EV.push({ t: 'crash', c, foe: other, away: [nose ? -1 : 1, 0, 0], bang: 9 }); c.q = [0, 0, 0, 1]; c.health = .9; c.armT = 0; afterStep(c, 1, DT); return 1 - c.health; };
+  assert.ok(abs(shot(foe, true, g.me) - .1) < 1e-9); assert.ok(abs(shot(foe, false, g.me) - .36) < 1e-9); assert.ok(shot(foe, true, null) < .02); assert.ok(abs(shot(g.me, true, foe) - .045) < 1e-9); assert.ok(abs(shot(g.me, false, foe) - .16) < 1e-9); EV.length = 0; foe.health = g.me.health = 1; foe.armT = g.me.armT = 0;
+  ride(g, 8, bot('stand')); foe.health = .15; let fled = false, fixed = false; ride(g, 40, bot('stand'), () => { fled ||= foe.ai.job === 'flee'; fixed ||= foe.ai.repairs === 0 && foe.health === 1; }); assert.ok(fled && fixed, 'не починился');
+  // лежит на крыше: пока игрок смотрит, остаётся, отвернулся - возвращается на улицу
+  const h = setup(8), c = h.rivals[1]; ride(h, 7, bot('stand')); h.cars.length = 0; h.cars.push(h.me, c); h.rivals.length = 0; h.rivals.push(c); h.fighters.length = 0; h.fighters.push(h.me, c);
+  const pin = look => ride(h, 14, g => { g.me.look = look; if (!h.moved.length) { S.resetCar(c, -60, 0, 0); c.q = [1, 0, 0, 0]; c.p[1] = 1.4; c.health = .6; } S.resetCar(g.me, -110, 0, 0); return false; });
+  pin(0); assert.equal(h.moved.length, 0, 'вернулся на глазах'); assert.ok(seen(h.me, -60, 0)); pin(Math.PI); assert.equal(h.moved.length, 1); assert.ok(c.health < .61, 'возврат лечит');
+});
