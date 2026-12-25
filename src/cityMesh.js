@@ -4,7 +4,7 @@ import { sin, cos, abs, max, floor, hypot, atan2 } from './math.js';
 import { panelHouse } from './houses.js';
 import { MODELS } from './models.js';
 import { drawThing, drawArrow, drawTree } from './things.js';
-import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
+import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
@@ -116,11 +116,14 @@ function buildGround(scene) {
   for (const [a, b, width, kind] of ROADS) {     // тротуары вдоль асфальта, остальное - трава
     if (kind === 'dirt' || kind === 'square') continue; const [ax, az] = NODES[a], [bx, bz] = NODES[b], h = width / 2 + 3; rect((ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, h, atan2(bz - az, bx - ax), Y.lot - .003, PAVE); for (const [x, z] of [NODES[a], NODES[b]]) disc(x, z, h, Y.lot - .003, PAVE);
   }
-  const lot = (x0, x1, z0, z1, col) => rect((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, Y.lot, col);
-  lot(-174, -69, -16, 16, PAVE); lot(59, 170, -170, -97, DIRT); lot(-51, 41, 10, 83, TILE); lot(-51, 41, -79, -22, YARD); lot(59, 170, -79, -22, YARD);
-  for (const [x0, x1, z0, z1] of [[-170, -69, -79, -16], [-170, -69, 16, 83], [-51, 41, -170, -97], [-51, 41, 101, 143]]) { lot(x0, x1, z0, z1, YARD); for (let k = 0; k < 9; k++) rect(rnd(x0 + 22, x1 - 22), rnd(z0 + 16, z1 - 16), rnd(3, 8), rnd(2, 5), rnd(0, 3), Y.lot + .003, VERGE); }        // газоны во дворах
-  lot(59, 107, 10, 83, TILE2); lot(123, 173, 10, 83, GRAVEL); lot(59, 160, 99, 143, DUST); lot(-17, 7, 157, 175, PAVE);
-  rect(0, 183, EDGE, 2.3, 0, Y.kerb, GRAVEL); for (let x = -EDGE + 1; x < EDGE; x += 1.2) rect(x, 183, .14, 1.35, 0, Y.road, SLEEPER); for (const s of [-1, 1]) rect(0, 183 + s * .76, EDGE, .05, 0, Y.mark, RAIL);
+  rect(-121.5, 0, 52.5, 16, 0, Y.lot, PAVE);
+  const COVER = { yard: YARD, grass: VERGE, pave: PAVE, tile: TILE, tile2: TILE2, dirt: DIRT, dust: DUST, gravel: GRAVEL };
+  PATCHES.forEach(([mat, x, z, hx, hz, a], n) => {                                                             // покрытия из map.json: следующее чуть выше предыдущего, чтобы не мерцали
+    const y = Y.lot + (n % 40) * .0002, q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)];
+    if (mat === 'parking') { for (let u = -hx + 1; u <= hx; u += 3) rect(...q(u, 0), .07, hz, a, Y.mark, WHITE); return; }
+    if (mat === 'rails') { rect(x, z, hx, hz, a, Y.kerb, GRAVEL); for (let u = -hx + 1; u < hx; u += 1.2) rect(...q(u, 0), .14, 1.35, a, Y.road, SLEEPER); for (const s of [-1, 1]) rect(...q(0, s * .76), hx, .05, a, Y.mark, RAIL); return; }
+    rect(x, z, hx, hz, a, y, COVER[mat]); if (mat === 'yard' && hx > 24 && hz > 18) for (let k = 0; k < 9; k++) rect(...q(rnd(22 - hx, hx - 22), rnd(16 - hz, hz - 16)), rnd(3, 8), rnd(2, 5), a + rnd(0, 3), y + .003, VERGE);        // газоны во дворах
+  });
   const { wide, narrow, from, to } = START_ROAD;
   for (const g of [.35, 0]) { const y = g ? Y.kerb : Y.road, col = g ? KERB : ROAD; poly(y, col, [-174, wide + g], [from, wide + g], [from, -wide - g], [-174, -wide - g]); poly(y, col, [from, wide + g], [to, narrow + g], [to, -narrow - g], [from, -wide - g]); }
   for (const [a, b, width, kind] of ROADS) {
@@ -134,7 +137,6 @@ function buildGround(scene) {
   for (const [x, z] of GRID) { rect(x + 3.1, z, .08, 1.35, 0, Y.mark, WHITE); for (const s of [-1, 1]) rect(x + 2.3, z + s * 1.35, .85, .08, 0, Y.mark, WHITE); }
   for (let i = 0; i < 2; i++) for (let j = -9; j < 9; j++) rect(-152 + i * .8, j * .8 + .4, .4, .4, 0, Y.mark, (i + j) & 1 ? WHITE : INK);
   { const z = CRASH.z, x1 = CRASH.wall - .4, x0 = x1 - 24; for (const s of [-1, 1]) rect((x0 + x1) / 2, z + s * 3.4, 12, .12, 0, Y.mark, YELLOW); for (let i = 0; i < 8; i++) rect(x1 - .4 - i * .75, z, .375, 3.2, 0, Y.mark, i & 1 ? INK : YELLOW); }
-  for (let i = 0; i < 12; i++) rect(-40 + i * 3, -36, .07, 2.6, 0, Y.mark, WHITE);                              // стоянка во дворе гаражей
   const tex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '90,80,70' : '255,250,240'},.13)`; g.beginPath(); g.ellipse(rnd(70, w - 70), rnd(70, h - 70), rnd(12, 66), rnd(10, 50), rnd(0, 3), 0, 7); g.fill(); } grit(g, w, h, 9000, .09); g.strokeStyle = 'rgba(40,32,26,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 7; i++) { let x = rnd(90, w - 90), y = rnd(90, h - 90), a = rnd(0, 6); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += rnd(-.6, .6); x += cos(a) * 9; y += sin(a) * 9; g.lineTo(x, y); } g.stroke(); } });
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), geo = P.geo(), pos = geo.attributes.position, uv = new Float32Array(pos.count * 2); geo.deleteAttribute('f');
   for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 15; uv[i * 2 + 1] = pos.getZ(i) / 15; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -144,11 +146,15 @@ function buildGround(scene) {
 
 /* надписи: одна картинка на все */
 function buildSigns(scene) {
+  if (!SIGNS.length) return;
   const H = 128, tex = canvasTex(1024, H * SIGNS.length, (g, w) => SIGNS.forEach(([text, , , , , W, h, bg, fg], i) => { g.fillStyle = bg; g.fillRect(0, i * H, w, H); g.save(); g.translate(w / 2, (i + .5) * H + 5); g.scale(h / W * w / H, 1); g.fillStyle = fg; g.font = '88px "Russo One",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 0); g.restore(); })), pos = [], uv = [], n = SIGNS.length;
   SIGNS.forEach(([, x, y, z, a, W, h], i) => { const q = (u, v) => { pos.push(x + u * cos(a), y + v, z + u * sin(a)); uv.push(u > 0 ? 1 : 0, 1 - (i + (v > 0 ? 0 : 1)) / n); }, u = W / 2, v = h / 2; q(-u, -v); q(u, -v); q(u, v); q(-u, -v); q(u, v); q(-u, v); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, emissive: 0x8a8a8a, emissiveMap: tex })));
 }
 
+/* всё, что зависит от карты: собирается заново, когда карту поменяли в редакторе */
+export function buildTown(town) { buildBlocks(town); buildGround(town); buildSigns(town); }
+/* небо, свет и тени: один раз */
 export function buildScene(scene, renderer, light) {             // light - телефон: тень попроще
   scene.fog = new THREE.Fog(0xcfc5b1, 60, 210);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
@@ -162,7 +168,6 @@ export function buildScene(scene, renderer, light) {             // light - те
   sun.castShadow = true; sun.shadow.mapSize.setScalar(light ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 210 }); scene.add(sun, sun.target);
 
-  buildBlocks(scene); buildGround(scene); buildSigns(scene);
   /* небо и тень ездят за камерой и машиной; тень шагами по 2 м, чтобы края не дрожали */
   const snap = v => Math.round(v / 2) * 2;
   return (eye, aim) => {                       // квадрат с тенями сдвинут вперёд по взгляду

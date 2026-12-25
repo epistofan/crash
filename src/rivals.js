@@ -52,12 +52,12 @@ export function seen(me, x, z) {
   const yaw = me.look ?? atan2(me.v[2], me.v[0]); if (dx * cos(yaw) + dz * sin(yaw) < d * .45) return false;
   return clearPart(me.p[0], me.p[1] + 2.5, me.p[2], x, 1.2, z) > .97;
 }
-const SPOTS = ROADS.flatMap(([a, b]) => [.25, .5, .75].map(t => { const [ax, az] = NODES[a], [bx, bz] = NODES[b]; return [ax + (bx - ax) * t, az + (bz - az) * t, atan2(bz - az, bx - ax)]; }));
+const spots = () => ROADS.flatMap(([a, b]) => [.25, .5, .75].map(t => { const [ax, az] = NODES[a], [bx, bz] = NODES[b]; return [ax + (bx - ax) * t, az + (bz - az) * t, atan2(bz - az, bx - ax)]; }));
 /* застрял надолго: вернуть на трассу, пока игрок не видит. Здоровье остаётся прежним */
 export function rescue(c, cars, me, put) {
   const ai = c.ai; if (c.health <= 0 || ai.lost < R.hang && ai.idle < R.idle || seen(me, c.p[0], c.p[2])) return false;
   let best = 1e9, at = null;
-  for (const s of SPOTS) { const d = hypot(s[0] - c.p[0], s[1] - c.p[2]); if (d < 6 || d > best || !fits(s[0], s[1]) || seen(me, s[0], s[1])) continue; let ok = true; for (const o of cars) if (o !== c && hypot(o.p[0] - s[0], o.p[2] - s[1]) < 9) ok = false; if (ok) { best = d; at = s; } }
+  for (const s of spots()) { const d = hypot(s[0] - c.p[0], s[1] - c.p[2]); if (d < 6 || d > best || !fits(s[0], s[1]) || seen(me, s[0], s[1])) continue; let ok = true; for (const o of cars) if (o !== c && hypot(o.p[0] - s[0], o.p[2] - s[1]) < 9) ok = false; if (ok) { best = d; at = s; } }
   if (!at) return false;
   const h = c.health; put(c, ...at); c.health = h; ai.mode = 'hunt'; ai.lost = ai.idle = ai.stuck = ai.plan = ai.again = 0; ai.pick = 0; return true;
 }

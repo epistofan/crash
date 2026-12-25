@@ -2,12 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
-import { buildCity, ARROWS, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
+import { buildCity, useMap, FACTORY, ROUTE, ARROWS, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
 import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby } from '../src/world.js';
 import { initPosts, snapPosts } from '../src/posts.js';
 import { startRepair, stepRepair } from '../src/damage.js';
 import { qrot } from '../src/math.js';
-import { ROUTE, COURSE } from '../src/config.js';
+import { COURSE } from '../src/config.js';
+import { checkMap } from '../src/mapCheck.js';
+import { readMap, mapText } from '../src/mapFile.js';
+import GLUSHKOVO from './glushkovo.json' with { type: 'json' };
 
 const DT = 1 / 120, { hypot, abs, atan2, max, min, cos, sin } = Math;
 function car(kind, x, z, yaw, v) { S.reset(); buildCity(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
@@ -92,13 +95,26 @@ for (const kind of ['muscle', 'sedan', 'suv']) test(`объезд всех ул�
   assert.equal(m.stuck, 0, 'застревала: ' + m.log.join(', ')); console.log(kind, 'весь граф за', (T * DT).toFixed(0), 'с, здоровье', c.health.toFixed(2));
 });
 
-/* имя, x, z, поворот, начальная и предельная скорость, по какой оси и докуда доехать, на какую высоту подняться */
+/* карта из редактора: файл читается и пишется без потерь, мусор отсеивается, проверка ловит то, с чем играть нельзя */
+test('map.json: проверка не находит замечаний, запись и чтение ничего не меняют', () => {
+  assert.deepEqual(checkMap(FACTORY).list.map(p => p.text), []); const m = readMap(mapText(FACTORY)); assert.deepEqual(m, readMap(JSON.parse(mapText(m)))); assert.equal(m.items.length, FACTORY.items.length); assert.deepEqual(m.nodes, FACTORY.nodes);
+});
+test('map.json: чужие поля не проходят, плохая карта не роняет город', () => {
+  for (const bad of ['{}', 'null', '[]', '{"nodes":{},"roads":[],"items":[],"route":[],"gates":[]}', JSON.stringify({ ...FACTORY, nodes: { ...FACTORY.nodes, c3: ['x', 0] } })]) assert.throws(() => readMap(bad)); assert.throws(() => readMap(`{"nodes":{"__proto__":[1,2],"constructor":[1,2]},"roads":[],"items":[],"route":[],"gates":[[0,0]]}`));
+  const m = readMap({ ...FACTORY, laps: 1e9, items: [{ k: 'нет', x: 0, z: 0 }, { k: 'constructor', x: 0, z: 0 }, { k: 'panel', x: 0, z: 1e9 }, { k: 'panel', x: -5, z: 0, w: -4, floors: '<b>', evil: 1 }] }); assert.equal(m.laps, 9); assert.deepEqual(m.items, [{ k: 'panel', x: -5, z: 0, w: 6, d: 12 }]);
+  const { list } = checkMap(m); assert.ok(list.some(p => p.bad && p.text.startsWith('Чекпоинт 1')), 'дом на чекпоинте'); assert.ok(list.some(p => p.text === 'Что-то стоит на дороге')); assert.ok(checkMap({ ...FACTORY, gates: [] }).list[0].bad); assert.ok(checkMap({ ...FACTORY, roads: FACTORY.roads.filter(r => r[0] !== 'b3' && r[1] !== 'b3' || r[3]) }).list.some(p => p.bad));
+  useMap(m); S.reset(); buildCity(); useMap(FACTORY); assert.equal(COURSE.laps, FACTORY.laps); assert.equal(COURSE.gates.length, FACTORY.gates.length);
+});
+
+/* Прыжки проверяют физику на известных трамплинах, поэтому карта здесь своя, замороженная: test/glushkovo.json. src/map.json можно править как угодно.
+   Имя, x, z, поворот, начальная и предельная скорость, по какой оси и докуда доехать, на какую высоту подняться */
 const RUNS = [
   ['прыжок с крыш через улицу', -59, -58, 0, 5, 99, 0, 128, 5], ['заезд на крышу со двора', 6, -25, -Math.PI / 2, 6, 10, 2, -80, 3.5], ['пандус на недострой', 131, -145, Math.PI, 8, 12, 0, 70, 3.5],
   ['трамплин с недостроя', 84, -150, Math.PI / 2, 3, 14, 2, -100, 4.3, 3.6], ['эстакада на стройке', 104, -163, 0, 10, 12, 0, 155, 1.9], ['рампа в рампу у гаражей', 119, 30, 0, 13, 14, 0, 165, 1.8],
   ['горка опилок', 74, 121, 0, 14, 20, 0, 137, 2], ['земляной трамплин в лесу', -124, 130, 0, 11, 14, 0, -72, 1.9], ['двор через арки', -5, -184, Math.PI / 2, 10, 12, 2, -88, 0], ['под плитой недостроя', 70, -139, 0, 8, 8, 0, 110, 0],
 ];
-for (const [name, x, z, yaw, v, vmax, axis, to, high, y = 0] of RUNS) test(name, () => {
+for (const [name, x, z, yaw, v, vmax, axis, to, high, y = 0] of RUNS) test(name, ctx => {
+  useMap(GLUSHKOVO); ctx.after(() => useMap(FACTORY));
   for (const kind of ['muscle', 'sedan', 'suv']) {
     const c = car(kind, x, z, yaw, v), way = Math.sign(to - c.p[axis]); c.p[1] = y; let top = 0, up = 1, t = 0;
     for (; t < 120 * 14 && (c.p[axis] - to) * way < 0; t++) {

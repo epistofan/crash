@@ -1,0 +1,74 @@
+/* Из чего собирается карта: что умеет ставить map.json и редактор. Без three.js.
+   Вещь в map.json: { k: вид, x, z, a: поворот в градусах, w и d: длина и глубина в метрах, ... }. В осях вещи u вдоль фасада, v вперёд (перед смотрит в +v).
+   build(L, o) ставит вещь: L.box, L.cyl, L.ramp - твёрдое, с L.decor - только картинка; L.prop - модель, L.thing - рисунок из things.js, L.flat - пятиэтажка */
+import { WALLS } from './houses.js';
+
+const { PI, max, round, hypot } = Math;
+const num = (k, n, def, min, max, step = 1) => ({ k, n, def, min, max, step }), list = (k, n, def, opts) => ({ k, n, def, opts });
+const MATS = [['concrete', 'бетон'], ['garage', 'рифлёный'], ['wood', 'доски'], ['steel', 'железо'], ['stone', 'камень'], ['brick', 'кирпич'], ['fence', 'забор'], ['hazard', 'полосатый'], ['sand', 'песок'], ['dust', 'опилки'], ['earth', 'земля'], ['ruin', 'руины']];
+const model = (name, ...body) => L => { L.prop(name); for (const b of body) L.part(...b); }, thing = (kind, par, ...body) => (L, o) => { L.thing(kind, par ? o[par] : 0); for (const b of body) L.part(...b); };
+export const GROUPS = [['home', 'Дома'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
+export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', parking: 'разметка стоянки' };
+
+/* n - имя, g - раздел, w и d - размер новой вещи; rect - прямоугольник, его тянут за углы (fix: 'd' - глубина не меняется); c - цвет в редакторе, p - остальные поля */
+export const KINDS = {
+  panel: { n: 'Пятиэтажка', g: 'home', rect: true, w: 45, d: 12, min: 6, c: '#8d8a85', p: [list('floors', 'Этажей', 5, [[5, '5'], [9, '9']]), list('wall', 'Цвет', 0, WALLS.map((_, i) => [i, ['бежевый', 'голубой', 'жёлтый', 'розовый'][i]])), list('arch', 'Арка внизу', 0, [[0, 'нет'], [1, 'да']])],
+    build(L, o) {
+      const { w, d } = o, low = o.arch ? 5 : 0, n = max(1, round(w / 45)), cut = i => i === n ? w / 2 : -w / 2 + 3 * round(w * i / n / 3); L.box(0, 0, w / 2, d / 2, low, 24, null);
+      for (let i = 0; i < n; i++) L.flat((cut(i) + cut(i + 1)) / 2, (cut(i + 1) - cut(i)) / 2, d / 2, { low, floors: o.floors, wall: WALLS[o.wall] ?? WALLS[0], left: i === 0, right: i === n - 1 });
+    } },
+  stalinka: { n: 'Сталинка', g: 'home', rect: true, fix: 'd', w: 48, d: 12, min: 18, c: '#c9a56a', p: [], build(L, o) { const n = max(1, round(o.w / 24.2)), s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('stalinka', -o.w / 2 + s * (i + .5), 0, 0, s / 24.2); } },
+  townhouse: { n: 'Двухэтажки', g: 'home', rect: true, fix: 'd', w: 38, d: 12, min: 14, c: '#a2a99a', p: [], build(L, o) { const n = max(1, round(o.w / 19)), s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('townhouse', -o.w / 2 + s * (i + .5), 0, (i & 1) * PI, s / 19); } },
+  brick: { n: 'Склад', g: 'home', rect: true, w: 24, d: 16, min: 5, c: '#8a5a48', p: [list('mat', 'Стены', 'brick', [['brick', 'кирпич'], ['plaster', 'штукатурка'], ['ochre', 'охра'], ['grey', 'серые'], ['green', 'зелёные'], ['rust', 'ржавые']]), num('h', 'Высота', 10, 4, 20, 1)],
+    build(L, o) { const { w, d } = o, h = round(o.h / 3.2) * 3.2 + .8; L.box(0, 0, w / 2, d / 2, 0, h + .5, null); L.box(0, 0, w / 2, d / 2, 0, h, o.mat, 0, L.decor); L.box(0, 0, w / 2 + .25, d / 2 + .25, h, h + .5, 'trim', 0, L.decor); L.box(w / 6, 0, 1.5, 1.2, h + .5, h + 2.6, 'steel', 0, L.decor); } },
+  privat: { n: 'Частный дом', g: 'home', w: 13, d: 11, c: '#b9b4a6', p: [], build: model('privat', ['box', 0, 0, 5.4, 3.7, 5.5], ['box', .1, 5.2, 6.5, 1.75, 1.2]) },
+  grocery: { n: 'Магазин', g: 'home', w: 12.4, d: 8.4, c: '#4f8a94', p: [], build: model('grocery', ['box', 0, 0, 6.2, 4.2, 4.6], ['box', 0, 5, 1.9, .9, .5], ['box', 6.9, -1.8, .7, 1, 1.1]) },
+  culture: { n: 'Дом культуры', g: 'home', w: 34.6, d: 20, c: '#e6dcc2', p: [], build(L) { L.thing('culture', 0); L.part('box', 0, -2, 17.3, 8.3, 11.5); L.part('box', 0, 7.4, 10.5, 2.1, 9); L.sign('ДОМ КУЛЬТУРЫ', 0, 9.9, 9.58, 0, 12, 1.5, '#f3efe6', '#9d2b2f'); } },
+  station: { n: 'Вокзал', g: 'home', w: 78, d: 34, c: '#4f8a5c', p: [], build(L) { L.prop('station'); L.part('box', 0, -16.2, 11.3, 6.9, 9); L.part('box', 0, -6.4, 39.3, 2.95, 1.1); L.sign('ГЛУШКОВО', 0, 5.15, -20.15, PI, 6.4, 1.1, '#1d3d7a', '#f3efe2'); } },
+  forester: { n: 'Избушка', g: 'home', w: 7.4, d: 8.8, c: '#7a6a4a', p: [], build: model('forester', ['box', 0, .6, 3.7, 4.4, 5]) },
+  garages: { n: 'Гаражи', g: 'home', w: 20, d: 6, off: 2.17, c: '#b5442e', p: [], build: model('garages', ['box', 2.17, .08, 9.83, 2.97, 2.7]) },
+  market: { n: 'Прилавок', g: 'home', w: 8.4, d: 7.2, c: '#3f7f9a', p: [], build: model('market', ['box', 0, 0, 4.2, 3.6, 2.8]) },
+  kiosk: { n: 'Киоск', g: 'home', w: 3.2, d: 4.8, c: '#4f7a78', p: [], build(L) { L.box(0, 0, 1.6, 2.4, 0, 2.7, 'kiosk'); L.box(0, 0, 2.1, 2.9, 2.7, 3, 'trim', 0, L.decor); } },
+  slab: { n: 'Недострой', g: 'home', w: 32, d: 26, c: '#a59b8b', p: [], build(L) {
+    L.box(0, 0, 16, 13, 3.2, 3.6, 'concrete'); for (const u of [-15, 0, 15]) for (const v of [-12, 0, 12]) { L.box(u, v, .4, .4, 0, 3.2, 'concrete'); if (v < 0) L.box(u, v, .3, .3, 3.6, 7.2, 'concrete'); } L.box(0, -12.7, 16, .3, 6.8, 7.2, 'concrete', 0, L.decor); } },
+
+  ramp: { n: 'Пандус', g: 'jump', rect: true, w: 12, d: 6, min: 2, c: '#c98a4a', p: [num('h', 'Высота конца', 2, .3, 12, .1), num('lo', 'Высота начала', 0, 0, 12, .1), num('y', 'Низ над землёй', 0, 0, 12, .1), list('mat', 'Из чего', 'wood', MATS)], build(L, o) { L.ramp(0, 0, o.w / 2, o.d / 2, 0, o.lo, o.h, o.mat, o.y); } },
+  roof: { n: 'Плоская крыша', g: 'jump', rect: true, w: 40, d: 14, min: 3, c: '#9a8f7e', p: [num('h', 'Высота', 3.6, .3, 12, .1)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, 0, o.h, 'garage'); } },
+  hill: { n: 'Горка', g: 'jump', rect: true, w: 36, d: 12, min: 8, c: '#cfae74', p: [num('h', 'Высота', 2.2, .3, 6, .1), list('mat', 'Из чего', 'sand', MATS)], build(L, o) { for (const s of [-1, 1]) L.ramp(s * o.w / 4, 0, o.w / 4, o.d / 2, s > 0 ? PI : 0, 0, o.h, o.mat); } },
+
+  block: { n: 'Стена, блок', g: 'thing', rect: true, w: 6, d: 1, min: .2, c: '#7d766a', p: [num('h', 'Высота', 1.2, .2, 20, .1), num('y', 'Низ над землёй', 0, 0, 20, .1), list('mat', 'Из чего', 'concrete', MATS)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, o.y, o.y + o.h, o.mat); } },
+  fence: { n: 'Забор', g: 'thing', rect: true, fix: 'd', w: 12, d: .3, min: 1, c: '#6d5a3a', p: [num('h', 'Высота', 1.5, .5, 4, .1)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, 0, o.h, 'fence'); } },
+  barrel: { n: 'Бочки', g: 'thing', w: 1.4, d: 1.4, c: '#d3301a', late: true, p: [list('n', 'Сколько', 3, [[1, '1'], [2, '2'], [3, '3']])] },
+  arrow: { n: 'Блок со стрелкой', g: 'thing', w: 3.6, d: .7, c: '#e0a21c', p: [list('dir', 'Куда', 1, [[-1, 'влево'], [1, 'вправо']])], build(L, o) { L.arrow(o.dir, 1.8); } },
+  container: { n: 'Контейнер', g: 'thing', w: 6, d: 2.5, c: '#9c3f2c', p: [list('mat', 'Цвет', 'boxRed', [['boxRed', 'красный'], ['boxBlue', 'синий'], ['boxGreen', 'зелёный']])], build(L, o) { L.box(0, 0, 3, 1.25, 0, 2.6, o.mat); } },
+  booth: { n: 'Телефон', g: 'thing', w: 1.02, d: 1.02, c: '#b3362c', late: true, p: [] },
+  lamp: { n: 'Фонарь', g: 'thing', w: .9, d: .9, c: '#f2d58a', p: [], build(L) { L.box(0, 0, .13, .13, 0, 6.4, 'lamp', PI / 2, L.solid, 'cyl'); } },
+  logs: { n: 'Брёвна', g: 'thing', w: 6.2, d: 3, c: '#8a6a44', p: [num('n', 'Рядов', 4, 2, 6)], build(L, o) { L.thing('logs', o.n); L.part('box', 0, 0, 3.1, (o.n + 1) * .3, .5 + o.n * .45); } },
+  boards: { n: 'Доски', g: 'thing', w: 4.4, d: 1.9, c: '#d9b98a', p: [], build: thing('boards', '', ['box', 0, 0, 2.2, .95, 1.5]) },
+  lorry: { n: 'Лесовоз', g: 'thing', w: 2.4, d: 9.8, c: '#3d5f7a', p: [], build: thing('lorry', '', ['box', 0, -.3, 1.2, 4.9, 2.7]) },
+  tractor: { n: 'Трактор', g: 'thing', w: 4.2, d: 2.5, off: 1.06, c: '#3f6fa0', p: [], build: model('tractor', ['box', 1.06, 0, 2.1, 1.25, 2.4]) },
+  scrap: { n: 'Металлолом', g: 'thing', w: 3.4, d: 3.4, round: true, c: '#6b4a3a', p: [], build: model('scrap', ['cyl', 0, 0, 1.7, 1.7, 1.8]) },
+  playground: { n: 'Детская площадка', g: 'thing', w: 8, d: 6, c: '#d9553a', p: [], build: model('playground', ['cyl', -3.3, 1.2, .15, .15, 2.3], ['cyl', 1.4, 2.2, 1.1, 1.1, 1], ['box', -.5, -1.8, .15, .75, 2.3], ['box', 2.1, -1.8, .15, .75, 2.3]) },
+  kvas: { n: 'Квас', g: 'thing', w: 4.8, d: 2, c: '#e0b52a', p: [], build: model('kvas', ['box', .38, 0, 2.4, 1, 2.6]) },
+  marketgate: { n: 'Вывеска рынка', g: 'thing', w: 14.4, d: .8, c: '#2f5a6e', p: [], build(L) { for (const u of [-7, 7]) L.box(u, 0, .16, .16, 0, 5, 'steel', 0, L.solid, 'cyl'); for (const s of [-1, 1]) L.sign('РЫНОК', 0, 4.4, s * .2, s < 0 ? PI : 0, 13.6, 1.5, '#2f5a6e', '#f6ecd6'); } },
+  monument: { n: 'Памятник', g: 'thing', w: 10, d: 10, round: true, c: '#8e8a80', p: [], build(L) { L.box(0, 0, 5, 5, 0, .8, 'concrete', 0, L.solid, 'cyl'); L.thing('monument', 0); L.part('box', 0, 0, 1.4, 1.4, 8); } },
+  bench: { n: 'Скамейка', g: 'thing', w: 1.8, d: .6, c: '#7a5a3a', p: [], build: thing('bench', '', ['box', 0, 0, .9, .3, .5]) },
+  flowers: { n: 'Клумба', g: 'thing', w: 4.6, d: 4.6, round: true, c: '#c84a7a', p: [], build(L) { L.thing('flowers', 2.2); L.part('cyl', 0, 0, 2.3, 2.3, .25); } },
+  garden: { n: 'Огород', g: 'thing', w: 8.4, d: 6.4, c: '#5f7a36', soft: true, p: [], build: thing('garden', '') },
+  hay: { n: 'Стог', g: 'thing', w: 3, d: 3, round: true, c: '#c9a852', p: [], build(L) { L.thing('hay', 1); L.part('cyl', 0, 0, 1.5, 1.5, 2.6); } },
+  tower: { n: 'Водокачка', g: 'thing', w: 13.2, d: 13.2, c: '#c9c2b4', p: [], build: model('tower', ['box', 0, 0, 6.6, 6.6, .4], ['cyl', 0, 0, 1.9, 1.9, 20]) },
+  crane: { n: 'Башенный кран', g: 'thing', w: 4, d: 4, c: '#d29a2c', p: [], build(L) { L.box(0, 0, 2, 2, 0, 1.4, 'concrete'); L.box(0, 0, .8, .8, 1.4, 34, 'crane', 0, L.decor); L.box(-7, 0, 21, .6, 34, 35.2, 'crane', 0, L.decor); L.box(14, 0, 2, 1.2, 31.5, 34, 'concrete', 0, L.decor); } },
+  wagon: { n: 'Вагон', g: 'thing', w: 3, d: 14, c: '#6b4a34', p: [list('n', 'Какой', 0, [[0, 'бурый'], [1, 'зелёный'], [2, 'цистерна'], [3, 'серый']])], build: thing('wagon', 'n', ['box', 0, 0, 1.5, 7, 4.2]) },
+  loco: { n: 'Тепловоз', g: 'thing', w: 3.1, d: 16.6, c: '#a8322a', p: [], build: thing('loco', '', ['box', 0, 0, 1.55, 8.3, 4.3]) },
+
+  tree: { n: 'Дерево', g: 'nature', w: 3, d: 3, round: true, c: '#4f8040', p: [list('sort', 'Какое', 0, [[0, 'ель'], [1, 'берёза'], [2, 'липа'], [3, 'куст']]), num('s', 'Рост', 1, .5, 2, .1)], build(L, o) { L.tree(0, 0, o.sort, o.s); } },
+  forest: { n: 'Лес', g: 'nature', rect: true, w: 60, d: 40, min: 8, c: '#2f5a34', big: true, late: true, p: [num('gap', 'Шаг, м', 6.4, 5, 20, .2), num('birch', 'Берёз, %', 30, 0, 100, 5)] },
+  glade: { n: 'Поляна', g: 'nature', rect: true, w: 40, d: 14, min: 4, c: '#a9b86a', big: true, late: true, p: [] },
+
+  ground: { n: 'Покрытие', g: 'ground', rect: true, w: 40, d: 30, min: 2, c: '#91887a', big: true, soft: true, p: [list('mat', 'Какое', 'grass', Object.entries(GROUND))], build(L, o) { L.ground(o.mat, o.w / 2, o.d / 2); } },
+  rails: { n: 'Рельсы', g: 'ground', rect: true, fix: 'd', w: 100, d: 4.6, min: 10, c: '#6d665c', big: true, soft: true, p: [], build(L, o) { L.ground('rails', o.w / 2, 2.3); } },
+};
+/* вещь со всеми полями: чего нет в файле, берётся из таблицы */
+export function full(o) { const K = KINDS[o.k], r = { a: 0, w: K.w, d: K.d, ...o }; if (!K.rect) { r.w = K.w; r.d = K.d; } for (const p of K.p) r[p.k] ??= p.def; return r; }
+/* внутри ли точка прямоугольника вещи, с запасом pad */
+export function inside(o, x, z, pad = 0) { const K = KINDS[o.k], q = (o.a || 0) * PI / 180, c = Math.cos(q), s = Math.sin(q), dx = x - o.x, dz = z - o.z, u = dx * c + dz * s - (K.off || 0), v = dz * c - dx * s; if (K.round) return hypot(u, v) < K.w / 2 + pad; const w = K.rect ? o.w ?? K.w : K.w, d = K.rect ? o.d ?? K.d : K.d; return Math.abs(u) < w / 2 + pad && Math.abs(v) < d / 2 + pad; }
