@@ -6,11 +6,13 @@ import { EV, noseHit, afterStep, stepRepair } from './damage.js';
 import { snapPosts, stepPosts } from './posts.js';
 import { stepPeds, placePed } from './peds.js';
 import { race, NEWS, beforeStep, stepRace, rammed, wrecked } from './rules.js';
+import { T } from './text.js';
+import { stepBonus } from './bonus.js';
 import { driveRivals, holdRivals, launch, rescue } from './rivals.js';
 
 export function stepRound(g, gas, on) {
   const { me, rivals, fighters, cars, peds } = g, racing = race.on, held = race.held; me.hp = me.health; me.gate = race.lap * COURSE.gates.length + race.gate;
-  beforeStep(me, DT); if (racing) driveRivals(rivals, fighters, me, peds, cars);
+  beforeStep(me, DT); stepBonus(me, DT); if (racing) driveRivals(rivals, fighters, me, peds, cars);
   EV.length = 0; snapPosts(cars, DT, on.snapped); stepWorld(cars, DT); stepPosts(DT, on.fell);
   if (racing) for (const e of EV) if (e.t === 'crash' && e.foe && e.c.sturdy && e.foe.sturdy) {
     e.c.by = e.foe; e.c.byT = race.clock; if (e.c === me && !held && e.foe.health > 0 && e.bang > R.ram && noseHit(e)) rammed(e.bang);
@@ -27,5 +29,5 @@ export function stepRound(g, gas, on) {
     if (c.down) continue;
     c.down = true; c.driver = false; const mine = c.by === me && race.clock - c.byT < R.blame; wrecked(c.name, mine); on.wreck(c, mine);
   }
-  if (me.health > 0) me.down = false; else if (!me.down) { me.down = true; const by = me.by && race.clock - me.byT < 4 ? me.by : null; NEWS.push({ t: 'say', text: by ? `${by.name} тебя разбил` : 'Мотор мёртв', time: 3 }); }
+  if (me.health > 0) me.down = false; else if (!me.down) { me.down = true; const by = me.by && race.clock - me.byT < 4 ? me.by : null; NEWS.push({ t: 'say', text: by ? T('{0} тебя разбил', T(by.name)) : T('Мотор мёртв'), time: 3 }); }
 }

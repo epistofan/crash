@@ -65,6 +65,7 @@ export function skidMark(a, b, w, k) {
 }
 export function clearSkids() { skid.c.fill(0); skid.col.needsUpdate = true; }
 
+export function clearFx() { bits.t.fill(0); bits.live = true; for (const S of [sparks, smoke]) { S.t.fill(0); S.a.fill(0); } }
 export function initFx(scene) { scene.add(bits.m, sparks.m, smoke.m, skid.m); }
 export function stepFx(dt) { stepBits(dt); stepPoints(sparks, dt, false); stepPoints(smoke, dt, true); }
 export function drawFx(pxPerMetre) {           // pxPerMetre: высота экрана в пикселях на метр на расстоянии 1 м

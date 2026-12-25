@@ -10,7 +10,10 @@ export const view = { yaw: 0, orbit: 0, pitch: C.pitch, zoom: 1, idle: 9, drag: 
 export const rate = () => view.slow || view.auto > 0 ? C.slow : 1;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, jitter = a => (Math.random() * 2 - 1) * a;
 const tall = () => innerWidth < innerHeight;
-export function resizeCamera() { cam.aspect = innerWidth / innerHeight; cam.fov = tall() ? C.fovPortrait : C.fov; cam.updateProjectionMatrix(); }
+export function resizeCamera() {               // в меню машина стоит выше или левее панели
+  const w = innerWidth, h = innerHeight, home = document.body.classList.contains('lobby'); cam.aspect = w / h; cam.fov = tall() ? C.fovPortrait : C.fov;
+  if (home) cam.setViewOffset(w, h, tall() ? 0 : w * .18, tall() ? h * .24 : 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
+}
 export function resetCamera(yaw = 0) { view.yaw = yaw; view.orbit = 0; view.snap = true; view.auto = 0; view.hold = false; }
 export function watchPointer(cv) {
   cv.addEventListener('pointerdown', e => { view.drag ||= { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
