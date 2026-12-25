@@ -30,6 +30,10 @@ export function dropPart(scene, { c, part, kick }) {
   const p = toWorld(c, bent(m)); j.p = new V3(...p); j.q = new THREE.Quaternion(...c.q); j.v = new V3(...add(velAt(c, p), kick)); j.w = new V3(rnd(-4, 4), rnd(-4, 4), rnd(-4, 4)); j.thin = j.half.indexOf(min(...j.half));
   scene.add(o); junk.push(j); while (junk.length > MAX) remove(junk.shift());
 }
+/* готовая сетка летит как деталь: half - половины размеров, own - машина, которая сбила */
+export function throwPart(scene, mesh, half, p, q, v, w, own) {
+  const o = new THREE.Group(); mesh.castShadow = true; o.add(mesh); const j = { o, mesh, own, t: 0, rest: false, half, p, q, v, w, thin: half.indexOf(min(...half)) }; scene.add(o); junk.push(j); while (junk.length > MAX) remove(junk.shift()); return j;
+}
 const R = new THREE.Matrix4(), Q = new THREE.Quaternion(), T = new V3();
 export function stepJunk(cars, dt) {
   for (const j of junk) {

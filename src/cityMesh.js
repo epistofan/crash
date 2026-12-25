@@ -88,7 +88,7 @@ function drawModel(P, [name, x, z, a, k]) {
 }
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
-  [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && b[9] !== 'lamp') shape(at(b[1], b[2]), b, id); });
+  [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && b[9] !== 'lamp' && b[9] !== 'booth') shape(at(b[1], b[2]), b, id); });
   for (const h of HOUSES) drawHouse(at(h.x, h.z), h); for (const p of PROPS) drawModel(at(p[1], p[2]), p);
   for (const P of parts.values()) {
     const g = P.geo(), m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);

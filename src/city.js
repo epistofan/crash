@@ -179,4 +179,9 @@ function prop(name, x, z, a) { const c = cos(a), s = sin(a); PROPS.push([name, x
 prop('grocery', 36, 46, HALF); prop('kvas', -37, 50, 0);
 prop('playground', -25, -133, 0); prop('playground', 17, -132, PI); prop('playground', -120, 50, HALF); prop('playground', -98, -48, 0);
 prop('garages', -125, -47, 0); prop('garages', -7, 133, 0);
-export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; } }
+/* ---- телефонные будки у обочины, дверью к дороге: разлетаются от удара, см. posts.js. Откуда, куда, метров от начала, сторона ---- */
+for (const [a, b, t, s] of [['b3', 'c3', 40, 1], ['b3', 'c3', 41.4, 1], ['c2', 'c3', 28, 1], ['c2', 'd2', 50, 1], ['d2', 'd3', 66, 1], ['c4', 'e4', 40, -1], ['b4', 'c4', 72, -1], ['b3', 'b4', 34, -1]]) {
+  const [ax, az] = NODES[a], q = atan2(NODES[b][1] - az, NODES[b][0] - ax), off = s * (ROADS.find(r => r[0] === a && r[1] === b)[2] / 2 + 1.5);
+  block('box', ax + cos(q) * t - sin(q) * off, az + sin(q) * t + cos(q) * off, .51, .51, s > 0 ? q + PI : q, 0, 2.48, 2.48, 'booth');
+}
+export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; s.booth = mat === 'booth'; } }
