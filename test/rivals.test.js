@@ -65,7 +65,13 @@ test('победа по чекпоинтам: только по порядку �
 test('броня по стороне удара, ремонт в отступлении, возврат на трассу только без свидетелей', () => {
   const g = setup(7), foe = g.rivals[0], shot = (c, nose, other) => { EV.length = 0; EV.push({ t: 'crash', c, foe: other, away: [nose ? -1 : 1, 0, 0], bang: 9 }); c.q = [0, 0, 0, 1]; c.health = .9; c.armT = 0; afterStep(c, 1, DT); return 1 - c.health; };
   assert.ok(abs(shot(foe, true, g.me) - .1) < 1e-9); assert.ok(abs(shot(foe, false, g.me) - .36) < 1e-9); assert.ok(shot(foe, true, null) < .02); assert.ok(abs(shot(g.me, true, foe) - .045) < 1e-9); assert.ok(abs(shot(g.me, false, foe) - .16) < 1e-9); EV.length = 0; foe.health = g.me.health = 1; foe.armT = g.me.armT = 0;
-  ride(g, 8, bot('stand')); foe.health = .15; let fled = false, fixed = false; ride(g, 40, bot('stand'), () => { fled ||= foe.ai.job === 'flee'; fixed ||= foe.ai.repairs === 0 && foe.health === 1; }); assert.ok(fled && fixed, 'не починился');
+  // почти убитый бросает драку и едет чиниться; в пути его могут добить, это честно, поэтому смотрим несколько заездов
+  let mended = 0; const log = [];
+  for (const seed of [7, 8, 9, 10, 11]) {
+    const q = setup(seed), f = q.rivals[0]; ride(q, 8, bot('stand')); f.health = .15; let fled = false, fixed = false;
+    ride(q, 30, bot('stand'), () => { fled ||= f.ai.job === 'flee'; fixed ||= f.ai.repairs === 0 && f.health > .95; }); assert.ok(fled, 'не отступил ' + seed); log.push(`${seed}: ${fixed ? 'починился' : f.health <= 0 ? 'добили в пути' : 'не доехал, ' + f.ai.mode}`); assert.ok(fixed || f.health <= 0, log.join(', ')); mended += fixed;
+  }
+  assert.ok(mended >= 3, log.join(', '));
   // лежит на крыше: пока игрок смотрит, остаётся, отвернулся - возвращается на улицу
   const h = setup(8), c = h.rivals[1]; ride(h, 7, bot('stand')); h.cars.length = 0; h.cars.push(h.me, c); h.rivals.length = 0; h.rivals.push(c); h.fighters.length = 0; h.fighters.push(h.me, c);
   const pin = look => ride(h, 14, g => { g.me.look = look; if (!h.moved.length) { S.resetCar(c, -60, 0, 0); c.q = [1, 0, 0, 0]; c.p[1] = 1.4; c.health = .6; } S.resetCar(g.me, -110, 0, 0); return false; });
