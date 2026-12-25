@@ -33,6 +33,8 @@ export const STEER = { press: 7, release: 12, dead: .14, curve: 1.4 }; // ско
 
 /* ---- фонари: snap - с какой скорости ломаются, м/с; drag - какую долю скорости отнимают у маслкара; dent - вмятина, м; harm - урон ---- */
 export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
+/* ---- телефонные будки: ломаются с той же скорости, что фонари, но тяжелее; up и out - с какой скоростью стенки летят вверх и в стороны, м/с ---- */
+export const BOOTH = { drag: .06, dent: .12, harm: .015, up: [2, 5], out: 2.6 };
 
 /* ---- зомби: числа поведения из пробника ---- */
 export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5], clump: [4, 9], sight: 22, reach: 2.45, hurry: 1.35, turn: 1.4, killSpeed: 3.2, slow: .988, lie: 16, back: 8, apart: .62, dolls: 32 };

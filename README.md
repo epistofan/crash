@@ -30,7 +30,7 @@ node proto/test/dolls.sim.js   # рэгдолл на разных скорост
 
 ## Происхождение
 
-Пятиэтажки (`src/houses.js`), двухэтажки, гаражи, магазин, бочка с квасом и детские площадки взяты из своей же игры [mopeds_race](https://github.com/epistofan/mopeds_race). Модели упакованы в `src/assets/models.bin`, пересобрать: `node tools/models.js ../mopeds_race/assets`.
+Пятиэтажки (`src/houses.js`), двухэтажки, гаражи, магазин, бочка с квасом, телефонные будки и детские площадки взяты из своей же игры [mopeds_race](https://github.com/epistofan/mopeds_race). Модели упакованы в `src/assets/models.bin`, пересобрать: `node tools/models.js ../mopeds_race/assets`.
 
 Физика кузова и езды портирована с [GRIDLOCK '02](https://github.com/OminousIndustries/gridlock-02) (Unlicense).
 

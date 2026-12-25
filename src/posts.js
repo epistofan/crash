@@ -1,5 +1,5 @@
-/* Фонари: машина сносит их с ходу, столб падает и остаётся лежать. Без three.js */
-import { POST, CAR_G } from './config.js';
+/* Фонари и телефонные будки: машина сносит их с ходу. Столб падает и остаётся лежать, будка разлетается (куски в boothMesh.js). Без three.js */
+import { POST, BOOTH, CAR_G } from './config.js';
 import { abs, max, min, hypot, sgn } from './math.js';
 import { vec } from './vec.js';
 import { solids, nearby, takeOut, putBack, ground } from './world.js';
@@ -7,33 +7,36 @@ import { pose, toLocal } from './contacts.js';
 import { dent } from './lattice.js';
 
 export const posts = [];                       // a, b - низ и верх столба; pa, pb - они же шаг назад
+export const booths = [];                      // { id, booth: true, down }
 export function initPosts() {
-  posts.length = 0;
-  solids.forEach((s, id) => { if (s.lamp) posts.push({ id, down: false, rest: true, yaw: s.a, a: new Float64Array(3), b: new Float64Array(3), pa: new Float64Array(3), pb: new Float64Array(3) }); });
+  posts.length = booths.length = 0;
+  solids.forEach((s, id) => { if (s.booth) booths.push({ id, booth: true, down: false }); if (s.lamp) posts.push({ id, down: false, rest: true, yaw: s.a, a: new Float64Array(3), b: new Float64Array(3), pa: new Float64Array(3), pb: new Float64Array(3) }); });
   standPosts();
 }
 export function standPosts() {
   for (const p of posts) { const s = solids[p.id]; if (p.down) putBack(p.id); p.down = false; p.rest = true; p.a[0] = p.b[0] = s.cx; p.a[2] = p.b[2] = s.cz; p.a[1] = 0; p.b[1] = POST.len; p.pa.set(p.a); p.pb.set(p.b); }
+  for (const p of booths) { if (p.down) putBack(p.id); p.down = false; }
 }
 const list = [];
-/* до шага физики: снести столбы, в которые машина въедет за этот шаг. hit(столб, машина, скорость) */
+/* до шага физики: снести столбы и будки, в которые машина въедет за этот шаг. hit(столб или будка, машина, скорость) */
 export function snapPosts(cars, dt, hit) {
   for (const c of cars) {
     const v = hypot(c.v[0], c.v[2]); if (!c.sim || v < POST.snap) continue;
     const R = c.s.half[0] + 1, n = nearby(c.p[0] - R, c.p[0] + R, c.p[2] - R, c.p[2] + R, list); let posed = false;
     for (let i = 0; i < n; i++) {
-      const s = solids[list[i]]; if (!s.lamp || c.p[1] > s.yb) continue;
+      const s = solids[list[i]]; if (!s.lamp && !s.booth || c.p[1] > s.yb) continue;
       if (!posed) { pose(c); posed = true; }
-      const l = toLocal(c, vec(s.cx, c.p[1] + .5, s.cz)), vx = c.v[0] * c.X[0] + c.v[2] * c.X[2], vz = c.v[0] * c.Z[0] + c.v[2] * c.Z[2], r = s.hx + .04;
-      const gx = abs(l[0]) - c.s.half[0] - r - max(0, sgn(l[0]) * vx * dt), gz = abs(l[2]) - c.s.half[2] - r - max(0, sgn(l[2]) * vz * dt); if (gx > 0 || gz > 0) continue;
-      const nose = gx > gz, into = nose ? sgn(l[0]) * vx : sgn(l[2]) * vz; if (into < POST.snap * .6) continue;
-      const p = posts.find(q => q.id === list[i]); if (!p) continue;
-      takeOut(p.id); p.down = true; p.rest = false;
-      const k = 1450 / c.s.mass * POST.drag, side = (nose ? 0 : sgn(vx) * .15);
-      for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - (j === 1 ? 1.2 + v * .05 : c.v[j] * 1.05) * dt; p.pb[j] = p.b[j] - (j === 1 ? 0 : c.v[j] * (.12 + side)) * dt; }
+      const l = toLocal(c, vec(s.cx, c.p[1] + .5, s.cz)), vx = c.v[0] * c.X[0] + c.v[2] * c.X[2], vz = c.v[0] * c.Z[0] + c.v[2] * c.Z[2];
+      const wide = A => s.lamp ? s.hx + .04 : s.hx * abs(A[0] * s.cs + A[2] * s.sn) + s.hz * abs(A[2] * s.cs - A[0] * s.sn) + .04;       // половина ширины вдоль оси машины
+      const gx = abs(l[0]) - c.s.half[0] - wide(c.X) - max(0, sgn(l[0]) * vx * dt), gz = abs(l[2]) - c.s.half[2] - wide(c.Z) - max(0, sgn(l[2]) * vz * dt); if (gx > 0 || gz > 0) continue;
+      const ax = sgn(l[0]) * vx, az = sgn(l[2]) * vz, nose = s.lamp ? gx > gz : ax > az, into = nose ? ax : az;       // будка широкая: на скорости её край бывает уже сбоку от капота if (into < POST.snap * .6) continue;
+      const K = s.lamp ? POST : BOOTH, p = (s.lamp ? posts : booths).find(q => q.id === list[i]); if (!p) continue;
+      takeOut(p.id); p.down = true;
+      const k = 1450 / c.s.mass * K.drag, side = (nose ? 0 : sgn(vx) * .15);
+      if (s.lamp) { p.rest = false; for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - (j === 1 ? 1.2 + v * .05 : c.v[j] * 1.05) * dt; p.pb[j] = p.b[j] - (j === 1 ? 0 : c.v[j] * (.12 + side)) * dt; } }
       for (let j = 0; j < 3; j++) c.v[j] *= 1 - k;
-      if (v > 7) dent(c, -1, vec(nose ? sgn(l[0]) * c.s.half[0] : l[0], c.s.cy - .1, nose ? l[2] : sgn(l[2]) * c.s.half[2]), nose ? vec(-sgn(l[0]), 0, 0) : vec(0, 0, -sgn(l[2])), min(POST.dent, v * .006));
-      c.health = max(0, c.health - POST.harm * min(1, v / 20)); hit(p, c, v);
+      if (v > 7) dent(c, -1, vec(nose ? sgn(l[0]) * c.s.half[0] : l[0], c.s.cy - .1, nose ? l[2] : sgn(l[2]) * c.s.half[2]), nose ? vec(-sgn(l[0]), 0, 0) : vec(0, 0, -sgn(l[2])), min(K.dent, v * .006));
+      c.health = max(0, c.health - K.harm * min(1, v / 20)); hit(p, c, v);
     }
   }
 }

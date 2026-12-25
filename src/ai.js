@@ -12,12 +12,12 @@ export function makeAI(id) {
     way: newWay(), plan: 0, again: 0, direct: true, gate: 0, repairs: R.repairs, flee: 0, markX: 0, markZ: 0, idle: 0 };
 }
 const alive = o => o.driver && o.health > 0;
-/* сколько метров свободно в эту сторону. Крыши, на которых стоим, не мешают; фонарь мешает, только если медленно едем */
+/* сколько метров свободно в эту сторону. Крыши, на которых стоим, не мешают; фонарь и будка мешают, только если медленно едем */
 function clearance(c, cars, target, ang, far, slow) {
   const dx = cos(ang), dz = sin(ang), y = c.p[1] + .7;
   for (let d = 2.5; d < far; d += 1.1) {
     const x = c.p[0] + dx * d, z = c.p[2] + dz * d;
-    for (const id of cellAt(x, z)) { const s = solids[id]; if (s.y0 > y + 1 || s.lamp && !slow) continue; const u = uOf(s, x, z), v = vOf(s, x, z); if ((s.t === 'cyl' ? hypot(u, v) < s.hx + 1.2 : abs(u) < s.hx + 1.3 && abs(v) < s.hz + 1.3) && topOf(s, u) > y) return d; }
+    for (const id of cellAt(x, z)) { const s = solids[id]; if (s.y0 > y + 1 || (s.lamp || s.booth) && !slow) continue; const u = uOf(s, x, z), v = vOf(s, x, z); if ((s.t === 'cyl' ? hypot(u, v) < s.hx + 1.2 : abs(u) < s.hx + 1.3 && abs(v) < s.hz + 1.3) && topOf(s, u) > y) return d; }
     if (abs(x) > EDGE - 1.3 || abs(z) > EDGE - 1.3) return d;
     for (const o of cars) if (o !== c && o !== target && !alive(o) && hypot(o.p[0] - x, o.p[2] - z) < 2.5) return d;
   }

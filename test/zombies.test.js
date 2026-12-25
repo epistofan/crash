@@ -6,7 +6,7 @@ import S from './src.js';
 import { buildCity, START, GRID } from '../src/city.js';
 import { solids, cellAt } from '../src/world.js';
 import { PEDS, RACE, POST } from '../src/config.js';
-import { posts, initPosts, standPosts, snapPosts, stepPosts } from '../src/posts.js';
+import { posts, booths, initPosts, standPosts, snapPosts, stepPosts } from '../src/posts.js';
 import { newDoll, startDoll, stepDoll } from '../src/dolls.js';
 import { fillPeds, stepPeds, standing, freeSpot } from '../src/peds.js';
 import { race, NEWS, startRace, stopRace, stepRace, beforeStep, killed, payRepair } from '../src/rules.js';
@@ -82,4 +82,18 @@ test('32 тела на всех: новое забирает самое стар
   for (let i = 0; i < 60; i++) { peds[i].x = -140 + (i % 20) * 1.5; peds[i].z = (i / 20 | 0) - 1; }
   for (let t = 0; t < 500; t++) { c.v[0] = 20; S.stepWorld([c], DT); stepPeds(peds, [c], c, DT, () => hits++, none); assert.ok(peds.filter(p => p.state === 'doll').length <= PEDS.dolls); }
   assert.ok(hits > 32, 'сбито ' + hits); for (const p of peds) if (p.doll) assert.ok(p.doll.p.every(Number.isFinite));
+});
+test('будки стоят у обочины, ничего не задевают и разлетаются с ходу', () => {
+  const c = car('muscle', 0, 0, 0, 0); assert.ok(booths.length >= 3);
+  for (const b of booths) {
+    const s = solids[b.id], R = .9; for (const o of solids) if (o !== s && o.y0 < 2.5) assert.ok(Math.abs(o.cx - s.cx) > o.rx + R - .3 || Math.abs(o.cz - s.cz) > o.rz + R - .3, `будка ${s.cx.toFixed(1)}, ${s.cz.toFixed(1)} задевает ${o.t} ${o.cx.toFixed(1)}, ${o.cz.toFixed(1)}`);
+    for (const [kind, v, side, turn] of [['muscle', 8, 0, 0], ['muscle', 40, .9, 0], ['sedan', 20, -1.2, 0], ['suv', 12, 0, .4]]) {                                         // вдоль обочины, прямо, краем и наискосок
+      standPosts(); const m = S.makeCar(kind, 0, [0, 0, 0]); m.sim = m.driver = m.sturdy = true; const a = s.a + turn, x = Math.cos(a), z = Math.sin(a); S.resetCar(m, s.cx - x * 4 - z * side, s.cz - z * 4 + x * side, a, v); let n = 0;
+      for (let t = 0; t < 120 && !n; t++) { S.EV.length = 0; snapPosts([m], DT, q => { if (q === b) n++; }); S.stepWorld([m], DT); }
+      const info = `${kind} ${v} м/с у ${s.cx.toFixed(1)}, ${s.cz.toFixed(1)}: скорость ${Math.hypot(...m.v).toFixed(1)}, здоровье ${m.health.toFixed(2)}`;
+      assert.equal(n, 1, info); assert.ok(b.down && m.health > .9 && Math.hypot(...m.v) > v * .8, info); assert.ok(!cellAt(s.cx, s.cz).includes(b.id));
+    }
+    standPosts(); assert.ok(!b.down && cellAt(s.cx, s.cz).includes(b.id));
+  }
+  const s = solids[booths[0].id]; S.resetCar(c, s.cx - 4, s.cz, 0, 2); let n = 0; for (let t = 0; t < 360; t++) { snapPosts([c], DT, () => n++); S.stepWorld([c], DT); } assert.equal(n, 0); assert.ok(c.p[0] < s.cx, 'на шаге будка держит');
 });

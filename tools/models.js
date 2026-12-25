@@ -6,13 +6,14 @@ import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const dir = process.argv[2]; if (!dir) throw new Error('Нужен путь к mopeds_race/assets');
-/* drop - какие части не брать, keep - какие треугольники оставить (по центру), sign - надпись с картинки превратить в грани */
+/* drop - какие части не брать, keep - какие треугольники оставить (по центру), sign - надпись с картинки превратить в грани, scale - единиц модели в метрах, back - развернуть задом наперёд */
 const MODELS = {
   townhouse: {},
   garages: { file: 'garages_row', drop: ['ground', 'dark', 'slab', 'litter'], keep: (x, y, z) => z < 3.05 && y > .1 },
   playground: {},
   kvas: { file: 'kvas_trailer' },
   grocery: { drop: ['inner', 'floor', 'counter', 'shelf', 'goodsA', 'goodsB', 'goodsC', 'goodsD', 'lamp'], paint: { glass: 0x33454d }, sign: 'sign_text' },   // стекло непрозрачное, поэтому товара внутри нет
+  phone: { file: 'phone_booth', scale: 1 / 16, back: true, paint: { booth: 0xb3362c, phone: 0x3b4044, lamp: 0xbdbcb4, glass: 0xa8c4cf } },   // из Blockbench: без цветов, 16 единиц в метре
 };
 const srgb = v => Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055));
 
@@ -58,17 +59,17 @@ for (const [name, o] of Object.entries(MODELS)) {
   };
   for (const node of j.nodes) {
     if (node.mesh === undefined || o.drop?.includes(node.name)) continue;
-    const m = node.matrix || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], move = p => p.map((v, k) => v + m[12 + k]);
-    if (node.rotation || node.scale || node.translation || [0, 5, 10].some(k => m[k] !== 1)) throw new Error(`${name}/${node.name}: поворот и масштаб не поддержаны`);
+    const m = node.matrix || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], half = Math.abs(node.rotation?.[1] ?? 0) > .9999, flip = half !== !!o.back ? -1 : 1, face = p => [p[0] * flip, p[1], p[2] * flip], move = p => face(p).map((v, k) => (v + m[12 + k]) * (o.scale || 1));       // half - пол-оборота вокруг y
+    if (node.rotation && !half || node.scale || node.translation || [0, 5, 10].some(k => m[k] !== 1)) throw new Error(`${name}/${node.name}: поворот и масштаб не поддержаны`);
     for (const p of j.meshes[node.mesh].primitives) {
-      const V = read(p.attributes.POSITION).map(move), N = read(p.attributes.NORMAL), I = p.indices === undefined ? V.map((_, i) => i) : read(p.indices).flat();
+      const V = read(p.attributes.POSITION).map(move), N = read(p.attributes.NORMAL).map(face), I = p.indices === undefined ? V.map((_, i) => i) : read(p.indices).flat();
       if (node.name === o.sign) {
         const c = colour(0xb8322a), x0 = Math.min(...V.map(v => v[0])), x1 = Math.max(...V.map(v => v[0])), y0 = Math.min(...V.map(v => v[1])), y1 = Math.max(...V.map(v => v[1])), z = V[0][2] + .01, T = read(p.attributes.TEXCOORD_0);
         const low = V.findIndex(v => v[1] === y0), flip = T[low][1] < .5, Y = t => flip ? y0 + (y1 - y0) * t : y1 - (y1 - y0) * t, X = t => x0 + (x1 - x0) * t, img = readPng(view(j.images[0].bufferView));
         letters(img, 16, (a0, a1, ya, b0, b1, yb) => { const q = [[X(a0), Y(ya), z], [X(a1), Y(ya), z], [X(b1), Y(yb), z], [X(b0), Y(yb), z]].map(v => vertex(v, [0, 0, 1], c)); idx.push(...flip ? [q[0], q[1], q[2], q[0], q[2], q[3]] : [q[0], q[2], q[1], q[0], q[3], q[2]]); });
         continue;
       }
-      const f = j.materials[p.material].pbrMetallicRoughness.baseColorFactor, c = colour(o.paint?.[node.name] ?? (srgb(f[0]) << 16 | srgb(f[1]) << 8 | srgb(f[2])));
+      const f = j.materials[p.material].pbrMetallicRoughness.baseColorFactor || [1, 1, 1], c = colour(o.paint?.[node.name] ?? (srgb(f[0]) << 16 | srgb(f[1]) << 8 | srgb(f[2])));
       for (let i = 0; i < I.length; i += 3) {
         const t = [I[i], I[i + 1], I[i + 2]], mid = k => (V[t[0]][k] + V[t[1]][k] + V[t[2]][k]) / 3; if (o.keep && !o.keep(mid(0), mid(1), mid(2))) continue;
         const q = t.map(i => vertex(V[i], N[i], c)); if (q[0] !== q[1] && q[1] !== q[2] && q[0] !== q[2]) idx.push(...q);
