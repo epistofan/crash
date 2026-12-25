@@ -54,6 +54,14 @@ function takeDoll(peds) {                      // свободное тело, �
   let old = null; for (const p of peds) if (p.state === 'doll' && (!old || p.t < old.t)) old = p;
   const d = old.doll; old.state = 'gone'; old.t = 0; old.doll = null; return d;
 }
+/* взрыв: wave(место) даёт { v } волны или null; падают стоящие, лежащих подбрасывает ещё раз */
+export function blastPeds(peds, wave, dt, onHit) {
+  for (const p of peds) {
+    if (p.state === 'gone') continue; const w = wave(p); if (!w) continue; const s = hypot(w.v[0], w.v[2]);
+    if (p.state === 'doll') { const d = p.doll; d.sleep = false; d.still = 0; for (let i = 0; i < d.p.length; i += 3) { d.q[i] -= w.v[0] * .4 * dt; d.q[i + 1] -= s * .25 * dt; d.q[i + 2] -= w.v[2] * .4 * dt; } continue; }
+    const d = takeDoll(peds); busy.add(d); p.state = 'doll'; p.t = PEDS.lie; p.doll = startDoll(d, p, w, s, dt); for (let i = 1; i < d.q.length; i += 3) d.q[i] -= s * .2 * dt; onHit(p, s);
+  }
+}
 /* onHit(зомби, машина, скорость), onAgain(тело, машина, скорость) */
 export function stepPeds(peds, cars, target, dt, onHit, onAgain) {
   beat = (beat + 1) % 8; if (beat === 0) crowdGrid(peds);

@@ -8,14 +8,14 @@ const free = new Uint8Array(SIDE * SIDE), field = new Int16Array(SIDE * SIDE), A
 const KEYS = Object.keys(NODES), COUNT = KEYS.length, NX = KEYS.map(k => NODES[k][0]), NZ = KEYS.map(k => NODES[k][1]), num = k => KEYS.indexOf(k);
 const EDGES = ROADS.map(([a, b, width]) => ({ a: num(a), b: num(b), width })), NEXT = KEYS.map(k => LINKS[k].map(l => ({ to: num(l.to), len: l.len })));
 
-/* строится один раз, после buildCity(). Фонари не в счёт: их сносят */
+/* строится один раз, после buildCity(). Фонари и бочки не в счёт: их сносят */
 export function buildNav() {
   const list = [], queue = new Int32Array(SIDE * SIDE); let tail = 0;
   free.fill(1); field.fill(-1);
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
     const x = i - HALF, z = j - HALF; if (abs(x) > EDGE - PAD || abs(z) > EDGE - PAD) { free[i * SIDE + j] = 0; continue; }
     const n = nearby(x - PAD, x + PAD, z - PAD, z + PAD, list);
-    for (let q = 0; q < n; q++) { const s = solids[list[q]]; if (!s.lamp && s.y0 < 2 && abs(uOf(s, x, z)) < s.hx + PAD && abs(vOf(s, x, z)) < s.hz + PAD) { free[i * SIDE + j] = 0; break; } }
+    for (let q = 0; q < n; q++) { const s = solids[list[q]]; if (!s.lamp && !s.barrel && s.y0 < 2 && abs(uOf(s, x, z)) < s.hx + PAD && abs(vOf(s, x, z)) < s.hz + PAD) { free[i * SIDE + j] = 0; break; } }
   }
   for (const { a, b, width } of EDGES) {
     const l = hypot(NX[b] - NX[a], NZ[b] - NZ[a]), ux = (NX[b] - NX[a]) / l, uz = (NZ[b] - NZ[a]) / l;

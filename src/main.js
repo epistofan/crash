@@ -23,9 +23,10 @@ import { junk, dropPart, stepJunk, drawJunk, clearJunk } from './debris.js';
 import { rnd, initFx, stepFx, drawFx, clearFx, burst, spray, puff, skidMark, clearSkids } from './fx.js';
 import { blast } from './blast.js';
 import { sound } from './audio.js';
-import { posts, booths, initPosts, standPosts } from './posts.js';
+import { posts, booths, barrels, initPosts, standPosts } from './posts.js';
 import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
 import { initBoothMesh, drawBooths, breakBooth } from './boothMesh.js';
+import { initBarrelMesh, drawBarrels, burstBarrel } from './barrelMesh.js';
 import { fillPeds, standing } from './peds.js';
 import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
 import { race, NEWS, startRace, stopRace, killed, payRepair } from './rules.js';
@@ -53,7 +54,7 @@ addEventListener('resize', size); size();
 
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
 const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
-buildCity(); buildNav(); initMarks(scene); initWheels(scene); initFx(scene, renderer); initPosts(); initBonus(); initBonusMesh(scene); initGarage(scene); initPostMesh(scene); initBoothMesh(scene); initPeds(scene);
+buildCity(); buildNav(); initMarks(scene); initWheels(scene); initFx(scene, renderer); initPosts(); initBonus(); initBonusMesh(scene); initGarage(scene); initPostMesh(scene); initBoothMesh(scene); initBarrelMesh(scene); initPeds(scene);
 const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), rivals = makeRivals(2), fighters = [me, ...rivals], cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; let mine = min(GARAGE.length - 1, +store.get('car') || 0); dress(me, mine); savePose(me); addCarMesh(scene, dummy, 0xb8451b);
 rivals.forEach((c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes); makeDriver(c, r.man); c.g.visible = false; });
@@ -142,6 +143,7 @@ function splat(p, c, s) {                      // сбит первый раз
 }
 function again(d, c) { const x = d.p[6], z = d.p[8]; burst([x, .4, z], mul(c.v, .4), 6, 0x7fae2c, 2, .08); addGoo(x, z, rnd(.7, 1.3), rnd(0, 6)); sound.splat(min(.6, 8 / heard(x, z))); }
 function snapped(p, c, v) {                    // снесли фонарь или будку
+  if (p.barrel) return;                         // сейчас рванёт, см. bang
   if (p.booth) {
     const at = breakBooth(scene, p, c), g = min(1, 14 / heard(at[0], at[2])); sound.post(g); sound.glass(g); sound.crash(8 * g); if (c === me) view.shake = max(view.shake, min(.6, v / 30));
     if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 8, paint: 0xb3362c }); return;
@@ -167,15 +169,19 @@ function steam(c) {
   if ((f > .22 || c.health < .4) && Math.random() < .09) puff(add(c.p, qrot(c.q, [c.s.half[0] * .62, .95, 0])), c.v, .3, 1.2, c.health < .25 ? .14 : .82, .42, .55);
 }
 
-function flare(at, v) {                        // огонь, искры, дым и грохот взрыва
-  blast(at, v); spray(at, v, 40, .8); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5); sound.blast(max(.4, min(1, 22 / heard(at[0], at[2]))));        // взрыв слышно через весь район
+function flare(at, v, far = .4) {                        // огонь, искры, дым и грохот взрыва
+  blast(at, v); spray(at, v, 40, .8); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5); sound.blast(max(far, min(1, 22 / heard(at[0], at[2]))));        // far - не тише чего издалека: разбитого соперника слышно через весь район
 }
 function boom(c, mine) {                        // соперник выбыл
   const at = add(c.p, [0, .9, 0]); flare(at, c.v); noteHit({ at, v: c.v, bang: 0, paint: c.paint, boom: true });
   for (const p of WRECK) tearOff(c, p, [rnd(-3, 3), rnd(4, 8), rnd(-3, 3)]); c.v[1] += 4; sound.crash(min(20, 200 / heard(c.p[0], c.p[2]))); if (mine) { view.auto = max(view.auto, .9); noteCrash(REPLAY.wreck); }
 }
-const WRECK = [PART.HOOD, PART.TRUNK, 0, PART.GLASS_F, PART.GLASS_R, PART.GLASS_L, PART.GLASS_RT];
-const on = { snapped, fell, splat, again, put, wreck: boom };
+function bang(b, by) {                         // рванула бочка, её взорвал by
+  const at = burstBarrel(scene, b), d = hypot(at[0] - me.p[0], at[2] - me.p[2]); flare(at, STILL, .08); burst(at, STILL, 10, 0xc42a16, 6, .07); view.shake = max(view.shake, min(.8, 6 / (d + 1)));
+  if (race.on) { noteHit({ at, v: STILL, bang: 0, paint: 0xc42a16, boom: true }); if (by === me && d < REPLAY.barrel[0]) noteCrash(REPLAY.barrel[1]); }
+}
+const STILL = [0, 0, 0], WRECK = [PART.HOOD, PART.TRUNK, 0, PART.GLASS_F, PART.GLASS_R, PART.GLASS_L, PART.GLASS_RT];
+const on = { snapped, fell, splat, again, put, bang, wreck: boom };
 
 /* ---- цикл ---- */
 let phys = 0;
@@ -204,7 +210,7 @@ function watchSpeed(ms) {                      // не успеваем - рис
 function draw(dt, k) {
   resetPool(); clearWheels();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawBonus(); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawBarrels(); drawBonus(); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
@@ -215,5 +221,5 @@ function frame(t) {
   draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
 if (store.get('mute') === '1') sound.mute(false); speak(); home(); $('#msg').remove(); requestAnimationFrame(frame);

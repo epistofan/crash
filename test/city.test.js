@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import S from './src.js';
 import { buildCity, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
 import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby } from '../src/world.js';
+import { initPosts, snapPosts } from '../src/posts.js';
 import { startRepair, stepRepair } from '../src/damage.js';
 import { qrot } from '../src/math.js';
 
@@ -124,12 +125,12 @@ test('отовсюду, где помещается машина, есть вы�
 });
 /* ездит по случайным точкам района: дворы, стройка, пустырь; часть пути напрямик, через рампы и крыши */
 for (const seed of [1, 2, 3, 4, 5, 6]) test('пять минут по всему району ' + seed, () => {
-  let r = seed * 7919; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, m = mind(), c = car(['muscle', 'sedan', 'suv'][seed % 3], ...START), free = freeCells();
+  let r = seed * 7919; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, m = mind(), c = car(['muscle', 'sedan', 'suv'][seed % 3], ...START), free = freeCells(); initPosts();
   let goal = null, f, till = 0, mark = [...c.p], since = 0, km = 0, done = 0, lost = 0;
   for (let t = 0; t < 120 * 300; t++) {
     if (!goal || t > till || hypot(goal[0] - c.p[0], goal[1] - c.p[2]) < 5) { if (goal) t > till ? lost++ : done++; do goal = [rnd() * 372 - 186, rnd() * 372 - 186]; while (!free[cell(...goal)]); f = fieldTo(free, ...goal); till = t + 120 * 90; }
     const p = t % 6000 < 700 ? null : ahead(f, c.p[0], c.p[2], 6);
-    steerTo(c, m, ...p || goal, 13); S.stepWorld([c], DT); km += hypot(...c.v) * DT / 1000;
+    steerTo(c, m, ...p || goal, 13); snapPosts([c], DT, () => { }); S.stepWorld([c], DT); km += hypot(...c.v) * DT / 1000;
     if (hypot(c.p[0] - mark[0], c.p[2] - mark[2]) > 9) { mark = [...c.p]; since = t; m.again = 0; }
     if (c.health < .35 && !(c.fixing > 0)) startRepair(c); stepRepair(c, DT);                                    // игрок в это время жмёт «Починить»
     if (qrot(c.q, [0, 1, 0])[1] < .3 && t - since > 600) { S.resetCar(c, ...nearestRoad(c.p[0], c.p[2])); since = t; }
