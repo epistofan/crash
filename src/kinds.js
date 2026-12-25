@@ -6,6 +6,9 @@ import { WALLS } from './houses.js';
 const { PI, max, round, hypot } = Math;
 const num = (k, n, def, min, max, step = 1) => ({ k, n, def, min, max, step }), list = (k, n, def, opts) => ({ k, n, def, opts });
 const MATS = [['concrete', 'бетон'], ['garage', 'рифлёный'], ['wood', 'доски'], ['steel', 'железо'], ['stone', 'камень'], ['brick', 'кирпич'], ['fence', 'забор'], ['hazard', 'полосатый'], ['sand', 'песок'], ['dust', 'опилки'], ['earth', 'земля'], ['ruin', 'руины']];
+/* где кончается один дом ряда и начинается другой: края домов вдоль фасада, от -w / 2 до w / 2. По ним строит игра и рисует редактор */
+const ROW = { panel: 45, stalinka: 24.2, townhouse: 19 };
+export function cuts(k, w) { const n = ROW[k] ? max(1, round(w / ROW[k])) : 1; return Array.from({ length: n + 1 }, (_, i) => i === n ? w / 2 : -w / 2 + (k === 'panel' ? 3 * round(w * i / n / 3) : w * i / n)); }
 const model = (name, ...body) => L => { L.prop(name); for (const b of body) L.part(...b); }, thing = (kind, par, ...body) => (L, o) => { L.thing(kind, par ? o[par] : 0); for (const b of body) L.part(...b); };
 export const GROUPS = [['home', 'Дома'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
 export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', parking: 'разметка стоянки' };
@@ -14,11 +17,11 @@ export const GROUND = { yard: 'двор с газонами', grass: 'трава
 export const KINDS = {
   panel: { n: 'Пятиэтажка', g: 'home', rect: true, w: 45, d: 12, min: 6, c: '#8d8a85', p: [list('floors', 'Этажей', 5, [[5, '5'], [9, '9']]), list('wall', 'Цвет', 0, WALLS.map((_, i) => [i, ['бежевый', 'голубой', 'жёлтый', 'розовый'][i]])), list('arch', 'Арка внизу', 0, [[0, 'нет'], [1, 'да']])],
     build(L, o) {
-      const { w, d } = o, low = o.arch ? 5 : 0, n = max(1, round(w / 45)), cut = i => i === n ? w / 2 : -w / 2 + 3 * round(w * i / n / 3); L.box(0, 0, w / 2, d / 2, low, 24, null);
-      for (let i = 0; i < n; i++) L.flat((cut(i) + cut(i + 1)) / 2, (cut(i + 1) - cut(i)) / 2, d / 2, { low, floors: o.floors, wall: WALLS[o.wall] ?? WALLS[0], left: i === 0, right: i === n - 1 });
+      const { w, d } = o, low = o.arch ? 5 : 0, c = cuts('panel', w), n = c.length - 1; L.box(0, 0, w / 2, d / 2, low, 24, null);
+      for (let i = 0; i < n; i++) L.flat((c[i] + c[i + 1]) / 2, (c[i + 1] - c[i]) / 2, d / 2, { low, floors: o.floors, wall: WALLS[o.wall] ?? WALLS[0], left: i === 0, right: i === n - 1 });
     } },
-  stalinka: { n: 'Сталинка', g: 'home', rect: true, fix: 'd', w: 48, d: 12, min: 18, c: '#c9a56a', p: [], build(L, o) { const n = max(1, round(o.w / 24.2)), s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('stalinka', -o.w / 2 + s * (i + .5), 0, 0, s / 24.2); } },
-  townhouse: { n: 'Двухэтажки', g: 'home', rect: true, fix: 'd', w: 38, d: 12, min: 14, c: '#a2a99a', p: [], build(L, o) { const n = max(1, round(o.w / 19)), s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('townhouse', -o.w / 2 + s * (i + .5), 0, (i & 1) * PI, s / 19); } },
+  stalinka: { n: 'Сталинка', g: 'home', rect: true, fix: 'd', w: 48, d: 12, min: 18, c: '#c9a56a', p: [], build(L, o) { const n = cuts('stalinka', o.w).length - 1, s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('stalinka', -o.w / 2 + s * (i + .5), 0, 0, s / 24.2); } },
+  townhouse: { n: 'Двухэтажки', g: 'home', rect: true, fix: 'd', w: 38, d: 12, min: 14, c: '#a2a99a', p: [], build(L, o) { const n = cuts('townhouse', o.w).length - 1, s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('townhouse', -o.w / 2 + s * (i + .5), 0, (i & 1) * PI, s / 19); } },
   brick: { n: 'Склад', g: 'home', rect: true, w: 24, d: 16, min: 5, c: '#8a5a48', p: [list('mat', 'Стены', 'brick', [['brick', 'кирпич'], ['plaster', 'штукатурка'], ['ochre', 'охра'], ['grey', 'серые'], ['green', 'зелёные'], ['rust', 'ржавые']]), num('h', 'Высота', 10, 4, 20, 1)],
     build(L, o) { const { w, d } = o, h = round(o.h / 3.2) * 3.2 + .8; L.box(0, 0, w / 2, d / 2, 0, h + .5, null); L.box(0, 0, w / 2, d / 2, 0, h, o.mat, 0, L.decor); L.box(0, 0, w / 2 + .25, d / 2 + .25, h, h + .5, 'trim', 0, L.decor); L.box(w / 6, 0, 1.5, 1.2, h + .5, h + 2.6, 'steel', 0, L.decor); } },
   privat: { n: 'Частный дом', g: 'home', w: 13, d: 11, c: '#b9b4a6', p: [], build: model('privat', ['box', 0, 0, 5.4, 3.7, 5.5], ['box', .1, 5.2, 6.5, 1.75, 1.2]) },

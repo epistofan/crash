@@ -1,7 +1,7 @@
 /* Редактор карты: вид сверху, прямоугольники домов, точки вещей, дороги, круг и чекпоинты. Правит копию map.json, город по ней собирает compose.js.
    Открывается openEditor({ map, factory, at, done }), закрывается вызовом done(карта или null, как продолжить, x, z) */
 import './editor.css';
-import { KINDS, GROUPS, full, inside } from './kinds.js';
+import { KINDS, GROUPS, full, inside, cuts } from './kinds.js';
 import { GRID, TARGET, CRASH, START_ROAD, FIXED, EDGE, toAxis } from './compose.js';
 import { checkMap } from './mapCheck.js';
 import { readMap, mapText } from './mapFile.js';
@@ -238,6 +238,7 @@ export function openEditor({ map: start, factory, at, done }) {
   /* ---- картинка ---- */
   const rect = (x, z, w, d, a, c) => { g.save(); g.translate(x, z); g.rotate(a); if (c) { g.fillStyle = c; g.fillRect(-w / 2, -d / 2, w, d); } else g.strokeRect(-w / 2, -d / 2, w, d); g.restore(); }, dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
   const label = (t, x, z, size = 12, c = '#231a16', back = '#f6ecd6d9') => { g.save(); g.translate(x, z); g.scale(1 / view.s, 1 / view.s); g.font = `600 ${size}px Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 8; if (back) { g.fillStyle = back; g.fillRect(-w / 2, -size * .7, w, size * 1.4); } g.fillStyle = c; g.fillText(t, 0, .5); g.restore(); };
+  const rowName = (o, f) => { const n = cuts(o.k, f.w).length - 1; return KINDS[o.k].n + (n > 1 ? ' × ' + n : ''); };
   function drawItem(o, hot) {
     const K = KINDS[o.k], f = full(o), a = (o.a || 0) * RAD, s = view.s, thin = 1 / s; if (o.k === 'barrel') { for (let i = 0; i < f.n; i++) { const u = i === 2 ? .33 : i * .66, v = i === 2 ? .58 : 0; dot(o.x + u * cos(a) - v * sin(a), o.z + u * sin(a) + v * cos(a), max(.35, 1.6 / s), K.c); } if (hot) ring(o, f, a); return; }
     if (o.k === 'tree') { dot(o.x, o.z, 1.7 * f.s, ['#35573a', '#7c9a48', '#5d7d3c', '#56713a'][f.sort]); if (hot) ring(o, f, a); return; }
@@ -246,7 +247,8 @@ export function openEditor({ map: start, factory, at, done }) {
     else if (K.round) { g.fillStyle = K.c; g.beginPath(); g.arc(0, 0, w / 2, 0, 7); g.fill(); }
     else {
       g.fillStyle = o.k === 'container' ? { boxRed: '#9c3f2c', boxBlue: '#3f6272', boxGreen: '#5c6e47' }[f.mat] : K.c; if (o.k === 'panel' && f.arch) g.globalAlpha = .45; if (o.k === 'station') { g.fillRect(-11.3, -23, 22.6, 14); g.fillStyle = '#b9b2a4'; g.fillRect(-w / 2, -9.3, w, 6); } else g.fillRect(-w / 2, -d / 2, w, d); g.globalAlpha = 1;
-      if (K.g === 'home' && f.d * s > 8 && o.k !== 'slab') { const v = o.k === 'station' ? -23 : d / 2 - 1.4; g.fillStyle = '#231a1699'; g.fillRect(-w * .3, v, w * .6, .9); }       // тёмная полоса - фасад с дверями
+      if (K.g === 'home' && f.d * s > 8 && o.k !== 'slab') { const v = o.k === 'station' ? -23 : d / 2 - 1.4, c = cuts(o.k, f.w); g.fillStyle = '#231a1699'; for (let i = 1; i < c.length; i++) g.fillRect(c[i - 1] + (c[i] - c[i - 1]) * .2, o.k === 'townhouse' && !(i & 1) ? .5 - d / 2 : v, (c[i] - c[i - 1]) * .6, .9); }       // тёмная полоса у каждого дома - фасад с дверями
+      { const c = cuts(o.k, f.w); g.fillStyle = '#231a16'; for (let i = 1; i < c.length - 1; i++) g.fillRect(c[i] - 1 / s, -d / 2, 2 / s, d); }                                  // стены между домами ряда
       if (o.k === 'arrow') { g.fillStyle = '#231a16'; const q = f.dir; g.beginPath(); g.moveTo(-q * 1, -.3); g.lineTo(q * 1.2, 0); g.lineTo(-q * 1, .3); g.fill(); }
       if (o.k === 'crane') { g.fillStyle = '#d29a2c99'; g.fillRect(-28, -.6, 42, 1.2); } g.strokeStyle = '#231a1666'; g.lineWidth = thin; if (o.k !== 'station') g.strokeRect(-w / 2, -d / 2, w, d);
     }
@@ -269,7 +271,7 @@ export function openEditor({ map: start, factory, at, done }) {
     for (const o of items) if (o.k === 'forest' || o.k === 'glade') { g.strokeStyle = o.k === 'forest' ? '#1d3a22' : '#e8f0a0'; g.lineWidth = 1.5 / s; g.setLineDash([6 / s, 5 / s]); const f = full(o); rect(o.x, o.z, f.w, f.d, (o.a || 0) * RAD); g.setLineDash([]); }
     items.forEach((o, i) => { const K = KINDS[o.k]; if (K.g === 'ground' || o.k === 'forest' || o.k === 'glade') return; if (seen(o.x, o.z, 60)) drawItem(o, false); });
     if (city) { for (const [x, z, a, dir] of city.ARROWS) { rect(x, z, 3.6, max(.9, 3 / s), a, '#e0a21c'); if (s > 5) { g.save(); g.translate(x, z); g.rotate(a); g.fillStyle = '#231a16'; g.beginPath(); g.moveTo(-dir, -.35); g.lineTo(dir * 1.2, 0); g.lineTo(-dir, .35); g.fill(); g.restore(); } } if (s > 2.5) for (const b of city.BLOCKS) if (b[9] === 'lamp' && seen(b[1], b[2], 2)) dot(b[1], b[2], max(.4, 1.6 / s), '#f2d58a'); }
-    if (s > 4) for (const o of items) { const K = KINDS[o.k], f = full(o); if (K.g !== 'ground' && K.g !== 'nature' && max(f.w, f.d) * s > 60 && seen(o.x, o.z, 5)) label(K.n, o.x, o.z, 11); }
+    if (s > 4) for (const o of items) { const K = KINDS[o.k], f = full(o); if (K.g !== 'ground' && K.g !== 'nature' && max(f.w, f.d) * s > 60 && seen(o.x, o.z, 5)) label(rowName(o, f), o.x, o.z, 11); }
     /* круг заезда */
     const R = tool === 'route' ? chain : M.route; if (R.length > 1) { const closed = tool !== 'route'; g.lineJoin = 'round'; for (const [w, c] of [[5, '#231a16aa'], [3, '#ffb21c']]) { g.strokeStyle = c; g.lineWidth = w / s; g.beginPath(); for (const q of R) g.lineTo(...M.nodes[q]); if (closed) g.closePath(); g.stroke(); }
       R.forEach((q, i) => { if (!closed && i === R.length - 1) return; const A = M.nodes[q], B = M.nodes[R[(i + 1) % R.length]], x = A[0] + (B[0] - A[0]) * .3, z = A[1] + (B[1] - A[1]) * .3; g.save(); g.translate(x, z); g.rotate(atan2(B[1] - A[1], B[0] - A[0])); g.fillStyle = '#ffb21c'; g.strokeStyle = '#231a16'; g.lineWidth = 1 / s; const m = 7 / s; g.beginPath(); g.moveTo(m, 0); g.lineTo(-m, -m); g.lineTo(-m, m); g.closePath(); g.fill(); g.stroke(); g.restore(); }); }
@@ -278,7 +280,7 @@ export function openEditor({ map: start, factory, at, done }) {
     if (typeof chain === 'string' && hover && !touch) { g.strokeStyle = '#ffffffaa'; g.lineWidth = road.w; g.beginPath(); g.moveTo(...M.nodes[chain]); g.lineTo(...hover); g.stroke(); }
     M.gates.forEach((p, i) => { const on = sel?.t === 'gate' && sel.i === i; dot(...p, 12 / s, '#231a16'); dot(...p, 10.5 / s, on ? '#c6281c' : '#f2c230'); label(String(i + 1), ...p, 12, on ? '#fff' : '#231a16', null); });
     if (hot >= 0) { const o = items[hot]; if (KINDS[o.k].big) ring(o, full(o), (o.a || 0) * RAD); else drawItem(o, true); for (const h of handles(o)) { if (h.rot) { g.strokeStyle = '#c6281c'; g.lineWidth = 1.5 / s; g.beginPath(); g.moveTo(...world(o, KINDS[o.k].off || 0, full(o).d / 2)); g.lineTo(...h.p); g.stroke(); dot(...h.p, 8 / s, '#c6281c'); dot(...h.p, 5 / s, '#fff'); } else { rect(...h.p, 13 / s, 13 / s, (o.a || 0) * RAD, '#c6281c'); rect(...h.p, 9 / s, 9 / s, (o.a || 0) * RAD, '#fff'); } } }
-    if (ghost) { g.globalAlpha = .75; if (KINDS[ghost.k].big) rect(ghost.x, ghost.z, ghost.w, ghost.d, (ghost.a || 0) * RAD, KINDS[ghost.k].c); else drawItem(ghost, true); g.globalAlpha = 1; if (KINDS[ghost.k].rect) label(`${round(ghost.w)} × ${round(ghost.d)} м`, ghost.x, ghost.z, 13); }
+    if (ghost) { g.globalAlpha = .75; if (KINDS[ghost.k].big) rect(ghost.x, ghost.z, ghost.w, ghost.d, (ghost.a || 0) * RAD, KINDS[ghost.k].c); else drawItem(ghost, true); g.globalAlpha = 1; if (KINDS[ghost.k].rect) label(`${round(ghost.w)} × ${round(ghost.d)} м${cuts(ghost.k, ghost.w).length > 2 ? ', домов: ' + (cuts(ghost.k, ghost.w).length - 1) : ''}`, ghost.x, ghost.z, 13); }
     for (const p of list) { g.strokeStyle = p.bad ? '#ff2a1a' : '#ffb21c'; g.lineWidth = 3 / s; g.beginPath(); g.arc(p.x, p.z, 15 / s, 0, 7); g.stroke(); }
     if (mark) { const q = (mark.till - performance.now()) / 2500; if (q <= 0) mark = null; else { g.strokeStyle = '#fff'; g.lineWidth = 4 / s; g.beginPath(); g.arc(mark.x, mark.z, (18 + 40 * (q * 4 % 1)) / s, 0, 7); g.stroke(); dirty = true; } }
     /* линейка */
