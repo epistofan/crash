@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Crash</title>
-<meta name="claude:search" content="Браузерная 3D-гонка на уничтожение по советскому райцентру Глушково: пять соперников, 150 зомби, бочки с горючим, чекпоинты и таймер. Машины мнутся и теряют детали, есть бонусы, повтор аварии, геймпад. Внутри редактор карты с видом сверху: дома, трамплины, вещи, дороги, круг заезда. Demolition derby, crash game with a map editor.">
+<meta name="claude:search" content="Браузерная 3D-гонка на уничтожение по советскому райцентру Глушково: четыре машины на выбор с покраской, пять соперников, 150 зомби, бочки с горючим, чекпоинты и таймер. Машины мнутся и теряют детали, есть бонусы, повтор аварии, геймпад. Внутри редактор карты с видом сверху: дома, трамплины, вещи, дороги, круг заезда. Demolition derby, crash game with a map editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 </head><body class="lobby">
 <div id="gauge"><b id="kmh">0</b> <small data-i>км/ч</small><div id="bar"><i></i></div><small id="state"></small><div id="foeBox" hidden><div id="bar2"><i></i></div><small id="foe"></small></div></div>
@@ -16,8 +16,10 @@
 <div id="home"><h1>CRASH</h1><p data-i>Пять соперников, толпа зомби и таймер. Победи любым способом: чекпоинты, все соперники или все зомби.</p>
 <div id="car"><button id="prev" data-l="Предыдущая машина">◀</button><div><b id="name"></b><small id="about"></small></div><button id="next" data-l="Следующая машина">▶</button></div>
 <div id="stats"><small data-i>Скорость</small><span><i></i></span><small data-i>Разгон</small><span><i></i></span><small data-i>Масса</small><span><i></i></span></div>
+<div id="look" hidden><small data-i>Цвет</small><div id="paints" class="dots"></div><small data-i>Полосы</small><div id="stripes" class="dots"></div>
+<div class="row"><button id="spikes" data-i>Шипы</button><button id="done" class="go" data-i>Готово</button></div></div>
 <div class="row"><button id="go" class="go" data-i>Заезд</button><button class="free" data-i>Просто кататься</button></div>
-<div class="row small"><button class="edit" data-i>Редактор карты</button></div>
+<div class="row small"><button id="dye" data-i>Покрасить</button><button class="edit" data-i>Редактор карты</button></div>
 <small id="own" hidden data-i>Сейчас включена твоя карта из редактора.</small>
 <div class="row small"><button data-lang="ru">RU</button><button data-lang="en">EN</button><button class="pixel" data-i>Пиксели</button><button class="mute"></button></div>
 <small id="help" data-i>Enter: заезд. WASD или стрелки: ехать. Пробел: ручник. E: бонус. R: починить. Esc: меню. Геймпад тоже работает.</small></div>

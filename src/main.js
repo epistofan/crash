@@ -15,7 +15,8 @@ import { toWorld } from './contacts.js';
 import { resetPool, copy } from './vec.js';
 import { addCarMesh, savePose, drawCar } from './carMesh.js';
 import { makeDriver } from './driver.js';
-import { GARAGE, initGarage, dress, stats } from './garage.js';
+import { GARAGE, initGarage, dress, repaint, stats } from './garage.js';
+import { PAINTS, STRIPES, pack, unpack } from './paint.js';
 import { initBonus, resetBonus, useBonus, bonus, TURBO, JUMP, HEAVY, FREEZE } from './bonus.js';
 import { initBonusMesh, drawBonus } from './bonusMesh.js';
 import { replay, clearReplay, noteCrash, noteHit, record, endRecord, startReplay, showReplay, replayLength, hitTime } from './replay.js';
@@ -57,7 +58,8 @@ addEventListener('resize', size); size();
 
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
 const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
-initWheels(scene); initFx(scene, renderer); initGarage(scene); initPeds(scene);
+const wear = GARAGE.map(g => unpack(store.get('paint-' + g.kind), g));       // раскраска каждой машины игрока
+initWheels(scene); initFx(scene, renderer); initGarage(scene, wear); initPeds(scene);
 /* ---- город по карте; редактор зовёт это снова с новой картой ---- */
 let town = null, editing = false, own = null;    // own - карта игрока из редактора, null - карта из репозитория
 function setTown() {
@@ -86,7 +88,7 @@ function run() {                               // начать заезд или
 function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.man) { c.man.sp = v || 0; c.man.nod = c.man.lean = 0; } c.mk?.fill(null); }
 /* меню: машина на решётке, камера кружит */
 const atHome = () => document.body.classList.contains('lobby');
-function lobby(on) { document.body.classList.toggle('lobby', on); resizeCamera(); }                               // в меню кадр сдвинут, чтобы панель не закрывала машину
+function lobby(on) { document.body.classList.toggle('lobby', on); painting(false); resizeCamera(); }                               // в меню кадр сдвинут, чтобы панель не закрывала машину
 function home() { reset(); clear(); lobby(true); closeMenu(); view.orbit = 2.5; pickCar(0); }
 function ride() { reset(); lobby(false); }
 /* ---- редактор карты: игра стоит, пока он открыт ---- */
@@ -100,7 +102,18 @@ function edit() {
 }
 function pickCar(step) {
   mine = (mine + step + GARAGE.length) % GARAGE.length; store.set('car', mine); dress(me, mine); put(me, ...START); const g = GARAGE[mine];
-  $('#name').textContent = T(g.name); $('#about').textContent = T(g.about); stats(mine).forEach((v, i) => { document.querySelectorAll('#stats i')[i].style.width = v * 100 + '%'; });
+  $('#name').textContent = T(g.name); $('#about').textContent = T(g.about); stats(mine).forEach((v, i) => { document.querySelectorAll('#stats i')[i].style.width = v * 100 + '%'; }); showPaint();
+}
+/* покраска: кружки цветов и полос, шипы. Меняется сразу, помнится для каждой машины отдельно */
+function painting(on) { const h = $('#home'); if (h.classList.contains('painting') === on) return; h.classList.toggle('painting', on); $('#look').hidden = !on; h.scrollTop = 0; resizeCamera(); }
+function showPaint() {
+  const l = wear[mine], mark = (q, c) => document.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', b.dataset.c === String(c)));
+  mark('#paints button', l.paint); mark('#stripes button', l.stripe); $('#spikes').classList.toggle('on', l.spikes); $('#spikes').setAttribute('aria-pressed', l.spikes);
+}
+function wearIt(change) { Object.assign(wear[mine], change); store.set('paint-' + GARAGE[mine].kind, pack(wear[mine])); repaint(mine, wear[mine]); dress(me, mine); showPaint(); }
+for (const [q, list, key] of [['#paints', PAINTS, 'paint'], ['#stripes', STRIPES, 'stripe']]) for (const [c, name] of list) {
+  const b = document.createElement('button'); b.dataset.c = String(c); b.dataset.l = name; if (c === null) b.className = 'none'; else b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0'));
+  b.addEventListener('click', () => { wearIt({ [key]: c }); b.blur(); }); $(q).append(b);
 }
 /* весь текст в разметке: русский оригинал запоминается при первом проходе */
 function speak(lang) {
@@ -131,12 +144,12 @@ function test(kmh) {                           // разгон в стену, к
 function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classList.toggle('on', view.slow); $('#slow').setAttribute('aria-pressed', view.slow); }
 function toggleSound() { sound.mute(!sound.on); store.set('mute', sound.on ? 0 : 1); labels(); }
 const steerMenu = d => { if (!atHome()) return false; pickCar(d); };
-initInput({ Enter: () => { if (document.activeElement?.tagName === 'BUTTON' || race.on) return false; run(); }, KeyT: ride, KeyE: use, Escape: () => replay.on ? unwatch() : home(), KeyP: togglePixels,
+initInput({ Enter: () => { if (document.activeElement?.tagName === 'BUTTON' || race.on) return false; run(); }, KeyT: ride, KeyE: use, Escape: () => { if (replay.on) unwatch(); else if ($('#home').classList.contains('painting')) painting(false); else home(); }, KeyP: togglePixels,
   ArrowLeft: () => steerMenu(-1), ArrowRight: () => steerMenu(1), PadLeft: () => steerMenu(-1), PadRight: () => steerMenu(1), PadA: () => { if (replay.on) unwatch(); else if (atHome() || !$('#end').hidden) run(); }, Start: () => atHome() || !$('#end').hidden ? run() : home(),
   F2: edit, KeyR: fix, KeyQ: toggleSlow, KeyM: toggleSound, Digit1: () => test(60), Digit2: () => test(110), Digit3: () => test(160), F3: toggleDebug });
 const closeMenu = () => { $('#menu').hidden = true; $('#more').setAttribute('aria-expanded', false); };
 const click = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); b.blur(); }));
-click('#reset', () => { closeMenu(); ride(); }); click('.home', home); click('#go', run); click('#prev', () => pickCar(-1)); click('#next', () => pickCar(1)); click('.pixel', togglePixels); click('#use', use); click('#watch', watch); click('#tape', unwatch); click('[data-lang]', b => speak(b.dataset.lang)); click('#run', run); click('#again', run); click('.free', ride); click('#fix', fix); click('#slow', toggleSlow); click('.mute', toggleSound); click('#gauge', toggleDebug);
+click('#reset', () => { closeMenu(); ride(); }); click('.home', home); click('#go', run); click('#prev', () => pickCar(-1)); click('#next', () => pickCar(1)); click('#dye', () => painting(true)); click('#done', () => painting(false)); click('#spikes', () => wearIt({ spikes: !wear[mine].spikes })); click('.pixel', togglePixels); click('#use', use); click('#watch', watch); click('#tape', unwatch); click('[data-lang]', b => speak(b.dataset.lang)); click('#run', run); click('#again', run); click('.free', ride); click('#fix', fix); click('#slow', toggleSlow); click('.mute', toggleSound); click('#gauge', toggleDebug);
 click('.edit', () => { closeMenu(); edit(); }); click('#more', b => b.setAttribute('aria-expanded', !($('#menu').hidden = !$('#menu').hidden))); click('[data-t]', b => { closeMenu(); test(+b.dataset.t); });
 for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, () => sound.start(), true);
 watchPointer(renderer.domElement);
