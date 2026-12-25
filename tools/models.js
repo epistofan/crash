@@ -6,13 +6,15 @@ import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const dir = process.argv[2]; if (!dir) throw new Error('Нужен путь к mopeds_race/assets');
-/* drop - какие части не брать, keep - какие треугольники оставить (по центру), sign - надпись с картинки превратить в грани, scale - единиц модели в метрах, back - развернуть задом наперёд */
+/* turn - четверть оборота вокруг y; drop - какие части не брать, keep - какие треугольники оставить (по центру), sign - надпись с картинки превратить в грани, scale - единиц модели в метрах, back - развернуть задом наперёд */
 const MODELS = {
   townhouse: {},
   garages: { file: 'garages_row', drop: ['ground', 'dark', 'slab', 'litter'], keep: (x, y, z) => z < 3.05 && y > .1 },
   playground: {},
   kvas: { file: 'kvas_trailer' },
   grocery: { drop: ['inner', 'floor', 'counter', 'shelf', 'goodsA', 'goodsB', 'goodsC', 'goodsD', 'lamp'], paint: { glass: 0x33454d }, sign: 'sign_text' },   // стекло непрозрачное, поэтому товара внутри нет
+  stalinka: { drop: ['patch', 'brickx', 'grime'] }, privat: { file: 'private_house', drop: ['gas'] }, station: { drop: ['sign_text', 'lamp'] },
+  market: { drop: ['sign_text', 'melon', 'apple', 'cabbage', 'tomato', 'potato', 'rust'] }, tower: { file: 'water_tower' }, forester: { file: 'forester_house', drop: ['moss', 'rot', 'pot', 'flower', 'curtain'], turn: -Math.PI / 2 }, tractor: { file: 'mtz80' }, scrap: { file: 'scrap_pile', scale: 2.2 },
   phone: { file: 'phone_booth', scale: 1 / 16, back: true, paint: { booth: 0xb3362c, phone: 0x3b4044, lamp: 0xbdbcb4, glass: 0xa8c4cf } },   // из Blockbench: без цветов, 16 единиц в метре
 };
 const srgb = v => Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055));
@@ -21,9 +23,9 @@ function readGlb(path) {
   const b = readFileSync(path), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n);
   const view = i => { const v = j.bufferViews[i], at = v.byteOffset || 0; return bin.subarray(at, at + v.byteLength); };
   const read = i => {
-    const a = j.accessors[i], v = j.bufferViews[a.bufferView], size = { SCALAR: 1, VEC2: 2, VEC3: 3 }[a.type], [bytes, get] = { 5126: [4, 'readFloatLE'], 5123: [2, 'readUInt16LE'], 5125: [4, 'readUInt32LE'] }[a.componentType];
-    const from = (v.byteOffset || 0) + (a.byteOffset || 0), step = v.byteStride || bytes * size;
-    return Array.from({ length: a.count }, (_, k) => Array.from({ length: size }, (_, q) => bin[get](from + k * step + q * bytes)));
+    const a = j.accessors[i], v = j.bufferViews[a.bufferView], size = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], [bytes, get, full] = { 5126: [4, 'readFloatLE', 1], 5123: [2, 'readUInt16LE', 65535], 5125: [4, 'readUInt32LE', 1], 5122: [2, 'readInt16LE', 32767], 5120: [1, 'readInt8', 127], 5121: [1, 'readUInt8', 255] }[a.componentType];
+    const from = (v.byteOffset || 0) + (a.byteOffset || 0), step = v.byteStride || bytes * size, k1 = a.normalized ? 1 / full : 1;
+    return Array.from({ length: a.count }, (_, k) => Array.from({ length: size }, (_, q) => Math.max(-1e9, bin[get](from + k * step + q * bytes) * k1)));
   };
   return { j, view, read };
 }
@@ -59,8 +61,10 @@ for (const [name, o] of Object.entries(MODELS)) {
   };
   for (const node of j.nodes) {
     if (node.mesh === undefined || o.drop?.includes(node.name)) continue;
-    const m = node.matrix || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], half = Math.abs(node.rotation?.[1] ?? 0) > .9999, flip = half !== !!o.back ? -1 : 1, face = p => [p[0] * flip, p[1], p[2] * flip], move = p => face(p).map((v, k) => (v + m[12 + k]) * (o.scale || 1));       // half - пол-оборота вокруг y
-    if (node.rotation && !half || node.scale || node.translation || [0, 5, 10].some(k => m[k] !== 1)) throw new Error(`${name}/${node.name}: поворот и масштаб не поддержаны`);
+    const [qx, qy, qz, qw] = node.rotation || [0, 0, 0, 1], M = node.matrix, K = node.scale || [1, 1, 1], S = node.translation || [0, 0, 0], flip = o.back ? -1 : 1;
+    const spin = p => { if (M) return [0, 1, 2].map(r => M[r] * p[0] + M[4 + r] * p[1] + M[8 + r] * p[2]); const t = [2 * (qy * p[2] - qz * p[1]), 2 * (qz * p[0] - qx * p[2]), 2 * (qx * p[1] - qy * p[0])]; return [p[0] + qw * t[0] + qy * t[2] - qz * t[1], p[1] + qw * t[1] + qz * t[0] - qx * t[2], p[2] + qw * t[2] + qx * t[1] - qy * t[0]]; };
+    const turn = o.turn || 0, tc = Math.round(Math.cos(turn)), ts = Math.round(Math.sin(turn)), out = p => { const x = p[0] * flip, z = p[2] * flip; return [x * tc + z * ts, p[1], z * tc - x * ts]; };
+    const face = p => { const n = spin(p.map((v, k) => v / K[k])), l = Math.hypot(...n) || 1; return out(n.map(v => v / l)); }, move = p => { const v = spin(p.map((c, k) => c * K[k])); return out(v.map((c, k) => (c + (M ? M[12 + k] : S[k])) * (o.scale || 1))); };
     for (const p of j.meshes[node.mesh].primitives) {
       const V = read(p.attributes.POSITION).map(move), N = read(p.attributes.NORMAL).map(face), I = p.indices === undefined ? V.map((_, i) => i) : read(p.indices).flat();
       if (node.name === o.sign) {
