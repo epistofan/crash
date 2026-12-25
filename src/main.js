@@ -168,7 +168,7 @@ function steam(c) {
 }
 
 function flare(at, v) {                        // огонь, искры, дым и грохот взрыва
-  blast(at, v); spray(at, v, 40, .8); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5); sound.blast(min(1, 22 / heard(at[0], at[2])));
+  blast(at, v); spray(at, v, 40, .8); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5); sound.blast(max(.4, min(1, 22 / heard(at[0], at[2]))));        // взрыв слышно через весь район
 }
 function boom(c, mine) {                        // соперник выбыл
   const at = add(c.p, [0, .9, 0]); flare(at, c.v); noteHit({ at, v: c.v, bang: 0, paint: c.paint, boom: true });
