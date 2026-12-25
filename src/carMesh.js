@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { min, sat, sin, len, mix } from './math.js';
 import { clock } from './drive.js';
 import { wheelHub, camberOf } from './lattice.js';
-import { LOOK, buildCar, buildWheel, mergeGeo } from './carModels.js';
+import { LOOK, buildCar, mergeGeo } from './carModels.js';
 import { BODY, bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
 import { drawDriver } from './driver.js';
+import { putWheel } from './wheels.js';
 
 export function addCarMesh(scene, c, paint, stripe, spikes) {
   c.paint = paint; c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.geo = buildCar(c.kind, paint, stripe, spikes); c.g = new THREE.Group();
@@ -16,16 +17,15 @@ export function addCarMesh(scene, c, paint, stripe, spikes) {
     if (p === PART.HOOD) hinge[p].set(...L.cowl, 0); else if (p === PART.TRUNK) hinge[p].set(...L.rg, 0); else if (p >= PART.DOOR_FL) hinge[p].set(b.max.x, .6, p & 1 ? .95 : -.95); else hinge[p].set((b.min.x + b.max.x) / 2, .45, .8);
   }
   for (const gl of [false, true]) {
-    const list = parts.filter(([p]) => (p >= PART.GLASS_F && p <= PART.GLASS_RT) === gl), m = new THREE.Mesh(mergeGeo(list.map(e => e[1]), list.map(e => e[0])), gl ? c.mats.glass : c.mats.body);
-    m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; m.frustumCulled = false; c.g.add(m);
+    const list = parts.filter(([p]) => (p >= PART.GLASS_F && p <= PART.GLASS_RT) === gl), m = new THREE.Mesh(mergeGeo(list.map(e => e[1]), list.map(e => e[0])), gl ? c.mats.glass : c.mats.body); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 4);
+    m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; c.g.add(m);
   }
-  c.wheels = [0, 1, 2, 3].map(() => { const o = new THREE.Group(); o.add(buildWheel(c.s)); c.g.add(o); return o; });
   c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
 }
 /* состояние прошлого шага, между ним и текущим рендер интерполирует */
 export function savePose(c) { for (let i = 0; i < 3; i++) c.pp[i] = c.p[i]; for (let i = 0; i < 4; i++) c.pq[i] = c.q[i]; if (c.soft || c.dirty) c.pd.set(c.d); }
 
-const A = new THREE.Quaternion(), B = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4();
+const A = new THREE.Quaternion(), B = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), SPIN = new THREE.Matrix4();
 export function drawCar(c, k, dt) {
   c.g.position.set(mix(c.pp[0], c.p[0], k), mix(c.pp[1], c.p[1], k), mix(c.pp[2], c.p[2], k)); c.g.quaternion.copy(A.fromArray(c.pq).slerp(B.fromArray(c.q), k));
   const u = c.mats.u; u.uBroken.value = c.broken; u.uBent.value = c.bent || c.soft || c.fixing > 0 ? 1 : 0;
@@ -39,10 +39,12 @@ export function drawCar(c, k, dt) {
     if (p < 2) E.set(f * -.16, f * .05 * jig, 0); else if (p === PART.HOOD) E.set(0, 0, f * (.10 + .09 * jig + sat(sp / 40) * .25)); else if (p === PART.TRUNK) E.set(0, 0, f * -(.16 + .06 * jig)); else E.set(0, f * (p & 1 ? 1 : -1) * (.28 + .12 * jig), 0);
     u.uTurn.value[p].setFromMatrix4(M.makeRotationFromEuler(E));
   }
+  c.g.updateMatrix();
   for (let w = 0; w < 4; w++) {
-    const o = c.wheels[w]; o.visible = !(c.broken >> (PART.WHEEL + w) & 1);
-    o.position.set(...wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null));
-    o.rotation.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ'); o.children[0].rotation.z = -c.spin[w];
+    if (c.broken >> (PART.WHEEL + w) & 1) continue;
+    const h = wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null); E.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ');
+    putWheel(c.kind, W.makeRotationFromEuler(E).setPosition(h[0], h[1], h[2]).premultiply(c.g.matrix).multiply(SPIN.makeRotationZ(-c.spin[w])));
   }
+  E.order = 'XYZ';
   if (c.man) drawDriver(c, dt);
 }

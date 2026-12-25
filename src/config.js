@@ -22,7 +22,7 @@ export const SHED = {
 export const HEALTH = { work: 760, land: .0022, landFrom: 6 };
 
 /* доля урона, которую снимает (плюс) или добавляет (минус) сторона удара. nose - таранил носом, side - подставил бок или зад */
-export const ARMOR = { nose: .55, side: -.6, time: .35 };
+export const ARMOR = { nose: .55, side: -.6, time: .35, foe: { nose: 0, side: -2.6, wall: .85 } };                 // foe - то же для соперников: от машин им достаётся сильнее, о стены почти не бьются
 export const REPAIR = { time: .9, speed: 7 };  // ремонт, с, и как быстро выправляется металл
 
 /* ---- камера и управление ---- */
@@ -38,5 +38,17 @@ export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
 export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5], clump: [4, 9], sight: 22, reach: 2.45, hurry: 1.35, turn: 1.4, killSpeed: 3.2, slow: .988, lie: 16, back: 8, apart: .62, dolls: 32 };
 
 /* ---- заезд ---- */
-export const RACE = { time: 60, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
+export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
+
+/* ---- чекпоинты: точки по порядку, круг начинается и кончается на перекрёстке у старта ---- */
+export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [[-5, 0], [50, -44], [115, -88], [180, 0], [115, 92], [50, 92], [-5, 92], [-60, 46]] };
+
+/* ---- соперники ----
+   me - тяга к игроку, м; z - любовь к зомби; cp - как часто едет по чекпоинтам; sw - насколько жмётся к соседу на старте; brave - при каком здоровье бежит чиниться */
+export const PERS = {
+  devil: { me: 14, z: .1, cp: .1, sw: .5, brave: .2 }, brawler: { me: 0, z: .1, cp: .15, sw: .7, brave: .3 }, ghoul: { me: -8, z: .65, cp: .1, sw: .1, brave: .3 },
+  heavy: { me: 4, z: .15, cp: .2, sw: .5, brave: .25 }, dandy: { me: -4, z: .35, cp: .5, sw: .2, brave: .45 },
+};
+export const RIVAL = { gang: 2, turnBack: 25, far: 95, bored: 150, corner: 10.5, brake: 7, repairs: 1, mend: 3, flee: 15, hang: 3.5, idle: 9, idleStep: 7, hide: 130,        // gang - сколько наседают на игрока сразу; idle - секунд на одном месте до возврата на трассу
+  ram: 4, ramTime: .3, ramTimeMax: 6, wreckTime: 20, wreckPts: 3000, win: 10000, blame: 6, launch: [2, 6.5] };

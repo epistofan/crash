@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<title>Crash: зомби</title>
-<meta name="claude:search" content="Браузерный 3D-прототип гонки на уничтожение: маслкар ездит по району 400 на 400 метров с площадью, стройкой и крышами для прыжков, сбивает зомби на время, мнётся о дома и вторую машину, теряет детали и чинится на ходу. Управление с клавиатуры или сенсорными кнопками, грязноватая палитра конца 90-х.">
+<title>Crash: соперники</title>
+<meta name="claude:search" content="Браузерный 3D-прототип гонки на уничтожение: маслкар ездит по району 400 на 400 метров с площадью, стройкой и крышами для прыжков, дерётся с пятью соперниками, собирает чекпоинты, сбивает зомби на время, мнётся о дома и машины, теряет детали и чинится на ходу. Управление с клавиатуры или сенсорными кнопками, грязноватая палитра конца 90-х.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 </head><body>
-<div id="gauge"><b id="kmh">0</b> <small>км/ч</small><div id="bar"><i></i></div><small id="state">Кузов цел</small></div>
+<div id="gauge"><b id="kmh">0</b> <small>км/ч</small><div id="bar"><i></i></div><small id="state">Кузов цел</small><div id="foeBox" hidden><div id="bar2"><i></i></div><small id="foe"></small></div></div>
+<div id="mark" hidden></div><div id="gate" hidden></div>
 <div id="top"><button id="run" class="go">Заезд</button><button id="fix">Починить</button><button id="more" aria-expanded="false" aria-label="Ещё">☰</button></div>
 <div id="menu" hidden><button id="reset">Заново</button><small>Краш-тест, км/ч</small><div><button data-t="60">60</button><button data-t="110">110</button><button data-t="160">160</button></div><button id="slow" aria-pressed="false">Замедление</button><button id="mute" aria-pressed="true">Звук</button></div>
-<div id="race" hidden><b id="clock">60</b><small id="score"></small></div>
+<div id="race" hidden><b id="clock">90</b><small id="score"></small></div>
 <div id="big"></div><div id="pop"></div>
 <div id="rev" hidden><small>Держи газ в зелёной зоне</small><div><i></i></div></div>
 <div id="end" hidden><div><h1></h1><p></p><button id="again">Ещё раз</button> <button id="free">Просто кататься</button></div></div>
