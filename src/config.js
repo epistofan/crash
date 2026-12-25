@@ -1,0 +1,42 @@
+/* Числа баланса и настройки. Коэффициенты внутри формул решётки и контактов живут рядом с формулами.
+   Менять после сверки с пробником: test/parity.test.js сравнивает src/ с proto/ до бита. */
+export const DT = 1 / 120;                     // шаг физики, с
+export const CAR_G = 11.5, SUSP_REST = .42;
+
+/* ---- машины ---- */
+export const KINDS = {
+  muscle: { half: [2.46, .56, .97], cy: .74, wheelR: .34, wheelW: .26, axF: 1.44, axR: -1.36, track: .80, mass: 1610, power: 300, vmax: 71, grip: 1.06, brake: .98, steer: .60, cgY: .46, drive: 0, susp: .20, doorX: .05, rear: false,
+    top: [.62, .68, .95, 1, .80, .66, .56], feel: { front: 1.05, rear: 1, lean: .8, turn: 1.15, hand: 1.2, spin: 1.35, gears: 4, red: 6200, pull: 1 } },
+  sedan: { half: [2.64, .62, .97], cy: .80, wheelR: .33, wheelW: .22, axF: 1.56, axR: -1.42, track: .80, mass: 1650, power: 150, vmax: 52, grip: 1.02, brake: .95, steer: .60, cgY: .50, drive: 0, susp: .23, doorX: .25, rear: true,
+    top: [.60, .66, .97, 1, .76, .64, .54], feel: { front: 1.02, rear: 1.08, lean: .92, turn: 1, hand: 1, spin: .94, gears: 4, red: 5600, pull: 1 } },
+  suv: { half: [2.52, .82, 1.02], cy: 1.06, wheelR: .40, wheelW: .26, axF: 1.52, axR: -1.50, track: .86, mass: 2550, power: 230, vmax: 49, grip: .96, brake: .88, steer: .56, cgY: .74, drive: .5, susp: .29, doorX: .40, rear: true,
+    top: [.94, 1, 1, 1, .86, .66, .60], feel: { front: .98, rear: 1.08, lean: 1, turn: .85, hand: .85, spin: .93, gears: 5, red: 5400, pull: 1 } },
+};
+
+/* ---- что отваливается: loose - болтается, off - отрывается (смятие, м), bang - с какой силы удара (м/с) ---- */
+export const SHED = {
+  bumper: { loose: .1, off: .33, bang: 9 }, hood: { loose: .2, off: .52, bang: 17 }, trunk: { loose: .2, off: .5, bang: 15 }, door: { loose: .13, off: .3, bang: 11 },
+  lamp: .07, glassF: .115, glassR: .17, glassSide: .11, wheel: { bang: 15, off: .34, spread: .16 },
+};
+/* ---- здоровье: work - сколько работы удара (Дж/кг) убивает целую машину; land - урон от жёсткого приземления ---- */
+export const HEALTH = { work: 760, land: .0022, landFrom: 6 };
+
+/* доля урона, которую снимает (плюс) или добавляет (минус) сторона удара. nose - таранил носом, side - подставил бок или зад */
+export const ARMOR = { nose: .55, side: -.6, time: .35 };
+export const REPAIR = { time: .9, speed: 7 };  // ремонт, с, и как быстро выправляется металл
+
+/* ---- камера и управление ---- */
+export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, portraitK: 1.2, height: .75, pitch: .27, minPitch: .06, maxPitch: 1.2, minZoom: .55, maxZoom: 2.2, turn: 3.2, follow: 12, idle: 2.2, shake: .28, slow: .16, lift: 1.1 };   // lift - насколько приподняться, когда прижало к стене, м
+/* чёткость картинки: точек на пиксель, не больше max; если кадр дольше slow, мс, снижаем шагами до min */
+export const PIXELS = { max: 1.75, maxPhone: 1.5, min: 1, step: .2, slow: 18.5, wait: 1.5 };
+export const STEER = { press: 7, release: 12 }; // скорость поворота руля с кнопок
+
+/* ---- фонари: snap - с какой скорости ломаются, м/с; drag - какую долю скорости отнимают у маслкара; dent - вмятина, м; harm - урон ---- */
+export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
+
+/* ---- зомби: числа поведения из пробника ---- */
+export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5], clump: [4, 9], sight: 22, reach: 2.45, hurry: 1.35, turn: 1.4, killSpeed: 3.2, slow: .988, lie: 16, back: 8, apart: .62, dolls: 32 };
+
+/* ---- заезд ---- */
+export const RACE = { time: 60, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
+  rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };

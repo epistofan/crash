@@ -7,6 +7,19 @@
 
 `index.html` самодостаточен: внутри уже лежат копии `phys.js`, `ai.js`, `peds.js` и `dolls.js`. Правка отдельных файлов сама в него не попадёт.
 
+## Игра
+
+Нужен Node 22.12 или новее.
+
+```
+npm install
+npm run dev      # локальный сервер, адрес для телефона в той же сети печатает сам
+npm run build    # dist/index.html: один файл, работает офлайн
+npm test         # сверка src/ с пробником и C++, езда по площадке и по району
+```
+
+Сейчас готов этап 4: район 400×400 м, 150 зомби с рэгдоллом, заезд на время с очками и сериями, фонари ломаются от удара. Соперников ещё нет, вторая машина просто стоит. Файлы физики и логики в `src/` не импортируют three.js и запускаются в Node; рисуют остальные. Замер времени и мусора на шаг: `node --expose-gc --max-semi-space-size=256 test/bench.js`.
+
 ## Проверки пробника
 
 ```
@@ -18,3 +31,5 @@ node proto/test/dolls.sim.js   # рэгдолл на разных скорост
 ## Происхождение
 
 Физика кузова и езды портирована с [GRIDLOCK '02](https://github.com/OminousIndustries/gridlock-02) (Unlicense).
+
+Шрифт Russo One: Jovanny Lemonad, SIL Open Font License 1.1 (`src/assets/russo-one-LICENSE.txt`).

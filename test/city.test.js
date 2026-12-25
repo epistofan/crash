@@ -1,0 +1,134 @@
+/* Район: граф дорог связный и не упирается в дома, водитель объезжает все улицы, рампы и дворы не держат машину */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import S from './src.js';
+import { buildCity, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
+import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby } from '../src/world.js';
+import { startRepair, stepRepair } from '../src/damage.js';
+import { qrot } from '../src/math.js';
+
+const DT = 1 / 120, { hypot, abs, atan2, max, min, cos, sin } = Math;
+function car(kind, x, z, yaw, v) { S.reset(); buildCity(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
+const walled = (x, z) => solids.some(s => s.y0 < 2 && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > .2);
+const turn = a => a - Math.round(a / 6.283185) * 6.283185, where = c => c.p.map(v => v.toFixed(1)).join(' ');
+/* рулить в точку, перед поворотом притормаживать; застрял - сдать назад */
+function steerTo(c, m, x, z, vmax) {
+  const v = hypot(...c.v), f = qrot(c.q, [1, 0, 0]), err = turn(atan2(z - c.p[2], x - c.p[0]) - atan2(f[2], f[0]));
+  m.still = v < 1 ? m.still + 1 : 0; if (m.still > 100 && m.back <= 0) { m.back = 150 * min(3, ++m.again); m.stuck++; m.still = 0; m.log.push(where(c)); }
+  const back = m.back-- > 0; if (abs(err) > .35) vmax = min(vmax, 6);
+  Object.assign(c.in, { thr: back ? -1 : v < vmax ? .8 : v > vmax + 3 ? -.7 : 0, steer: max(-1, min(1, err * 2)) * (back ? -1 : 1), hand: false });
+}
+const mind = () => ({ still: 0, back: 0, stuck: 0, again: 0, log: [] });
+/* ближайший ещё не пройденный проезд: список узлов от a. Разворотов на месте нет, для них улица узкая */
+function nextLeft(prev, a, left) {
+  const seen = new Set(), open = [{ way: prev ? [prev, a] : [a], len: 0 }];
+  while (open.length) {
+    open.sort((p, q) => p.len - q.len); const { way, len } = open.shift(), at = way.at(-1), was = way.at(-2);
+    if (way.length > (prev ? 2 : 1) && left.has(was + at)) return prev ? way.slice(1) : way;
+    if (seen.has(was + at)) continue; seen.add(was + at);
+    for (const l of LINKS[at]) if (l.to !== was) open.push({ way: [...way, l.to], len: len + l.len });
+  }
+  return null;
+}
+
+test('граф связный, на осях дорог и на старте ничего не стоит', () => {
+  S.reset(); buildCity();
+  const seen = new Set(['a3']); for (const k of seen) for (const { to } of LINKS[k]) seen.add(to);
+  assert.equal(seen.size, Object.keys(NODES).length, 'есть отрезанный перекрёсток');
+  for (const [a, b, width] of ROADS) {
+    const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz);
+    for (let t = 0; t <= l; t += .5) for (let s = -width / 2; s <= width / 2; s += .5) { const x = ax + dx / l * t - dz / l * s, z = az + dz / l * t + dx / l * s; if (walled(x, z)) assert.fail(`${a}-${b}: занято в ${x.toFixed(1)}, ${z.toFixed(1)}`); }
+  }
+  for (let x = -172; x < START_ROAD.from; x += 1) for (let z = -START_ROAD.wide; z <= START_ROAD.wide; z += 1) assert.ok(!walled(x, z), `старт ${x} ${z}`);
+  for (const [x, z] of [...GRID, TARGET]) assert.ok(!walled(x, z));
+  for (const kmh in CRASH.run) for (let x = CRASH.wall - CRASH.run[kmh] - 3; x < CRASH.wall - .1; x += .5) for (let z = -2; z <= 2; z += .5) assert.ok(!walled(x, CRASH.z + z), 'краш-тест');
+  const [x, z] = nearestRoad(-20, -40); assert.ok(!walled(x, z));
+});
+
+test('сетка находит те же тела, что и полный перебор', () => {
+  S.reset(); buildCity(); let r = 5; const rnd = (a, b) => a + (b - a) * (r = r * 16807 % 2147483647) / 2147483647, list = [];
+  for (let i = 0; i < 20000; i++) {
+    const x = rnd(-215, 215), z = rnd(-215, 215), w = rnd(0, 20), h = rnd(0, 20), n = nearby(x, x + w, z, z + h, list);
+    assert.deepEqual(list.slice(0, n), solids.flatMap((s, id) => s.cx + s.rx < x || s.cx - s.rx > x + w || s.cz + s.rz < z || s.cz - s.rz > z + h ? [] : [id]));
+    for (const id in solids) { const s = solids[id]; if (abs(x - s.cx) <= s.rx && abs(z - s.cz) <= s.rz) assert.ok(cellAt(x, z).includes(+id)); }
+  }
+});
+
+for (const kind of ['muscle', 'sedan', 'suv']) test(`объезд всех улиц в обе стороны: ${kind}`, () => {
+  const c = car(kind, START[0], START[1], 0), m = mind(), left = new Set(ROADS.flatMap(([a, b]) => [a + b, b + a])); let prev = null, at = 'a3', T = 0, near = 0;
+  const go = (a, b) => {                       // держаться правее оси, целиться на 9 м вперёд
+    const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
+    for (let k = 0; k < 120 * 40; k++, T++) {
+      const t = (c.p[0] - ax) * ux + (c.p[2] - az) * uz; if (t > l - 7) return;
+      const q = min(l, max(0, t) + 9); near = l - t; steerTo(c, m, ax + ux * q - uz * 1.5, az + uz * q + ux * 1.5, near < 22 ? 7 : 16); S.stepWorld([c], DT);
+      assert.ok(c.p[1] > -.5 && c.p[1] < 2, 'высота ' + where(c)); if (c.health < .3) assert.fail('разбилась ' + where(c));
+    }
+    assert.fail(`${a}-${b}: не доехала за 40 с, ${where(c)}`);
+  };
+  while (left.size) {
+    const way = nextLeft(prev, at, left); assert.ok(way, 'не доехать: ' + [...left]);
+    for (let i = 1; i < way.length; i++) { left.delete(way[i - 1] + way[i]); go(way[i - 1], way[i]); }
+    [prev, at] = way.slice(-2);
+  }
+  assert.equal(m.stuck, 0, 'застревала: ' + m.log.join(', ')); console.log(kind, 'весь граф за', (T * DT).toFixed(0), 'с, здоровье', c.health.toFixed(2));
+});
+
+/* имя, x, z, поворот, начальная и предельная скорость, по какой оси и докуда доехать, на какую высоту подняться */
+const RUNS = [
+  ['прыжок с крыш через улицу', -59, -58, 0, 5, 99, 0, 128, 5], ['заезд на крышу со двора', 6, -25, -Math.PI / 2, 6, 10, 2, -80, 3.5], ['пандус на недострой', 131, -145, Math.PI, 8, 12, 0, 70, 3.5],
+  ['трамплин с недостроя', 84, -150, Math.PI / 2, 3, 14, 2, -100, 4.3, 3.6], ['эстакада на стройке', 104, -163, 0, 10, 12, 0, 155, 1.9], ['рампа в рампу на площади', -30, 71, 0, 13, 14, 0, 18, 1.8],
+  ['холм', -148, 135, 0, 14, 20, 0, -95, 2], ['второй холм', -90, 168, -Math.PI / 2, 10, 14, 2, 125, 1.6], ['двор через арки', -5, -184, Math.PI / 2, 10, 12, 2, -88, 0], ['под плитой недостроя', 70, -139, 0, 8, 8, 0, 110, 0],
+];
+for (const [name, x, z, yaw, v, vmax, axis, to, high, y = 0] of RUNS) test(name, () => {
+  for (const kind of ['muscle', 'sedan', 'suv']) {
+    const c = car(kind, x, z, yaw, v), way = Math.sign(to - c.p[axis]); c.p[1] = y; let top = 0, up = 1, t = 0;
+    for (; t < 120 * 14 && (c.p[axis] - to) * way < 0; t++) {
+      const f = qrot(c.q, [1, 0, 0]); c.in.thr = hypot(...c.v) < vmax ? 1 : 0; c.in.steer = max(-1, min(1, turn(yaw - atan2(f[2], f[0])) * 2));
+      S.stepWorld([c], DT); top = max(top, c.p[1]); up = min(up, qrot(c.q, [0, 1, 0])[1]);
+    }
+    const info = `${kind}: ${where(c)}, верх ${top.toFixed(1)}, наклон ${up.toFixed(2)}, здоровье ${c.health.toFixed(2)}`;
+    assert.ok(t < 120 * 14, 'не доехала, ' + info); assert.ok(top >= high && up > .8 && c.health > .8, info);
+  }
+});
+
+/* клетки 1 м, где машина стоит, не задевая стен; field - сколько клеток ехать до цели */
+const SIDE = 384, cell = (x, z) => Math.round(x + SIDE / 2) * SIDE + Math.round(z + SIDE / 2);
+function freeCells() {
+  const free = new Uint8Array(SIDE * SIDE).fill(1), R = 1.5;
+  for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
+    const x = i - SIDE / 2, z = j - SIDE / 2; if (abs(x) > EDGE - R || abs(z) > EDGE - R) { free[i * SIDE + j] = 0; continue; }
+    for (const s of solids) if (s.y0 < 2 && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
+  }
+  return free;
+}
+function fieldTo(free, x, z) {
+  const f = new Int32Array(SIDE * SIDE).fill(-1), q = [cell(x, z)]; f[q[0]] = 0;
+  for (let k = 0; k < q.length; k++) for (const d of [1, -1, SIDE, -SIDE]) { const n = q[k] + d; if (free[n] && f[n] < 0) { f[n] = f[q[k]] + 1; q.push(n); } }
+  return f;
+}
+function ahead(f, x, z, steps) {               // точка в steps клетках по дороге к цели; вне поля (на крыше) null
+  let n = cell(x, z); if (!(f[n] >= 0)) return null;
+  for (let k = 0; k < steps && f[n] > 0; k++) { let b = n; for (const d of [1, -1, SIDE, -SIDE, SIDE + 1, SIDE - 1, 1 - SIDE, -SIDE - 1]) if (f[n + d] >= 0 && f[n + d] < f[b]) b = n + d; n = b; }
+  return [Math.floor(n / SIDE) - SIDE / 2, n % SIDE - SIDE / 2];
+}
+test('отовсюду, где помещается машина, есть выезд на дорогу', () => {
+  S.reset(); buildCity(); const free = freeCells(), f = fieldTo(free, ...START), shut = []; let n = 0;
+  for (let k = 0; k < f.length; k++) if (free[k]) { n++; if (f[k] < 0) shut.push([Math.floor(k / SIDE) - SIDE / 2, k % SIDE - SIDE / 2].join()); }
+  assert.ok(n > 60000); assert.deepEqual(shut, []);
+});
+/* ездит по случайным точкам района: дворы, стройка, пустырь; часть пути напрямик, через рампы и крыши */
+for (const seed of [1, 2, 3, 4, 5, 6]) test('пять минут по всему району ' + seed, () => {
+  let r = seed * 7919; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, m = mind(), c = car(['muscle', 'sedan', 'suv'][seed % 3], ...START), free = freeCells();
+  let goal = null, f, till = 0, mark = [...c.p], since = 0, km = 0, done = 0, lost = 0;
+  for (let t = 0; t < 120 * 300; t++) {
+    if (!goal || t > till || hypot(goal[0] - c.p[0], goal[1] - c.p[2]) < 5) { if (goal) t > till ? lost++ : done++; do goal = [rnd() * 372 - 186, rnd() * 372 - 186]; while (!free[cell(...goal)]); f = fieldTo(free, ...goal); till = t + 120 * 90; }
+    const p = t % 6000 < 700 ? null : ahead(f, c.p[0], c.p[2], 6);
+    steerTo(c, m, ...p || goal, 13); S.stepWorld([c], DT); km += hypot(...c.v) * DT / 1000;
+    if (hypot(c.p[0] - mark[0], c.p[2] - mark[2]) > 9) { mark = [...c.p]; since = t; m.again = 0; }
+    if (c.health < .35 && !(c.fixing > 0)) startRepair(c); stepRepair(c, DT);                                    // игрок в это время жмёт «Починить»
+    if (qrot(c.q, [0, 1, 0])[1] < .3 && t - since > 600) { S.resetCar(c, ...nearestRoad(c.p[0], c.p[2])); since = t; }
+    assert.ok(t - since < 120 * 25, `шаг ${t}: 25 секунд на одном месте, ${where(c)}`);
+    if (!(c.p[1] > -1 && c.p[1] < 14 && abs(c.p[0]) < EDGE + 1 && abs(c.p[2]) < EDGE + 1)) assert.fail(`шаг ${t}: машина в ${where(c)}`);
+  }
+  console.log('по району', seed, km.toFixed(1), 'км, целей', done, 'не доехала', lost, 'сдавала назад', m.stuck); assert.ok(km > 2 && done > lost, 'проехала всего ' + km.toFixed(2));
+});

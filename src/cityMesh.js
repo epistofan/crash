@@ -1,0 +1,121 @@
+/* Картинка района: небо и свет из proto/index.html, город слит в куски 96×96 м: чего не видно, то не рисуется */
+import * as THREE from 'three';
+import { sin, cos, abs, max, floor, hypot, atan2 } from './math.js';
+import { BLOCKS, DECOR, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH } from './city.js';
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
+const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,240,215,${a})`; g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4)); } };
+
+/* ---- материалы: цвет в вершинах, рисунок стен считает шейдер, текстур нет ---- */
+const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3;
+const MATS = {
+  ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
+  trim: [0x5c5248, PLAIN], steel: [0x4c4a48, PLAIN], concrete: [0xa59b8b, PLAIN], stone: [0x8e8a80, PLAIN], sand: [0xa8875a, PLAIN], bark: [0x4d3a2a, PLAIN], leaf: [0x5d6b3a, PLAIN], leafDry: [0x8a7136, PLAIN], crane: [0xd29a2c, PLAIN],
+  wood: [0x9c6b3f, RIBS], fence: [0x7d6a4a, RIBS], garage: [0x9a8f7e, RIBS], kiosk: [0x4f7a78, RIBS], boxRed: [0x9c3f2c, RIBS], boxBlue: [0x3f6272, RIBS], boxGreen: [0x5c6e47, RIBS], hazard: [0xefe4cb, HAZARD],
+};
+/* f: по стене в клетках окон или в метрах, вверх так же, рисунок, высота над землёй */
+function paintWalls(mat) {
+  mat.onBeforeCompile = s => {
+    s.vertexShader = 'attribute vec4 f;varying vec4 vF;varying vec3 vUpN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=f;vUpN=normal;');
+    s.fragmentShader = 'varying vec4 vF;varying vec3 vUpN;float rnd2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float band(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)-smoothstep(b-w,b+w,x);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ vec2 w=max(fwidth(vF.xy),vec2(1e-4)),c=fract(vF.xy),i=floor(vF.xy);float k=vF.z;
+  if(k>2.5){float r=band(fract(vF.x*2.),.06,.94,min(.4,w.x*2.));diffuseColor.rgb*=mix(.74,1.,mix(r,.88,smoothstep(.2,.6,w.x*2.)));}
+  else if(k>1.5){float d=fract((vF.x+vF.y)*.55);float e=min(.3,(w.x+w.y)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.022,.012),band(d,.25,.75,e));}
+  else if(k>.5&&vF.w<900.){float h=rnd2(i),lo=step(vF.y,1.);float a=band(c.x,mix(.27,.14,lo),mix(.73,.86,lo),w.x)*band(c.y,mix(.3,.12,lo),mix(.8,.74,lo),w.y);
+    vec3 g=h>.93?vec3(.34,.2,.1):h>.86?vec3(.55,.42,.2):mix(vec3(.03,.036,.042),vec3(.09,.11,.12),h);
+    a=mix(a,.24,smoothstep(.35,.9,max(w.x,w.y)));diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.06*step(.5,rnd2(i.yy))),g,a);}
+  diffuseColor.rgb*=mix(.66,1.,smoothstep(0.,2.2,vF.w)); }`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(.17,.155,.135),vec3(.30,.32,.33),vUpN.y*.5+.5);');
+  };
+  return mat;
+}
+/* ---- сборка геометрии ---- */
+const COL = new THREE.Color();
+function pen() {                               // копит грани с плоскими нормалями
+  const p = [], n = [], c = [], f = [];
+  const tri = (a, b, d, fa, fb, fd, col) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z) || 1;
+    p.push(...a, ...b, ...d); for (let i = 0; i < 3; i++) { n.push(x / l, y / l, z / l); c.push(col.r, col.g, col.b); } f.push(...fa, ...fb, ...fd);
+  };
+  return {
+    tri, quad(a, b, d, e, F, col) { tri(a, b, d, F[0], F[1], F[2], col); tri(a, d, e, F[0], F[2], F[3], col); },
+    geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('f', new THREE.Float32BufferAttribute(f, 4)); return g; },
+  };
+}
+const FLOOR = 3.2;                             // этаж и шаг окон, м
+function shape(P, [t, cx, cz, hx, hz, a, y0, ya, yb, mat], id) {
+  const [hex, kind] = MATS[mat], cs = cos(a), sn = sin(a), at = (u, y, v) => [cx + u * cs - v * sn, y, cz + u * sn + v * cs], tone = 1 + ((id * 37) % 17 - 8) * .012, col = COL.set(hex).multiplyScalar(tone).clone(), top = kind === WINDOWS ? new THREE.Color(0x5a524a) : col;
+  const flat = [0, 0, PLAIN, 999], F4 = [flat, flat, flat, flat];
+  if (t === 'cyl' || t === 'cone') {
+    const N = t === 'cone' ? 7 : hx < .5 ? 6 : 16, r1 = t === 'cone' ? 0 : hx, yb0 = t === 'cone' ? y0 : y0, len = 6.283 * hx;
+    for (let i = 0; i < N; i++) {
+      const q = i / N * Math.PI * 2, w = (i + 1) / N * Math.PI * 2, A = at(cos(w) * hx, yb0, sin(w) * hx), B = at(cos(q) * hx, yb0, sin(q) * hx), C = at(cos(q) * r1, yb, sin(q) * r1), D = at(cos(w) * r1, yb, sin(w) * r1), h = [yb0, yb], fu = [w, q].map(e => e / 6.283 * len);
+      P.quad(A, B, C, D, [[fu[0], h[0], kind, h[0]], [fu[1], h[0], kind, h[0]], [fu[1], h[1], kind, h[1]], [fu[0], h[1], kind, h[1]]], col); if (r1) P.tri(at(0, yb, 0), D, C, flat, flat, flat, col);
+    }
+    return;
+  }
+  const wall = (u0, v0, u1, v1, h0, h1) => {   // стена от (u0, v0) до (u1, v1), наружу смотрит вправо по ходу
+    const L = hypot(u1 - u0, v1 - v0), w = kind === WINDOWS, n = w ? max(1, Math.round(L / FLOOR)) : L, s = w ? (id * 7) % 90 : 0, k = w ? FLOOR : 1, y = w ? 0 : y0;
+    P.quad(at(u0, y0, v0), at(u1, y0, v1), at(u1, h1, v1), at(u0, h0, v0), [[s, (y0 - y) / k, kind, y0], [s + n, (y0 - y) / k, kind, y0], [s + n, (h1 - y) / k, kind, h1], [s, (h0 - y) / k, kind, h0]], col);
+  };
+  const l = t === 'wedge' ? ya : yb, r = yb;
+  wall(-hx, hz, hx, hz, l, r); wall(hx, -hz, -hx, -hz, r, l); wall(hx, hz, hx, -hz, r, r); if (l > y0) wall(-hx, -hz, -hx, hz, l, l);
+  const tk = kind === WINDOWS ? PLAIN : kind; P.quad(at(-hx, l, hz), at(hx, r, hz), at(hx, r, -hz), at(-hx, l, -hz), [[-hx, hz, tk, 999], [hx, hz, tk, 999], [hx, -hz, tk, 999], [-hx, -hz, tk, 999]], top);
+  if (y0 > .5) P.quad(at(-hx, y0, -hz), at(hx, y0, -hz), at(hx, y0, hz), at(-hx, y0, hz), F4, col);
+}
+function buildBlocks(scene) {
+  const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  [...BLOCKS, ...DECOR].forEach((b, id) => { if (!b[9] || b[9] === 'lamp') return; const k = floor(b[1] / CHUNK) + ',' + floor(b[2] / CHUNK); if (!parts.has(k)) parts.set(k, pen()); shape(parts.get(k), b, id); });
+  for (const P of parts.values()) { const m = new THREE.Mesh(P.geo(), mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); }
+}
+/* ---- земля: один меш, слои с шагом 1 см ---- */
+function buildGround(scene) {
+  const P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
+  const poly = (y, col, a, b, c, d) => P.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], F, col);                     // вершины против часовой, если смотреть сверху
+  const rect = (x, z, hx, hz, a, y, col) => { const q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)]; poly(y, col, q(-hx, hz), q(hx, hz), q(hx, -hz), q(-hx, -hz)); };
+  const PAVE = C(0x91887a), ROAD = C(0x5a5854), ALLEY = C(0x655e55), KERB = C(0xb3a996), WHITE = C(0xd9cfba), YELLOW = C(0xcf9f34), INK = C(0x2a221e), DIRT = C(0x857762), GRASS = C(0x6e6f55), TILE = C(0xa79c88), TILE2 = C(0x8d8073), YARD = C(0x7b7568);
+  rect(0, 0, 450, 450, 0, -.06, C(0x8d7f68)); rect(0, 0, 192, 192, 0, Y.lot - .003, PAVE);
+  const lot = (x0, x1, z0, z1, col) => rect((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, Y.lot, col);
+  lot(59, 170, -170, -97, DIRT); lot(-170, -69, 101, 170, GRASS); lot(-51, 41, 10, 83, TILE); lot(-51, 41, -79, -22, YARD); lot(59, 170, -79, -22, YARD);
+  for (const [x0, x1, z0, z1] of [[-170, -69, -79, -16], [-170, -69, 16, 83], [-170, -125, -170, -97], [-114, -69, -170, -97], [-51, 41, -170, -97], [59, 107, 10, 83], [-51, 41, 101, 170], [59, 170, 101, 170]]) lot(x0, x1, z0, z1, YARD);
+  const { wide, narrow, from, to } = START_ROAD;
+  for (const g of [.35, 0]) { const y = g ? Y.kerb : Y.road, col = g ? KERB : ROAD; poly(y, col, [-174, wide + g], [from, wide + g], [from, -wide - g], [-174, -wide - g]); poly(y, col, [from, wide + g], [to, narrow + g], [to, -narrow - g], [from, -wide - g]); }
+  for (const [a, b, width, kind] of ROADS) {
+    const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, yaw = atan2(uz, ux), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = width / 2, p = t => [ax + ux * t, az + uz * t];
+    if (kind === 'square') { rect(mx, mz, l / 2, 2.6, yaw, Y.square, TILE2); continue; }
+    rect(mx, mz, l / 2 + h + .35, h + .35, yaw, Y.kerb, KERB); rect(mx, mz, l / 2 + h, h, yaw, Y.road, kind === 'alley' ? ALLEY : ROAD);
+    if (kind === 'alley') continue;
+    for (let t = kind ? 30 : 15; t < l - 14; t += 7) rect(...p(t), 1.5, .09, yaw, Y.mark, kind ? YELLOW : WHITE);
+    for (const [k, t] of [[a, 9.5], [b, l - 9.5]]) if (LINKS[k].length > 2 && !(kind && k === a) && abs(ux * uz) < .01) for (let s = -h + .9; s < h - .4; s += 1.3) { const [x, z] = p(t); rect(x - uz * s, z + ux * s, 1.4, .33, yaw, Y.mark, WHITE); }     // зебра
+  }
+  for (const [x, z] of GRID) { rect(x + 3.1, z, .08, 1.35, 0, Y.mark, WHITE); for (const s of [-1, 1]) rect(x + 2.3, z + s * 1.35, .85, .08, 0, Y.mark, WHITE); }
+  for (let i = 0; i < 2; i++) for (let j = -9; j < 9; j++) rect(-152 + i * .8, j * .8 + .4, .4, .4, 0, Y.mark, (i + j) & 1 ? WHITE : INK);
+  { const z = CRASH.z, x1 = CRASH.wall - .4, x0 = x1 - 24; for (const s of [-1, 1]) rect((x0 + x1) / 2, z + s * 3.4, 12, .12, 0, Y.mark, YELLOW); for (let i = 0; i < 8; i++) rect(x1 - .4 - i * .75, z, .375, 3.2, 0, Y.mark, i & 1 ? INK : YELLOW); }
+  for (let i = 0; i < 12; i++) rect(-40 + i * 3, -36, .07, 2.6, 0, Y.mark, WHITE);                              // стоянка во дворе гаражей
+  const tex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '90,80,70' : '255,250,240'},.13)`; g.beginPath(); g.ellipse(rnd(70, w - 70), rnd(70, h - 70), rnd(12, 66), rnd(10, 50), rnd(0, 3), 0, 7); g.fill(); } grit(g, w, h, 9000, .09); g.strokeStyle = 'rgba(40,32,26,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 7; i++) { let x = rnd(90, w - 90), y = rnd(90, h - 90), a = rnd(0, 6); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += rnd(-.6, .6); x += cos(a) * 9; y += sin(a) * 9; g.lineTo(x, y); } g.stroke(); } });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), geo = P.geo(), pos = geo.attributes.position, uv = new Float32Array(pos.count * 2); geo.deleteAttribute('f');
+  for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 15; uv[i * 2 + 1] = pos.getZ(i) / 15; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb*=texture2D(map,vMapUv).rgb*(.55+.6*texture2D(map,vMapUv*.13).g)*1.25;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.30,.32,.33);'); };
+  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; scene.add(m);                 // после домов: закрытое ими не красится
+}
+
+export function buildScene(scene, renderer, light) {             // light - телефон: тень попроще
+  scene.fog = new THREE.Fog(0xcfc5b1, 60, 210);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec3 d;void main(){vec3 n=normalize(d);float h=n.y;vec3 c=mix(vec3(.62,.56,.45),vec3(.25,.37,.47),smoothstep(0.,.55,h));c+=vec3(1.,.62,.3)*pow(max(dot(n,normalize(vec3(-.5,.42,-.6))),0.),24.)*.8;float b=sin(n.x*9.+n.z*5.+sin(n.z*7.))*.5+.5;c=mix(c,vec3(.72,.66,.56),b*smoothstep(.06,.3,h)*(1.-smoothstep(.3,.7,h))*.35);if(h<0.)c=mix(c,vec3(.2,.18,.16),min(1.,-h*6.));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+  scene.add(sky);
+  { const s = new THREE.Scene(); s.add(sky.clone()); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, .02, .1, 400).texture; scene.environmentIntensity = .9; }
+  scene.add(new THREE.HemisphereLight(0xe8dfcc, 0x5a4c3e, .7));
+  const HALF = light ? 34 : 44;                // половина квадрата с тенями, м
+  const sun = new THREE.DirectionalLight(0xffe0b0, 2.6);
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(light ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+  Object.assign(sun.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF, near: 1, far: 210 }); scene.add(sun, sun.target);
+
+  buildBlocks(scene); buildGround(scene);
+  /* небо и тень ездят за камерой и машиной; тень шагами по 2 м, чтобы края не дрожали */
+  const snap = v => Math.round(v / 2) * 2;
+  return (eye, aim) => {                       // квадрат с тенями сдвинут вперёд по взгляду
+    const dx = aim.x - eye.x, dz = aim.z - eye.z, k = HALF * .55 / (hypot(dx, dz) || 1), x = snap(aim.x + dx * k), y = snap(aim.y), z = snap(aim.z + dz * k); sun.target.position.set(x, y, z); sun.position.set(x - 56, y + 76, z - 68); sky.position.copy(eye);
+  };
+}
