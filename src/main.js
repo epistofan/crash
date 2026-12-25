@@ -21,6 +21,7 @@ import { EV, tearOff, noseHit, startRepair } from './damage.js';
 import { PART } from './parts.js';
 import { junk, dropPart, stepJunk, drawJunk, clearJunk } from './debris.js';
 import { rnd, initFx, stepFx, drawFx, clearFx, burst, spray, puff, skidMark, clearSkids } from './fx.js';
+import { blast } from './blast.js';
 import { sound } from './audio.js';
 import { posts, booths, initPosts, standPosts } from './posts.js';
 import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
@@ -52,7 +53,7 @@ addEventListener('resize', size); size();
 
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
 const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
-buildCity(); buildNav(); initMarks(scene); initWheels(scene); initFx(scene); initPosts(); initBonus(); initBonusMesh(scene); initGarage(scene); initPostMesh(scene); initBoothMesh(scene); initPeds(scene);
+buildCity(); buildNav(); initMarks(scene); initWheels(scene); initFx(scene, renderer); initPosts(); initBonus(); initBonusMesh(scene); initGarage(scene); initPostMesh(scene); initBoothMesh(scene); initPeds(scene);
 const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), rivals = makeRivals(2), fighters = [me, ...rivals], cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; let mine = min(GARAGE.length - 1, +store.get('car') || 0); dress(me, mine); savePose(me); addCarMesh(scene, dummy, 0xb8451b);
 rivals.forEach((c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes); makeDriver(c, r.man); c.g.visible = false; });
@@ -166,8 +167,11 @@ function steam(c) {
   if ((f > .22 || c.health < .4) && Math.random() < .09) puff(add(c.p, qrot(c.q, [c.s.half[0] * .62, .95, 0])), c.v, .3, 1.2, c.health < .25 ? .14 : .82, .42, .55);
 }
 
+function flare(at, v) {                        // огонь, искры, дым и грохот взрыва
+  blast(at, v); spray(at, v, 40, .8); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5); sound.blast(min(1, 22 / heard(at[0], at[2])));
+}
 function boom(c, mine) {                        // соперник выбыл
-  const at = add(c.p, [0, .9, 0]); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5);
+  const at = add(c.p, [0, .9, 0]); flare(at, c.v); noteHit({ at, v: c.v, bang: 0, paint: c.paint, boom: true });
   for (const p of WRECK) tearOff(c, p, [rnd(-3, 3), rnd(4, 8), rnd(-3, 3)]); c.v[1] += 4; sound.crash(min(20, 200 / heard(c.p[0], c.p[2]))); if (mine) { view.auto = max(view.auto, .9); noteCrash(REPLAY.wreck); }
 }
 const WRECK = [PART.HOOD, PART.TRUNK, 0, PART.GLASS_F, PART.GLASS_R, PART.GLASS_L, PART.GLASS_RT];
@@ -187,7 +191,7 @@ function tick() {
   stepJunk(cars, DT); stepFx(DT); if (race.on && !race.held) record(round, junk);
 }
 /* повтор: до удара обычный ход, сам удар медленно, потом чуть быстрее */
-function sparksAgain(h) { spray(h.at, h.v, 4 + h.bang * 1.6 | 0); if (h.bang > 5.5) { burst(h.at, h.v, 4 + h.bang * .7 | 0, h.paint, 3, .035); puff(h.at, h.v, .15, .9, .55, .35); } sound.crash(h.bang); }
+function sparksAgain(h) { if (h.boom) { flare(h.at, h.v); return; } spray(h.at, h.v, 4 + h.bang * 1.6 | 0); if (h.bang > 5.5) { burst(h.at, h.v, 4 + h.bang * .7 | 0, h.paint, 3, .035); puff(h.at, h.v, .15, .9, .55, .35); } sound.crash(h.bang); }
 function tape(dt) {
   const to = replay.t - hitTime(), slow = to < -.35 ? 1 : to < .5 ? REPLAY.slow : REPLAY.rest; replay.t += dt * slow; view.orbit += dt * REPLAY.around; view.idle = 0;
   if (replay.t >= replayLength()) { unwatch(); return 1; } const k = showReplay(round, junk, sparksAgain); stepFx(dt * slow); return k;

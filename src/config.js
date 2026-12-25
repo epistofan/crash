@@ -59,5 +59,7 @@ export const RIVAL = { gang: 2, turnBack: 25, far: 95, bored: 150, corner: 10.5,
 export const BONUS = { turbo: 4, push: 15, top: 55, jump: 8, heavy: 10, mass: 2.6, freeze: 10, reach: 2.6, back: 25, apart: 40 };
 /* ---- повтор: секунд до и после удара, раз в сколько шагов пишем, с какой силы удара (м/с) запоминаем; slow - во сколько раз замедлен сам удар ---- */
 export const REPLAY = { before: 1.8, after: 2.4, every: 2, least: 5, wreck: 25, slow: .22, rest: .6, around: .5 };
+/* ---- взрыв разбитого соперника: size - поперечник главного клуба, м; balls - сколько клубов; life - сколько секунд горит; near - на сколько метров картинка выступает вперёд; clear - ближе скольких метров от камеры огонь исчезает и с какого расстояния виден целиком; px - точек на кадр ---- */
+export const BLAST = { size: 6.2, balls: 7, life: 1.3, near: 2.6, clear: [2.5, 6], px: 256 };
 /* пиксельный режим: сколько точек по короткой стороне экрана */
 export const PIXEL_ART = 216;
