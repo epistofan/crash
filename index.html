@@ -1,21 +1,28 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<title>Crash: соперники</title>
-<meta name="claude:search" content="Браузерный 3D-прототип гонки на уничтожение: маслкар ездит по району 400 на 400 метров с площадью, стройкой и крышами для прыжков, дерётся с пятью соперниками, собирает чекпоинты, сбивает зомби на время, мнётся о дома и машины, теряет детали и чинится на ходу. Управление с клавиатуры или сенсорными кнопками, грязноватая палитра конца 90-х.">
+<title>Crash</title>
+<meta name="claude:search" content="Браузерная 3D-гонка на уничтожение: три машины на выбор, пять соперников, 150 зомби, чекпоинты и таймер в районе 400 на 400 метров. Машины мнутся и теряют детали, есть бонусы, повтор лучшей аварии, геймпад, пиксельный режим, русский и английский. Управление с клавиатуры или сенсорными кнопками.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-</head><body>
-<div id="gauge"><b id="kmh">0</b> <small>км/ч</small><div id="bar"><i></i></div><small id="state">Кузов цел</small><div id="foeBox" hidden><div id="bar2"><i></i></div><small id="foe"></small></div></div>
+</head><body class="lobby">
+<div id="gauge"><b id="kmh">0</b> <small data-i>км/ч</small><div id="bar"><i></i></div><small id="state"></small><div id="foeBox" hidden><div id="bar2"><i></i></div><small id="foe"></small></div></div>
 <div id="mark" hidden></div><div id="gate" hidden></div>
-<div id="top"><button id="run" class="go">Заезд</button><button id="fix">Починить</button><button id="more" aria-expanded="false" aria-label="Ещё">☰</button></div>
-<div id="menu" hidden><button id="reset">Заново</button><small>Краш-тест, км/ч</small><div><button data-t="60">60</button><button data-t="110">110</button><button data-t="160">160</button></div><button id="slow" aria-pressed="false">Замедление</button><button id="mute" aria-pressed="true">Звук</button></div>
+<div id="top"><button id="run" class="go">Заезд</button><button id="fix" data-i>Починить</button><button id="more" aria-expanded="false" data-l="Ещё">☰</button></div>
+<div id="menu" hidden><button class="home" data-i>Меню</button><button id="reset" data-i>Заново</button><small data-i>Краш-тест, км/ч</small><div><button data-t="60">60</button><button data-t="110">110</button><button data-t="160">160</button></div><button id="slow" aria-pressed="false" data-i>Замедление</button><button class="pixel" data-i>Пиксели</button><button class="mute"></button></div>
 <div id="race" hidden><b id="clock">90</b><small id="score"></small></div>
 <div id="big"></div><div id="pop"></div>
-<div id="rev" hidden><small>Держи газ в зелёной зоне</small><div><i></i></div></div>
-<div id="end" hidden><div><h1></h1><p></p><button id="again">Ещё раз</button> <button id="free">Просто кататься</button></div></div>
+<div id="rev" hidden><small data-i>Держи газ в зелёной зоне</small><div><i></i></div></div>
+<div id="end" hidden><div><h1></h1><p></p><button id="again" class="go" data-i>Ещё раз</button> <button id="watch" data-i>Повтор аварии</button> <button class="home" data-i>Меню</button></div></div>
+<button id="tape" hidden data-i>Повтор. Нажми, чтобы выйти</button>
+<div id="home"><h1>CRASH</h1><p data-i>Пять соперников, толпа зомби и таймер. Победи любым способом: чекпоинты, все соперники или все зомби.</p>
+<div id="car"><button id="prev" data-l="Предыдущая машина">◀</button><div><b id="name"></b><small id="about"></small></div><button id="next" data-l="Следующая машина">▶</button></div>
+<div id="stats"><small data-i>Скорость</small><span><i></i></span><small data-i>Разгон</small><span><i></i></span><small data-i>Масса</small><span><i></i></span></div>
+<div class="row"><button id="go" class="go" data-i>Заезд</button><button class="free" data-i>Просто кататься</button></div>
+<div class="row small"><button data-lang="ru">RU</button><button data-lang="en">EN</button><button class="pixel" data-i>Пиксели</button><button class="mute"></button></div>
+<small id="help" data-i>Enter: заезд. WASD или стрелки: ехать. Пробел: ручник. E: бонус. R: починить. Esc: меню. Геймпад тоже работает.</small></div>
 <div id="note" hidden><b></b><span></span></div><pre id="debug" hidden></pre>
-<div class="pad" id="padL"><button data-k="L" aria-label="Влево">◀</button><button data-k="R" aria-label="Вправо">▶</button></div>
-<div class="pad" id="padR"><button data-k="H">Ручник</button><button data-k="B">Тормоз</button><button data-k="G" id="gas">Газ</button></div>
-<div id="keys">Enter: заезд. WASD или стрелки: ехать. Пробел: ручник. R: починить. T: заново. 1, 2, 3: краш-тест. Q: замедление. M: звук.</div>
+<button id="use" hidden><b></b></button>
+<div class="pad" id="padL"><button data-k="L" data-l="Влево">◀</button><button data-k="R" data-l="Вправо">▶</button></div>
+<div class="pad" id="padR"><button data-k="H" data-i>Ручник</button><button data-k="B" data-i>Тормоз</button><button data-k="G" id="gas" data-i>Газ</button></div>
 <div id="msg">Строю район…</div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

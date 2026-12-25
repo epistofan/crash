@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "itch": "vite build && node tools/itch.js",
     "preview": "vite preview --host",
     "test": "node proto/test/phys.test.js && node --test test/*.test.js"
   },

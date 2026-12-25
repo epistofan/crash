@@ -3,7 +3,7 @@ import { max, min, sat } from './math.js';
 import { rate } from './camera.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-export const sound = { on: true, ac: null, last: 0,
+export const sound = { on: true, ac: null, last: 0, roared: 0, throats: 0,
   start() {
     if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -19,7 +19,20 @@ export const sound = { on: true, ac: null, last: 0,
   hit(type, f, q, g, a, d, at = 0) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.001, t + a + d); s.connect(b).connect(e).connect(this.out); s.start(t, Math.random()); s.stop(t + a + d + .05); },
   tone(f, g, d, at = 0, type = 'sine', f2 = f) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(e).connect(this.out); o.start(t); o.stop(t + d); },
   crash(v) { const k = sat(v / 26), st = 1 / rate(); this.tone(95, .5 + .5 * k, .18 + .3 * k, 0, 'sine', 32); this.hit('lowpass', 900 + 2400 * k, .6, .5 + k, .002, .12 + .45 * k); const n = 3 + k * 16 | 0; for (let i = 0; i < n; i++) this.hit('bandpass', rnd(350, 2600), rnd(3, 14), rnd(.4, 1.3) * (.4 + k), .001, rnd(.03, .14), Math.random() ** 1.6 * (.08 + .5 * k) * min(st, 2.2)); },
-  splat(g) { this.hit('lowpass', 700, 1.5, g * 1.1, .002, .16); this.hit('bandpass', rnd(300, 600), 4, g, .004, .1, .04); this.tone(150, g * .5, .14, 0, 'sine', 48); if (Math.random() < .5) this.tone(rnd(190, 260), g * .16, .35, .02, 'sawtooth', rnd(70, 110)); },
+  splat(g) { this.hit('lowpass', 700, 1.5, g * 1.1, .002, .16); this.hit('bandpass', rnd(300, 600), 4, g, .004, .1, .04); this.tone(150, g * .5, .14, 0, 'sine', 48); this.growl(g); },
+  /* рык: хриплая пила, дрожащая 20-35 раз в секунду, через два резонанса глотки, рот раскрывается и закрывается. Голос у каждого свой */
+  growl(g) {
+    const ac = this.ac; if (!ac || g < .05) return; const t = ac.currentTime + .03; if (t - this.roared < .09 || this.throats >= 5) return; this.roared = t; this.throats++;
+    const d = rnd(.45, .85), f = rnd(62, 120), size = rnd(.85, 1.2), env = ac.createGain(), rasp = ac.createGain(), lfo = ac.createOscillator(), depth = ac.createGain(), src = ac.createOscillator(), low = ac.createOscillator(), air = ac.createBufferSource(), breath = ac.createGain();
+    src.type = 'sawtooth'; low.type = 'square'; for (const [o, k] of [[src, 1], [low, .503]]) { o.frequency.setValueAtTime(f * k, t); o.frequency.linearRampToValueAtTime(f * k * rnd(1.25, 1.6), t + d * .25); o.frequency.exponentialRampToValueAtTime(f * k * .6, t + d); o.connect(rasp); }
+    air.buffer = this.noise; breath.gain.value = .35; air.connect(breath).connect(rasp); rasp.gain.value = .55; lfo.type = 'triangle'; lfo.frequency.setValueAtTime(rnd(26, 36), t); lfo.frequency.linearRampToValueAtTime(rnd(16, 22), t + d); depth.gain.value = .45; lfo.connect(depth).connect(rasp.gain);
+    for (const [from, open, shut, q, v] of [[320, 720, 300, 5, 1], [900, 1250, 750, 7, .55]]) { const b = ac.createBiquadFilter(), m = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(from * size, t); b.frequency.linearRampToValueAtTime(open * size, t + d * .3); b.frequency.linearRampToValueAtTime(shut * size, t + d); m.gain.value = v; rasp.connect(b).connect(m).connect(env); }
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(g * 1.5, t + .05); env.gain.setValueAtTime(g * 1.5, t + d * .45); env.gain.exponentialRampToValueAtTime(.001, t + d); env.connect(this.out);
+    for (const o of [src, low, lfo]) { o.start(t); o.stop(t + d + .02); } air.start(t, Math.random()); air.stop(t + d + .02); src.onended = () => { this.throats--; env.disconnect(); };
+  },
+  boing() { this.tone(120, .5, .35, 0, 'sine', 420); this.hit('lowpass', 500, .8, .6, .002, .2); },
+  whoosh() { this.hit('bandpass', 700, .8, .9, .25, .9); this.tone(70, .4, .8, 0, 'sawtooth', 210); },
+  ice() { for (let i = 0; i < 5; i++) this.tone(1200 + i * 380, .12, .5, i * .07, 'triangle'); },
   beep(f) { this.tone(f, .35, f > 600 ? .6 : .22, 0, 'square'); },
   post(g) { this.hit('bandpass', 480, 7, g, .001, .3); this.tone(210, g * .3, .5, 0, 'triangle', 165); this.tone(523, g * .12, .7, .01, 'triangle', 500); },
   glass(g) { for (let i = 0; i < 9; i++) this.tone(rnd(2400, 7200), g * .07, rnd(.05, .3), Math.random() * .25, 'triangle'); this.hit('highpass', 4200, .7, g * .5, .002, .22); },

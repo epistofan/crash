@@ -29,7 +29,7 @@ export const REPAIR = { time: .9, speed: 7 };  // ремонт, с, и как б
 export const CAMERA = { fov: 56, fovPortrait: 72, dist: 6.4, distPerSpeed: .05, portraitK: 1.2, height: .75, pitch: .27, minPitch: .06, maxPitch: 1.2, minZoom: .55, maxZoom: 2.2, turn: 3.2, follow: 12, idle: 2.2, shake: .28, slow: .16, lift: 1.1 };   // lift - насколько приподняться, когда прижало к стене, м
 /* чёткость картинки: точек на пиксель, не больше max; если кадр дольше slow, мс, снижаем шагами до min */
 export const PIXELS = { max: 1.75, maxPhone: 1.5, min: 1, step: .2, slow: 18.5, wait: 1.5 };
-export const STEER = { press: 7, release: 12 }; // скорость поворота руля с кнопок
+export const STEER = { press: 7, release: 12, dead: .14, curve: 1.4 }; // скорость поворота руля с кнопок
 
 /* ---- фонари: snap - с какой скорости ломаются, м/с; drag - какую долю скорости отнимают у маслкара; dent - вмятина, м; harm - урон ---- */
 export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
@@ -52,3 +52,10 @@ export const PERS = {
 };
 export const RIVAL = { gang: 2, turnBack: 25, far: 95, bored: 150, corner: 10.5, brake: 7, repairs: 1, mend: 3, flee: 15, hang: 3.5, idle: 9, idleStep: 7, hide: 130,        // gang - сколько наседают на игрока сразу; idle - секунд на одном месте до возврата на трассу
   ram: 4, ramTime: .3, ramTimeMax: 6, wreckTime: 20, wreckPts: 3000, win: 10000, blame: 6, launch: [2, 6.5] };
+
+/* ---- бонусы: turbo, heavy, freeze - сколько секунд действуют; push - прибавка разгона, м/с²; top - до какой скорости; jump - толчок вверх, м/с; mass - во сколько раз тяжелее; back - через сколько ящик вернётся ---- */
+export const BONUS = { turbo: 4, push: 15, top: 55, jump: 8, heavy: 10, mass: 2.6, freeze: 10, reach: 2.6, back: 25, apart: 40 };
+/* ---- повтор: секунд до и после удара, раз в сколько шагов пишем, с какой силы удара (м/с) запоминаем; slow - во сколько раз замедлен сам удар ---- */
+export const REPLAY = { before: 1.8, after: 2.4, every: 2, least: 5, wreck: 25, slow: .22, rest: .6, around: .5 };
+/* пиксельный режим: сколько точек по короткой стороне экрана */
+export const PIXEL_ART = 216;
