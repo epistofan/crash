@@ -220,7 +220,7 @@ export function openEditor({ map: start, factory, at, done }) {
     if (e.type === 'pointercancel') { if (a.was) M = JSON.parse(a.was); ghost = null; dirty = true; return; }
     if (a.add) { const K = KINDS[a.add], o = a.moved && K.rect ? drawn(a.add, a.x, a.z, x, z) : drawn(a.add, x, z, x, z); ghost = null; M.items.push(o); if (K.rect) { tool = 'select'; sel = { t: 'item', i: M.items.length - 1 }; } commit(); return; }
     if (a.moved) { if (a.was) { if (sel.t === 'node') { const p = M.nodes[sel.k], k = Object.keys(M.nodes).find(q => q !== sel.k && hypot(M.nodes[q][0] - p[0], M.nodes[q][1] - p[1]) < 3.5); if (k && !FIXED[sel.k]) { const from = sel.k; sel = { t: 'node', k }; merge(from, k); if (!M.nodes[k]) sel = null; } } else if (sel.t === 'road' && (M.nodes[M.roads[sel.i][0]] + '') === (M.nodes[M.roads[sel.i][1]] + '')) M = JSON.parse(a.was); commit(); } return; }
-    if (a.only) return; if (tool === 'road') return roadClick(x, z, a.r); if (tool === 'route') return routeClick(x, z, a.r); if (tool === 'gate') return a.s ? pickOne(a.s) : gateClick(x, z); if (!a.h) pickOne(a.s || null);
+    if (a.only) return; if (tool === 'road') return roadClick(x, z, a.r); if (tool === 'route') return routeClick(x, z, a.r); if (tool === 'gate') return a.s ? pickOne(a.s) : gateClick(x, z); if (a.h) return; if ((!a.s || a.s.t === 'item' && KINDS[M.items[a.s.i].k].big) && pinned(x, z)) { pickOne(null); return tell('Это закреплено: угловые дома и отбойники сужают стартовую улицу'); } pickOne(a.s || null);
   };
   cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift); cv.addEventListener('dblclick', () => { if (tool === 'road' && chain) endRoad(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -120, 120) * .002), ...px(e)); }, { passive: false });
@@ -238,6 +238,7 @@ export function openEditor({ map: start, factory, at, done }) {
   /* ---- картинка ---- */
   const rect = (x, z, w, d, a, c) => { g.save(); g.translate(x, z); g.rotate(a); if (c) { g.fillStyle = c; g.fillRect(-w / 2, -d / 2, w, d); } else g.strokeRect(-w / 2, -d / 2, w, d); g.restore(); }, dot = (x, z, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, z, r, 0, 7); g.fill(); };
   const label = (t, x, z, size = 12, c = '#231a16', back = '#f6ecd6d9') => { g.save(); g.translate(x, z); g.scale(1 / view.s, 1 / view.s); g.font = `600 ${size}px Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 8; if (back) { g.fillStyle = back; g.fillRect(-w / 2, -size * .7, w, size * 1.4); } g.fillStyle = c; g.fillText(t, 0, .5); g.restore(); };
+  const pinned = (x, z) => city?.PINNED.some(([, cx, cz, hx, hz, a]) => { const dx = x - cx, dz = z - cz; return abs(dx * cos(a) + dz * sin(a)) < hx + 1 && abs(dz * cos(a) - dx * sin(a)) < hz + 1; });
   const rowName = (o, f) => { const n = cuts(o.k, f.w).length - 1; return KINDS[o.k].n + (n > 1 ? ' × ' + n : ''); };
   function drawItem(o, hot) {
     const K = KINDS[o.k], f = full(o), a = (o.a || 0) * RAD, s = view.s, thin = 1 / s; if (o.k === 'barrel') { for (let i = 0; i < f.n; i++) { const u = i === 2 ? .33 : i * .66, v = i === 2 ? .58 : 0; dot(o.x + u * cos(a) - v * sin(a), o.z + u * sin(a) + v * cos(a), max(.35, 1.6 / s), K.c); } if (hot) ring(o, f, a); return; }
@@ -269,6 +270,10 @@ export function openEditor({ map: start, factory, at, done }) {
     drawRoads();
     if (city) { for (const t of city.TREES) if (!t[4] && seen(t[0], t[1], 3)) dot(t[0], t[1], 1.7 * t[2], ['#35573a', '#7c9a48', '#5d7d3c', '#56713a'][t[3]]); }
     for (const o of items) if (o.k === 'forest' || o.k === 'glade') { g.strokeStyle = o.k === 'forest' ? '#1d3a22' : '#e8f0a0'; g.lineWidth = 1.5 / s; g.setLineDash([6 / s, 5 / s]); const f = full(o); rect(o.x, o.z, f.w, f.d, (o.a || 0) * RAD); g.setLineDash([]); }
+    if (city) for (const [, x, z, hx, hz, a, , , , mat] of city.PINNED) {                                        // закреплено у старта: угловые дома, отбойники, стена краш-теста
+      if (mat) { rect(x, z, hx * 2, max(hz * 2, 2 / s), a, mat === 'hazard' ? '#c6281c' : '#a59b8b'); continue; }
+      rect(x, z, hx * 2, hz * 2, a, KINDS.panel.c); g.strokeStyle = '#231a16'; g.lineWidth = 1 / s; rect(x, z, hx * 2, hz * 2, a); if (s > 4) label('Угловой дом', x, z, 11);
+    }
     items.forEach((o, i) => { const K = KINDS[o.k]; if (K.g === 'ground' || o.k === 'forest' || o.k === 'glade') return; if (seen(o.x, o.z, 60)) drawItem(o, false); });
     if (city) { for (const [x, z, a, dir] of city.ARROWS) { rect(x, z, 3.6, max(.9, 3 / s), a, '#e0a21c'); if (s > 5) { g.save(); g.translate(x, z); g.rotate(a); g.fillStyle = '#231a16'; g.beginPath(); g.moveTo(-dir, -.35); g.lineTo(dir * 1.2, 0); g.lineTo(-dir, .35); g.fill(); g.restore(); } } if (s > 2.5) for (const b of city.BLOCKS) if (b[9] === 'lamp' && seen(b[1], b[2], 2)) dot(b[1], b[2], max(.4, 1.6 / s), '#f2d58a'); }
     if (s > 4) for (const o of items) { const K = KINDS[o.k], f = full(o); if (K.g !== 'ground' && K.g !== 'nature' && max(f.w, f.d) * s > 60 && seen(o.x, o.z, 5)) label(rowName(o, f), o.x, o.z, 11); }

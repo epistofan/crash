@@ -53,6 +53,8 @@ export function compose(map) {
   }
   solid('box', CRASH.wall + 1, CRASH.z, 1, 7, 0, 0, 3.2, 3.2, 'hazard');
 
+  const PINNED = BLOCKS.filter(b => b[8] < 40);  // закреплённое без границы: редактор показывает, но двигать не даёт
+
   /* ---- вещи ---- */
   const items = map.items.map(full), late = k => items.filter(o => o.k === k), rad = o => (o.a || 0) * PI / 180;
   for (const o of items) if (KINDS[o.k].build) KINDS[o.k].build(brush(o.x, o.z, rad(o)), o);
@@ -103,5 +105,5 @@ export function compose(map) {
     const x = u + rnd(-1.4, 1.4), z = v + rnd(-1.4, 1.4), d = Math.max(abs(x), abs(z)) - EDGE; if (d < .9 || d > 22) continue;
     TREES.push([x, z, rnd(.9, 1.35) * (1 + d * .018), rnd(0, 1) < .2 ? 1 : 0, d > 7 ? 1 : 0]); if (d < 4 && rnd(0, 1) < .5) TREES.push([x + rnd(-2, 2), z + rnd(-2, 2), rnd(.5, .9), 3, 1]);
   }
-  return { NODES, ROADS, LINKS, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, ROUTE: [...map.route], GATES: map.gates.map(g => [...g]) };
+  return { NODES, ROADS, LINKS, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, PINNED, ROUTE: [...map.route], GATES: map.gates.map(g => [...g]) };
 }
