@@ -7,10 +7,12 @@ export const LOOK = {
   muscle: { hood: [2.36, .80], cowl: [.98, .98], rf: [.28, 1.27], rr: [-.62, 1.28], rg: [-1.42, 1.0], deck: [-2.38, .92], doors: [[-.52, .88]], cw: .46, stripe: true },
   suv: { hood: [2.42, 1.17], cowl: [1.22, 1.30], rf: [.62, 1.83], rr: [-2.0, 1.85], rg: [-2.30, 1.26], deck: [-2.41, 1.18], doors: [[.12, 1.05], [-.90, .10]], cw: .10 },
   sedan: { hood: [2.54, .86], cowl: [1.15, 1.03], rf: [.42, 1.39], rr: [-.85, 1.40], rg: [-1.62, 1.07], deck: [-2.56, .98], doors: [[.05, 1.0], [-.92, .03]], cw: .16 },
+  hatch: { hood: [1.92, .80], cowl: [.88, .98], rf: [.22, 1.33], rr: [-1.32, 1.33], rg: [-1.74, 1.0], deck: [-1.95, .93], doors: [[-.50, .76]], cw: .40, motor: 1.24, wing: true },
 };
-export function buildCar(kind, paint, stripe = 0xf6ecd6, spikes = false) {
+/* stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
+export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false) {
   const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], hex = c => new THREE.Color(c).toArray();
-  const P = hex(paint), CR = hex(stripe), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
+  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
   const patch = (name, f, nu, nv, col) => { const b = buf(name); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, A = f(u0, v0), B = f(u1, v0), C = f(u1, v1), D = f(u0, v1), c = typeof col === 'function' ? col((u0 + u1) / 2, (v0 + v1) / 2) : col; for (const q of [A, B, C, A, C, D]) { b.p.push(...q); b.c.push(...c); } } };
   const quad = (name, A, B, C, D, nu, nv, col, puff) => patch(name, (u, v) => { const r = [0, 1, 2].map(i => mix(mix(A[i], B[i], u), mix(D[i], C[i], u), v)); if (puff) { const k = 4 * u * (1 - u) * 4 * v * (1 - v); for (let i = 0; i < 3; i++) r[i] += puff[i] * k; } return r; }, nu, nv, col);
@@ -38,7 +40,7 @@ export function buildCar(kind, paint, stripe = 0xf6ecd6, spikes = false) {
     quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, RED);
     const sy = L.cowl[1] - .46; box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
   }
-  const str = z => L.stripe && abs(z) > .09 && abs(z) < .27 ? CR : P;
+  const str = z => stripe !== null && abs(z) > .09 && abs(z) < .27 ? CR : P;
   const top = (name, x0, x1, ny, crown, zw, nu, bump) => { const nz = 18; patch(name, (u, v) => { const x = mix(x0[0], x1[0], u), k = v * 2 - 1, zz = k * (typeof zw === 'function' ? zw(x) : zw); return [x, mix(x0[1], x1[1], u) + crown * (1 - k * k) + (bump ? bump(x, zz) : 0), zz]; }, nu, nz, (u, v) => { const x = mix(x0[0], x1[0], u); return str((v * 2 - 1) * (typeof zw === 'function' ? zw(x) : zw)); }); };
   const zt = x => side(x, edge(x)) - .012;
   const scoop = L.stripe ? (x, z) => .055 * smooth(1.15, 1.25, x) * (1 - smooth(1.8, 2.1, x)) * (1 - smooth(.22, .34, abs(z))) : null;
@@ -57,7 +59,8 @@ export function buildCar(kind, paint, stripe = 0xf6ecd6, spikes = false) {
   quad('body', [-bx + .1, lo + .1, -.6], [bx - .1, lo + .1, -.6], [bx - .1, lo + .1, .6], [-bx + .1, lo + .1, .6], 14, 4, DK);
   quad('body', [L.cowl[0], lo + .1, -.82], [L.cowl[0], lo + .1, .82], [L.cowl[0], L.cowl[1], .82], [L.cowl[0], L.cowl[1], -.82], 4, 3, IN);
   box('body', L.cowl[0] - .16, L.cowl[1] - .14, 0, .14, .09, .72, IN); quad('body', [L.rg[0], .5, -.72], [L.rg[0], .5, .72], [L.rg[0], L.rg[1] - .02, .72], [L.rg[0], L.rg[1] - .02, -.72], 3, 2, IN);
-  box('body', 1.55, .56, 0, .38, .17, .24, MET, 3); box('body', 1.55, .75, 0, .2, .035, .3, RED, 2); box('body', 2.12, .56, 0, .03, .18, .42, DK, 3);
+  const mx = L.motor ?? 1.55; box('body', mx, .56, 0, .38, .17, .24, MET, 3); box('body', mx, .75, 0, .2, .035, .3, RED, 2); box('body', mx + .57, .56, 0, .03, .18, .42, DK, 3);
+  if (L.wing) box('body', L.rr[0] - .10, L.rr[1] + .02, 0, .14, .022, W * .62, P, 3);                          // козырёк над задним стеклом
   const out = {}; for (const [n, b] of Object.entries(parts)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.computeVertexNormals(); g.computeBoundingBox(); out[n] = g; } return out;
 }
 export function mergeGeo(list, tags) {         // tags: числа для атрибута part, по одному на кусок

@@ -10,17 +10,23 @@ import { drawDriver } from './driver.js';
 import { putWheel } from './wheels.js';
 
 export function addCarMesh(scene, c, paint, stripe, spikes) {
-  c.paint = paint; c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.geo = buildCar(c.kind, paint, stripe, spikes); c.g = new THREE.Group();
+  c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.g = new THREE.Group();
+  c.skin = [false, true].map(gl => { const m = new THREE.Mesh(undefined, gl ? c.mats.glass : c.mats.body); m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; c.g.add(m); return m; });
+  paintCar(c, paint, stripe, spikes); c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
+}
+/* построить кузов заново в других цветах; оторванные детали старого к этому времени должны быть убраны */
+export function paintCar(c, paint, stripe, spikes) {
+  if (c.geo) for (const g of Object.values(c.geo)) g.dispose();
+  c.paint = paint; c.geo = buildCar(c.kind, paint, stripe, spikes);
   const parts = Object.entries(c.geo).map(([n, g]) => [n === 'body' ? BODY : +n.slice(1), g]), L = LOOK[c.kind], hinge = c.mats.u.uHinge.value;
   for (const [p, g] of parts) if (p < 8) {     // петля: вокруг неё болтается оторванное наполовину
     const b = g.boundingBox;
     if (p === PART.HOOD) hinge[p].set(...L.cowl, 0); else if (p === PART.TRUNK) hinge[p].set(...L.rg, 0); else if (p >= PART.DOOR_FL) hinge[p].set(b.max.x, .6, p & 1 ? .95 : -.95); else hinge[p].set((b.min.x + b.max.x) / 2, .45, .8);
   }
-  for (const gl of [false, true]) {
-    const list = parts.filter(([p]) => (p >= PART.GLASS_F && p <= PART.GLASS_RT) === gl), m = new THREE.Mesh(mergeGeo(list.map(e => e[1]), list.map(e => e[0])), gl ? c.mats.glass : c.mats.body); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 4);
-    m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; c.g.add(m);
-  }
-  c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
+  c.skin.forEach((m, i) => {
+    const list = parts.filter(([p]) => (p >= PART.GLASS_F && p <= PART.GLASS_RT) === !!i); m.geometry.dispose();
+    m.geometry = mergeGeo(list.map(e => e[1]), list.map(e => e[0])); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 4);
+  });
 }
 /* состояние прошлого шага, между ним и текущим рендер интерполирует */
 export function savePose(c) { for (let i = 0; i < 3; i++) c.pp[i] = c.p[i]; for (let i = 0; i < 4; i++) c.pq[i] = c.q[i]; if (c.soft || c.dirty) c.pd.set(c.d); }
