@@ -1,9 +1,10 @@
 /* Один шаг игры целиком: машины, фонари, зомби, соперники, правила. Без three.js, поэтому заезд можно прогнать в тестах.
-   g: { me, rivals, fighters, cars, peds, left }; on - что показать: snapped, fell, splat, again, wreck, put */
+   g: { me, rivals, fighters, cars, peds, left }; on - что показать: snapped, fell, splat, again, bang, wreck, put */
 import { DT, PEDS, RIVAL as R, PERS, COURSE } from './config.js';
 import { stepWorld } from './step.js';
 import { EV, noseHit, afterStep, stepRepair } from './damage.js';
 import { snapPosts, stepPosts } from './posts.js';
+import { stepBarrels } from './barrels.js';
 import { stepPeds, placePed } from './peds.js';
 import { race, NEWS, beforeStep, stepRace, rammed, wrecked } from './rules.js';
 import { T } from './text.js';
@@ -11,7 +12,7 @@ import { stepBonus } from './bonus.js';
 import { driveRivals, holdRivals, launch, rescue } from './rivals.js';
 
 export function stepRound(g, gas, on) {
-  const { me, rivals, fighters, cars, peds } = g, racing = race.on, held = race.held; me.hp = me.health; me.gate = race.lap * COURSE.gates.length + race.gate;
+  const { me, rivals, fighters, cars, peds } = g, racing = race.on, held = race.held; stepBarrels(g, DT, on); me.hp = me.health; me.gate = race.lap * COURSE.gates.length + race.gate;
   beforeStep(me, DT); stepBonus(me, DT); if (racing) driveRivals(rivals, fighters, me, peds, cars);
   EV.length = 0; snapPosts(cars, DT, on.snapped); stepWorld(cars, DT); stepPosts(DT, on.fell);
   if (racing) for (const e of EV) if (e.t === 'crash' && e.foe && e.c.sturdy && e.foe.sturdy) {

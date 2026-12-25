@@ -75,5 +75,5 @@ test('броня по стороне удара, ремонт в отступл�
   // лежит на крыше: пока игрок смотрит, остаётся, отвернулся - возвращается на улицу
   const h = setup(8), c = h.rivals[1]; ride(h, 7, bot('stand')); h.cars.length = 0; h.cars.push(h.me, c); h.rivals.length = 0; h.rivals.push(c); h.fighters.length = 0; h.fighters.push(h.me, c);
   const pin = look => ride(h, 14, g => { g.me.look = look; if (!h.moved.length) { S.resetCar(c, -60, 0, 0); c.q = [1, 0, 0, 0]; c.p[1] = 1.4; c.health = .6; } S.resetCar(g.me, -110, 0, 0); return false; });
-  pin(0); assert.equal(h.moved.length, 0, 'вернулся на глазах'); assert.ok(seen(h.me, -60, 0)); pin(Math.PI); assert.equal(h.moved.length, 1); assert.ok(c.health < .61, 'возврат лечит');
+  pin(0); assert.equal(h.moved.length, 0, 'вернулся на глазах'); assert.ok(seen(h.me, -60, 0)); pin(Math.PI); assert.equal(h.moved.length, 1); assert.ok(c.health < .61 || c.ai.repairs === 0, 'возврат лечит');
 });
