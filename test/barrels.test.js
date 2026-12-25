@@ -19,6 +19,12 @@ function scene(seed, foes = 0) {
 const run = (g, seconds, each = () => { }) => { for (let t = 0; t < seconds * 120; t++) { each(t); stepRound(g, false, g.on); NEWS.length = 0; } };
 const alone = () => barrels.filter(b => barrels.every(o => o === b || hypot(at(o).cx - at(b).cx, at(o).cz - at(b).cz) > BARREL.radius)), group = () => barrels.filter(b => barrels.filter(o => hypot(at(o).cx - at(b).cx, at(o).cz - at(b).cz) < 1).length === 3);
 
+/* откуда бочку можно сбить с ходу: 7 м разгона до неё и 30 м свободных после; null - места нет */
+function runway(b, from) {
+  const s = at(b), near = solids.filter(o => o !== s && o.y0 < 2 && hypot(o.cx - s.cx, o.cz - s.cz) < 34 + hypot(o.hx, o.hz)), hits = (o, x, z) => { const dx = x - o.cx, dz = z - o.cz, r = 2.2; return o.t === 'cyl' ? hypot(dx, dz) < o.hx + r : Math.abs(dx * o.cs + dz * o.sn) < o.hx + r && Math.abs(dz * o.cs - dx * o.sn) < o.hz + r; };
+  for (let k = 0; k < 42; k++) { const a = from + k * .15; let ok = true; for (let t = -7; ok && t <= 30; t++) ok = !near.some(o => hits(o, s.cx + cos(a) * t, s.cz + sin(a) * t)); if (ok) return a; }
+  return null;
+}
 test('бочки раскиданы по всей карте и ничего не задевают', () => {
   setup(1); assert.ok(barrels.length > 80, barrels.length); for (const sx of [-1, 1]) for (const sz of [-1, 1]) assert.ok(barrels.filter(b => at(b).cx * sx > 0 && at(b).cz * sz > 0).length > 12);
   assert.ok(alone().length > 5 && group().length > 20);
@@ -26,8 +32,8 @@ test('бочки раскиданы по всей карте и ничего н�
 });
 test('удар с ходу взрывает: машина цела, подброшена и чаще всего не на крыше; шагом бочка держит', () => {
   let over = 0, n = 0; const g = scene(2);
-  for (const b of alone().slice(0, 6)) for (const v of [8, 20, 40]) for (const side of [0, .9]) {
-    standPosts(); g.log.length = 0; const s = at(b); let a = n * 1.1; while ([-1.5, 0, 1.5].some(w => clearPart(s.cx - cos(a) * 7 - sin(a) * w, .5, s.cz - sin(a) * 7 + cos(a) * w, s.cx + cos(a) * 30 - sin(a) * w, .5, s.cz + sin(a) * 30 + cos(a) * w) < 1)) a += .3; const x = cos(a), z = sin(a); S.resetCar(g.me, s.cx - x * 4 - z * side, s.cz - z * 4 + x * side, a, v); let top = 0;
+  for (const b of alone().filter(b => runway(b, 0) !== null).slice(0, 6)) for (const v of [8, 20, 40]) for (const side of [0, .9]) {
+    standPosts(); g.log.length = 0; const s = at(b); const a = runway(b, n * 1.1), x = cos(a), z = sin(a); S.resetCar(g.me, s.cx - x * 4 - z * side, s.cz - z * 4 + x * side, a, v); let top = 0;
     run(g, .3, () => { g.me.in.thr = 0; top = Math.max(top, g.me.p[1]); }); const i = `${v} м/с, ${side}: высота ${top.toFixed(2)}, здоровье ${g.me.health.toFixed(2)}`;
     assert.equal(g.log.filter(q => q[0] === b).length, 1, i); assert.equal(g.log[0][1], g.me); assert.ok(b.down && !cellAt(s.cx, s.cz).includes(b.id)); assert.ok(g.me.health > .4 && g.me.health < 1 && top > .15 && top < 4 && g.me.p.every(Number.isFinite), i);
     run(g, 2, () => { g.me.in.thr = 0; g.me.in.brk = 1; }); n++; if (qrot(g.me.q, [0, 1, 0])[1] < .3) over++;

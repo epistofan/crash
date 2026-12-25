@@ -5,7 +5,7 @@ import { solids, cellAt, uOf, vOf, topOf } from './world.js';
 import { EDGE, NODES } from './city.js';
 import { newWay, route, advance, straight, fits, offRoad } from './nav.js';
 
-const wrap = a => a - Math.round(a / 6.283185) * 6.283185, rnd01 = () => Math.random(), NODE = Object.values(NODES);
+const wrap = a => a - Math.round(a / 6.283185) * 6.283185, rnd01 = () => Math.random(), nodes = () => Object.values(NODES);
 /* mode: launch, wait, hunt, gap (на разгон), back (сдаёт назад), mend (чинится). job: car, ped, gate, flee - за чем едет */
 export function makeAI(id) {
   return { id, mode: 'wait', t: 3, stuck: 0, lost: 0, side: 1, sw: 0, gx: 0, gz: 0, job: '', pick: 0, fresh: false, target: null, ped: null, spot: { p: [0, 0, 0], v: [0, 0, 0], health: 1 },
@@ -91,7 +91,7 @@ function pickTarget(c, fighters, me, peds) {
 /* бежать чиниться туда, где никого */
 function runAway(c, fighters) {
   let best = -1e9, X = 0, Z = 0;
-  for (const [x, z] of NODE) { let d = 200; for (const o of fighters) if (o !== c && o.health > 0) d = min(d, hypot(o.p[0] - x, o.p[2] - z)); d -= hypot(c.p[0] - x, c.p[2] - z) * .6; if (d > best) { best = d; X = x; Z = z; } }
+  for (const [x, z] of nodes()) { let d = 200; for (const o of fighters) if (o !== c && o.health > 0) d = min(d, hypot(o.p[0] - x, o.p[2] - z)); d -= hypot(c.p[0] - x, c.p[2] - z) * .6; if (d > best) { best = d; X = x; Z = z; } }
   c.ai.job = 'flee'; c.ai.flee = 0; c.ai.ped = null; c.ai.mode = 'hunt'; point(c.ai, X, Z);
 }
 /* решает, что делать; возвращает true, когда пора чинить кузов */

@@ -11,6 +11,9 @@ export const KINDS = {
     top: [.60, .66, .97, 1, .76, .64, .54], feel: { front: 1.02, rear: 1.08, lean: .92, turn: 1, hand: 1, spin: .94, gears: 4, red: 5600, pull: 1 } },
   suv: { half: [2.52, .82, 1.02], cy: 1.06, wheelR: .40, wheelW: .26, axF: 1.52, axR: -1.50, track: .86, mass: 2550, power: 230, vmax: 49, grip: .96, brake: .88, steer: .56, cgY: .74, drive: .5, susp: .29, doorX: .40, rear: true,
     top: [.94, 1, 1, 1, .86, .66, .60], feel: { front: .98, rear: 1.08, lean: 1, turn: .85, hand: .85, spin: .93, gears: 5, red: 5400, pull: 1 } },
+  // своей машины в пробнике нет: короткий хэтчбек, числа подобраны заездами
+  hatch: { half: [2.02, .59, .90], cy: .77, wheelR: .31, wheelW: .21, axF: 1.26, axR: -1.24, track: .74, mass: 1080, power: 150, vmax: 58, grip: 1.08, brake: 1, steer: .62, cgY: .46, drive: 0, susp: .21, doorX: .10, rear: false,
+    top: [.66, .97, 1, .99, .78, .64, .54], feel: { front: 1.06, rear: 1.05, lean: .82, turn: 1.25, hand: 1.15, spin: 1, gears: 5, red: 7200, pull: 1 } },
 };
 
 /* ---- что отваливается: loose - болтается, off - отрывается (смятие, м), bang - с какой силы удара (м/с) ---- */
@@ -47,8 +50,8 @@ export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5],
 export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
-/* ---- чекпоинты: точки по порядку, круг начинается и кончается на перекрёстке у старта ---- */
-export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [[-5, 0], [50, -44], [115, -88], [180, 0], [115, 92], [50, 92], [-5, 92], [-60, 46]] };
+/* ---- чекпоинты: gates - точки по порядку, laps - круги. Их, круг заезда и всю карту задаёт src/map.json ---- */
+export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [] };
 
 /* ---- соперники ----
    me - тяга к игроку, м; z - любовь к зомби; cp - как часто едет по чекпоинтам; sw - насколько жмётся к соседу на старте; brave - при каком здоровье бежит чиниться */

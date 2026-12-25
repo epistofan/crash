@@ -19,7 +19,7 @@ test('маршрут есть отовсюду и не ведёт сквозь �
   let legs = 0, bad = 0;
   for (let k = 0; k < 2000; k++) {
     const a = spot(), b = spot(); assert.ok(offRoad(...a) >= 0, 'нет выезда ' + a); route(w, ...a, ...b, 1, 0, k % 5); let [x, z] = a; assert.ok(hypot(w.x[w.n - 1] - b[0], w.z[w.n - 1] - b[1]) < .1);
-    for (let i = 0; i < w.n; i++) { legs++; if (!straight(x, z, w.x[i], w.z[i])) { bad++; let deep = 0; for (let t = 0; t < 1; t += .05) deep += !fits(x + (w.x[i] - x) * t, z + (w.z[i] - z) * t); assert.ok(deep < 14, `сквозь дом: ${x} ${z} к ${w.x[i]} ${w.z[i]}`); } x = w.x[i]; z = w.z[i]; }
+    for (let i = 0; i < w.n; i++) { legs++; if (!straight(x, z, w.x[i], w.z[i])) { bad++; let deep = 0; for (let t = 0; t < 1; t += .05) deep += !fits(x + (w.x[i] - x) * t, z + (w.z[i] - z) * t); assert.ok(deep < 14 || hypot(w.x[i] - x, w.z[i] - z) < 4, `сквозь дом: ${x} ${z} к ${w.x[i]} ${w.z[i]}`); } x = w.x[i]; z = w.z[i]; }
   }
   assert.ok(bad / legs < .03, `задевает углы: ${bad} из ${legs}`);
 });

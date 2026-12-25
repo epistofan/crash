@@ -5,13 +5,16 @@ import { abs, max, min, hypot, ceil, clamp } from './math.js';
 
 const SIDE = 384, HALF = SIDE / 2, PAD = 1.5, cellOf = (x, z) => clamp(Math.round(x + HALF), 1, SIDE - 2) * SIDE + clamp(Math.round(z + HALF), 1, SIDE - 2);
 const free = new Uint8Array(SIDE * SIDE), field = new Int16Array(SIDE * SIDE), AROUND = [1, -1, SIDE, -SIDE, SIDE + 1, SIDE - 1, 1 - SIDE, -SIDE - 1];     // field - сколько клеток до улицы
-const KEYS = Object.keys(NODES), COUNT = KEYS.length, NX = KEYS.map(k => NODES[k][0]), NZ = KEYS.map(k => NODES[k][1]), num = k => KEYS.indexOf(k);
-const EDGES = ROADS.map(([a, b, width]) => ({ a: num(a), b: num(b), width })), NEXT = KEYS.map(k => LINKS[k].map(l => ({ to: num(l.to), len: l.len })));
+let COUNT = 0, NX, NZ, EDGES, NEXT, cost, from, shut;                                                         // граф числами: перекрёстки по номерам
+function count() {
+  const KEYS = Object.keys(NODES), num = k => KEYS.indexOf(k); COUNT = KEYS.length; NX = KEYS.map(k => NODES[k][0]); NZ = KEYS.map(k => NODES[k][1]);
+  EDGES = ROADS.map(([a, b, width]) => ({ a: num(a), b: num(b), width })); NEXT = KEYS.map(k => LINKS[k].map(l => ({ to: num(l.to), len: l.len }))); cost = new Float32Array(COUNT); from = new Int16Array(COUNT); shut = new Uint8Array(COUNT);
+}
 
-/* строится один раз, после buildCity(). Фонари и бочки не в счёт: их сносят */
+/* строится после buildCity(), заново на каждую новую карту. Фонари и бочки не в счёт: их сносят */
 export function buildNav() {
   const list = [], queue = new Int32Array(SIDE * SIDE); let tail = 0;
-  free.fill(1); field.fill(-1);
+  count(); free.fill(1); field.fill(-1);
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
     const x = i - HALF, z = j - HALF; if (abs(x) > EDGE - PAD || abs(z) > EDGE - PAD) { free[i * SIDE + j] = 0; continue; }
     const n = nearby(x - PAD, x + PAD, z - PAD, z + PAD, list);
@@ -54,7 +57,7 @@ function down(w, x, z) {
     if (b === k) break; k = b; if (s % 4 === 0 || field[k] === 0) put(w, (k / SIDE | 0) - HALF, k % SIDE - HALF);
   }
 }
-const cost = new Float32Array(COUNT), from = new Int16Array(COUNT), shut = new Uint8Array(COUNT), tail = newWay();
+const tail = newWay();
 /* fx, fz - куда смотрит машина: разворот на улице стоит дорого; taste - у каждого свои любимые улицы */
 export function route(w, x, z, tx, tz, fx = 0, fz = 0, taste = 0) {
   w.n = w.i = 0; tail.n = 0; down(w, x, z); down(tail, tx, tz);

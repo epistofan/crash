@@ -8,7 +8,7 @@ import { qrot } from '../src/math.js';
 const DT = 1 / 120;
 function car(kind, x, z, yaw, v) { S.reset(); buildYard(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
 
-for (const kind of ['muscle', 'sedan', 'suv']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
   const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
   for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
     c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);

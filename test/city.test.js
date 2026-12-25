@@ -2,11 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
-import { buildCity, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
+import { buildCity, useMap, FACTORY, ROUTE, ARROWS, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
 import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby } from '../src/world.js';
 import { initPosts, snapPosts } from '../src/posts.js';
 import { startRepair, stepRepair } from '../src/damage.js';
 import { qrot } from '../src/math.js';
+import { COURSE } from '../src/config.js';
+import { checkMap } from '../src/mapCheck.js';
+import { readMap, mapText } from '../src/mapFile.js';
+import GLUSHKOVO from './glushkovo.json' with { type: 'json' };
 
 const DT = 1 / 120, { hypot, abs, atan2, max, min, cos, sin } = Math;
 function car(kind, x, z, yaw, v) { S.reset(); buildCity(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
@@ -38,7 +42,7 @@ test('граф связный, на осях дорог и на старте н�
   assert.equal(seen.size, Object.keys(NODES).length, 'есть отрезанный перекрёсток');
   for (const [a, b, width] of ROADS) {
     const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz);
-    for (let t = 0; t <= l; t += .5) for (let s = -width / 2; s <= width / 2; s += .5) { const x = ax + dx / l * t - dz / l * s, z = az + dz / l * t + dx / l * s; if (walled(x, z)) assert.fail(`${a}-${b}: занято в ${x.toFixed(1)}, ${z.toFixed(1)}`); }
+    for (let t = 0; t <= l; t += .5) for (let s = -width / 2; s <= width / 2; s += .5) { const x = ax + dx / l * t - dz / l * s, z = az + dz / l * t + dx / l * s; if (walled(x, z) && !(abs(s) > 2.6 && ARROWS.some(q => hypot(q[0] - x, q[1] - z) < q[4] + .4))) assert.fail(`${a}-${b}: занято в ${x.toFixed(1)}, ${z.toFixed(1)}`); }
   }
   for (let x = -172; x < START_ROAD.from; x += 1) for (let z = -START_ROAD.wide; z <= START_ROAD.wide; z += 1) assert.ok(!walled(x, z), `старт ${x} ${z}`);
   for (const [x, z] of [...GRID, TARGET]) assert.ok(!walled(x, z));
@@ -52,6 +56,17 @@ test('под каждым нарисованным домом и моделью 
   for (const [name, x, z] of PROPS) if (name !== 'playground') assert.ok(under(x, z, 1), name);
 });
 
+test('блоки со стрелками: на каждом повороте круга, показывают в сторону следующей улицы и не перекрывают проезд', () => {
+  S.reset(); buildCity(); const at = k => NODES[k]; let turns = 0;
+  ROUTE.forEach((k, i) => {
+    const [px, pz] = at(ROUTE.at(i - 1)), [x, z] = at(k), [nx, nz] = at(ROUTE[(i + 1) % ROUTE.length]), a = atan2(z - pz, x - px), t = turn(atan2(nz - z, nx - x) - a); assert.ok(LINKS[ROUTE.at(i - 1)].some(l => l.to === k), 'нет улицы ' + k);
+    const near = ARROWS.filter(q => hypot(q[0] - x, q[1] - z) < 16); if (abs(t) < .46) return; turns++;
+    assert.ok(near.length >= 2, k + ': нет блоков'); for (const q of near) { assert.equal(q[3], Math.sign(t), k + ': стрелка не туда'); assert.ok((q[0] - x) * cos(a) + (q[1] - z) * sin(a) > -4, k + ': блок не впереди'); }
+  });
+  assert.ok(turns >= 10, 'поворотов ' + turns);
+  for (const [x, z] of COURSE.gates) assert.ok(ARROWS.every(q => hypot(q[0] - x, q[1] - z) > 9), 'блок в чекпоинте');
+});
+
 test('сетка находит те же тела, что и полный перебор', () => {
   S.reset(); buildCity(); let r = 5; const rnd = (a, b) => a + (b - a) * (r = r * 16807 % 2147483647) / 2147483647, list = [];
   for (let i = 0; i < 20000; i++) {
@@ -61,7 +76,7 @@ test('сетка находит те же тела, что и полный пе�
   }
 });
 
-for (const kind of ['muscle', 'sedan', 'suv']) test(`объезд всех улиц в обе стороны: ${kind}`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch']) test(`объезд всех улиц в обе стороны: ${kind}`, () => {
   const c = car(kind, START[0], START[1], 0), m = mind(), left = new Set(ROADS.flatMap(([a, b]) => [a + b, b + a])); let prev = null, at = 'a3', T = 0, near = 0;
   const go = (a, b) => {                       // держаться правее оси, целиться на 9 м вперёд
     const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
@@ -80,14 +95,27 @@ for (const kind of ['muscle', 'sedan', 'suv']) test(`объезд всех ул�
   assert.equal(m.stuck, 0, 'застревала: ' + m.log.join(', ')); console.log(kind, 'весь граф за', (T * DT).toFixed(0), 'с, здоровье', c.health.toFixed(2));
 });
 
-/* имя, x, z, поворот, начальная и предельная скорость, по какой оси и докуда доехать, на какую высоту подняться */
+/* карта из редактора: файл читается и пишется без потерь, мусор отсеивается, проверка ловит то, с чем играть нельзя */
+test('map.json: проверка не находит замечаний, запись и чтение ничего не меняют', () => {
+  assert.deepEqual(checkMap(FACTORY).list.map(p => p.text), []); const m = readMap(mapText(FACTORY)); assert.deepEqual(m, readMap(JSON.parse(mapText(m)))); assert.equal(m.items.length, FACTORY.items.length); assert.deepEqual(m.nodes, FACTORY.nodes);
+});
+test('map.json: чужие поля не проходят, плохая карта не роняет город', () => {
+  for (const bad of ['{}', 'null', '[]', '{"nodes":{},"roads":[],"items":[],"route":[],"gates":[]}', JSON.stringify({ ...FACTORY, nodes: { ...FACTORY.nodes, c3: ['x', 0] } })]) assert.throws(() => readMap(bad)); assert.throws(() => readMap(`{"nodes":{"__proto__":[1,2],"constructor":[1,2]},"roads":[],"items":[],"route":[],"gates":[[0,0]]}`));
+  const m = readMap({ ...FACTORY, laps: 1e9, items: [{ k: 'нет', x: 0, z: 0 }, { k: 'constructor', x: 0, z: 0 }, { k: 'panel', x: 0, z: 1e9 }, { k: 'panel', x: -5, z: 0, w: -4, floors: '<b>', evil: 1 }] }); assert.equal(m.laps, 9); assert.deepEqual(m.items, [{ k: 'panel', x: -5, z: 0, w: 6, d: 12 }]);
+  const { list } = checkMap(m); assert.ok(list.some(p => p.bad && p.text.startsWith('Чекпоинт 1')), 'дом на чекпоинте'); assert.ok(list.some(p => p.text === 'Что-то стоит на дороге')); assert.ok(checkMap({ ...FACTORY, gates: [] }).list[0].bad); assert.ok(checkMap({ ...FACTORY, roads: FACTORY.roads.filter(r => r[0] !== 'b3' && r[1] !== 'b3' || r[3]) }).list.some(p => p.bad));
+  useMap(m); S.reset(); buildCity(); useMap(FACTORY); assert.equal(COURSE.laps, FACTORY.laps); assert.equal(COURSE.gates.length, FACTORY.gates.length);
+});
+
+/* Прыжки проверяют физику на известных трамплинах, поэтому карта здесь своя, замороженная: test/glushkovo.json. src/map.json можно править как угодно.
+   Имя, x, z, поворот, начальная и предельная скорость, по какой оси и докуда доехать, на какую высоту подняться */
 const RUNS = [
   ['прыжок с крыш через улицу', -59, -58, 0, 5, 99, 0, 128, 5], ['заезд на крышу со двора', 6, -25, -Math.PI / 2, 6, 10, 2, -80, 3.5], ['пандус на недострой', 131, -145, Math.PI, 8, 12, 0, 70, 3.5],
-  ['трамплин с недостроя', 84, -150, Math.PI / 2, 3, 14, 2, -100, 4.3, 3.6], ['эстакада на стройке', 104, -163, 0, 10, 12, 0, 155, 1.9], ['рампа в рампу на площади', -30, 71, 0, 13, 14, 0, 18, 1.8],
-  ['холм', -148, 135, 0, 14, 20, 0, -95, 2], ['второй холм', -90, 168, -Math.PI / 2, 10, 14, 2, 125, 1.6], ['двор через арки', -5, -184, Math.PI / 2, 10, 12, 2, -88, 0], ['под плитой недостроя', 70, -139, 0, 8, 8, 0, 110, 0],
+  ['трамплин с недостроя', 84, -150, Math.PI / 2, 3, 14, 2, -100, 4.3, 3.6], ['эстакада на стройке', 104, -163, 0, 10, 12, 0, 155, 1.9], ['рампа в рампу у гаражей', 119, 30, 0, 13, 14, 0, 165, 1.8],
+  ['горка опилок', 74, 121, 0, 14, 20, 0, 137, 2], ['земляной трамплин в лесу', -124, 130, 0, 11, 14, 0, -72, 1.9], ['двор через арки', -5, -184, Math.PI / 2, 10, 12, 2, -88, 0], ['под плитой недостроя', 70, -139, 0, 8, 8, 0, 110, 0],
 ];
-for (const [name, x, z, yaw, v, vmax, axis, to, high, y = 0] of RUNS) test(name, () => {
-  for (const kind of ['muscle', 'sedan', 'suv']) {
+for (const [name, x, z, yaw, v, vmax, axis, to, high, y = 0] of RUNS) test(name, ctx => {
+  useMap(GLUSHKOVO); ctx.after(() => useMap(FACTORY));
+  for (const kind of ['muscle', 'sedan', 'suv', 'hatch']) {
     const c = car(kind, x, z, yaw, v), way = Math.sign(to - c.p[axis]); c.p[1] = y; let top = 0, up = 1, t = 0;
     for (; t < 120 * 14 && (c.p[axis] - to) * way < 0; t++) {
       const f = qrot(c.q, [1, 0, 0]); c.in.thr = hypot(...c.v) < vmax ? 1 : 0; c.in.steer = max(-1, min(1, turn(yaw - atan2(f[2], f[0])) * 2));
@@ -114,7 +142,7 @@ function fieldTo(free, x, z) {
   return f;
 }
 function ahead(f, x, z, steps) {               // точка в steps клетках по дороге к цели; вне поля (на крыше) null
-  let n = cell(x, z); if (!(f[n] >= 0)) return null;
+  let n = cell(x, z); if (!(f[n] >= 0)) { let b = -1; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = cell(x + i, z + j); if (f[k] >= 0 && (b < 0 || f[k] < f[b])) b = k; } if (b < 0) return null; n = b; }      // прижалась к стене
   for (let k = 0; k < steps && f[n] > 0; k++) { let b = n; for (const d of [1, -1, SIDE, -SIDE, SIDE + 1, SIDE - 1, 1 - SIDE, -SIDE - 1]) if (f[n + d] >= 0 && f[n + d] < f[b]) b = n + d; n = b; }
   return [Math.floor(n / SIDE) - SIDE / 2, n % SIDE - SIDE / 2];
 }

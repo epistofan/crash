@@ -38,11 +38,14 @@ canvas.chunky{image-rendering:pixelated}
 #home h1{font-weight:400;font-size:44px;line-height:1;margin:0;color:var(--red)}#home p{margin:8px 0 14px;font-size:14px}
 #car{display:flex;align-items:center;gap:10px;margin-bottom:10px}#car>div{flex:1;text-align:center}#car button{width:52px;padding:0;font-size:20px}#name{display:block;font-weight:400;font-size:26px;line-height:1.1}#about{font-size:13px}
 #stats{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;margin-bottom:14px}#stats small{font-size:13px}#stats span{height:9px;background:#231a1633}#stats i{display:block;height:100%;background:var(--red)}
-.row{display:flex;gap:6px;margin-bottom:6px}.row button{flex:1;padding:0 8px}.row .go{flex:1.3;font-size:20px;min-height:54px}.row.small button{font-size:14px}#help{display:block;font-size:12px;line-height:1.4;margin-top:8px}
+.row{display:flex;gap:6px;margin-bottom:6px}.row button{flex:1;padding:0 8px}.row .go{flex:1.3;font-size:20px;min-height:54px}.row.small button{font-size:14px}#own{display:block;font-size:12px;margin-bottom:6px;color:var(--red)}#own[hidden]{display:none}#help{display:block;font-size:12px;line-height:1.4;margin-top:8px}
+#look small{font-size:13px}#look .row{margin:10px 0 0}#look[hidden]{display:none}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:3px 0 8px}.dots button{padding:0;background:var(--c);box-shadow:inset 0 0 0 1px #231a1644}.dots button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink),inset 0 0 0 6px var(--cream)}.dots .none{background:linear-gradient(to top right,var(--cream) 47%,var(--red) 47% 53%,var(--cream) 53%)}
+.painting>:not(#car,#look){display:none!important}
 #use{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#f2c230;color:var(--ink);box-shadow:0 0 0 2px var(--ink);white-space:nowrap}#use[hidden],#tape[hidden],#watch[hidden]{display:none}#use:disabled{background:var(--glass);box-shadow:none}#use b{font-weight:400}
 #tape{position:fixed;inset:0;width:100%;height:100%;z-index:3;display:flex;align-items:flex-end;justify-content:center;padding-bottom:28px;background:none;font-size:18px;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
 #race.ice{background:#2b6f8f}
 @media (orientation:landscape){#home{right:14px;top:50%;transform:translateY(-50%);width:min(400px,46vw)}}
 @media (orientation:portrait){#home{left:10px;right:10px;bottom:10px}}
 @media (hover:none),(pointer:coarse){#help{display:none}#use{left:14px;transform:none;bottom:102px;min-height:52px}#debug{bottom:166px}}
-@media (max-height:460px){#home p,#stats{display:none}}
+@media (max-height:460px){#home p,#stats{display:none}}@media (max-height:460px){.painting #about,#look small{display:none}#look .dots{margin:0 0 8px}#look .row{margin:0}}

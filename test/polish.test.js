@@ -10,6 +10,7 @@ import { replay, clearReplay, record, noteCrash, noteHit, endRecord, startReplay
 import { offRoad } from '../src/nav.js';
 import { BONUS, KINDS, REPLAY } from '../src/config.js';
 import { T, text, translated } from '../src/text.js';
+import { PAINTS, STRIPES, pack, unpack } from '../src/paint.js';
 import { GRID } from '../src/city.js';
 
 const real = Math.random, { hypot, abs, max } = Math;
@@ -23,7 +24,7 @@ test('ящики стоят на улицах, всех видов поровн�
   const b = boxes[2]; S.resetCar(g.me, b.x, b.z, 0); go(g, .02, 0); assert.equal(bonus.slot, b.kind); assert.ok(b.off > 0); bonus.slot = -1; go(g, 1, 0); assert.equal(bonus.slot, -1, 'подобран дважды'); S.resetCar(g.me, -165, 0, 0); go(g, BONUS.back, 0); assert.ok(b.off <= 0);
 });
 test('турбо разгоняет, прыжок поднимает и не убивает, заморозка держит время', () => {
-  for (const kind of ['muscle', 'sedan', 'suv']) {
+  for (const kind of ['muscle', 'sedan', 'suv', 'hatch']) {
     const speed = use => { const g = alone(kind); go(g, .5, 0); if (use) { bonus.slot = TURBO; assert.equal(useBonus(g.me), TURBO); } go(g, 3); return hypot(...g.me.v); };
     const a = speed(false), b = speed(true); assert.ok(b > a + 6, `${kind}: ${a.toFixed(1)} и ${b.toFixed(1)}`);
     const g = alone(kind); go(g, 1.5); bonus.slot = JUMP; assert.equal(useBonus(g.me), JUMP); let top = 0; ride(g, 3, g => { g.me.in.thr = 0; return false; }, g => { top = max(top, g.me.p[1]); }); assert.ok(top > 1.8 && top < 5, `${kind}: высота ${top}`); assert.ok(g.me.health > .85 && g.me.p[1] < .5, `${kind}: ${g.me.health}`);
@@ -47,8 +48,15 @@ test('повтор показывает те же места, что были в
   clearReplay(); assert.ok(!replay.has && !replay.on);
 });
 test('у каждой надписи есть английский вариант с теми же подстановками', () => {
-  const dir = new URL('../src/', import.meta.url), keys = new Set(['Комета', 'Волна', 'Зубр']); for (const f of fs.readdirSync(dir)) if (f.endsWith('.js') && f !== 'text.js') { const s = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); for (const m of s.matchAll(/\bT\('([^']+)'/g)) keys.add(m[1].replace(/\\n/g, '\n')); for (const m of s.matchAll(/(?:name|about|finish\(|how = air \?|\?|:)\s*:?\s*'([^']*[А-Яа-я][^']*)'/g)) if (!m[1].startsWith('Браузер')) keys.add(m[1].replace(/\\n/g, '\n')); }
+  // редактор карты - служебный, он только на русском
+  const dir = new URL('../src/', import.meta.url), keys = new Set(['Комета', 'Волна', 'Зубр', 'Оса', ...PAINTS.map(e => e[1]), ...STRIPES.map(e => e[1])]); for (const f of fs.readdirSync(dir)) if (f.endsWith('.js') && !['text.js', 'editor.js', 'kinds.js', 'mapCheck.js', 'mapFile.js', 'compose.js'].includes(f)) { const s = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); for (const m of s.matchAll(/\bT\('([^']+)'/g)) keys.add(m[1].replace(/\\n/g, '\n')); for (const m of s.matchAll(/(?:name|about|finish\(|how = air \?|\?|:)\s*:?\s*'([^']*[А-Яа-я][^']*)'/g)) if (!m[1].startsWith('Браузер')) keys.add(m[1].replace(/\\n/g, '\n')); }
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'); for (const m of html.matchAll(/data-i>([^<]+)</g)) keys.add(m[1]); for (const m of html.matchAll(/data-l="([^"]+)"/g)) keys.add(m[1]);
   assert.ok(keys.size > 60, keys.size); text.lang = 'en'; for (const k of keys) { assert.ok(translated(k), 'нет перевода: ' + k); assert.ok(!/[А-Яа-я]/.test(T(k)), k); assert.deepEqual((T(k).match(/\{\d\}/g) || []).sort(), (k.match(/\{\d\}/g) || []).sort(), k); }
   assert.equal(T('Круг {0} из {1}', 1, 3), 'Lap 1 of 3'); text.lang = 'ru'; assert.equal(T('Круг {0} из {1}', 1, 3), 'Круг 1 из 3');
+});
+test('раскраска помнится, а мусор в памяти браузера даёт заводскую', () => {
+  const g = { paint: 0x0c6a80, stripe: 0xf6ecd6 }, own = { paint: 0x0c6a80, stripe: 0xf6ecd6, spikes: false };
+  for (const [paint] of PAINTS) for (const [stripe] of STRIPES) for (const spikes of [true, false]) assert.deepEqual(unpack(pack({ paint, stripe, spikes }), g), { paint, stripe, spikes });
+  for (const s of [null, '', 'x', '1,2,3', ',,', 'null,null,null']) assert.deepEqual(unpack(s, g), own, String(s));
+  assert.equal(unpack(null, { paint: 0x2f5f9c }).stripe, null);
 });

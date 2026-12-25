@@ -22,6 +22,7 @@ function cut(want) {
   const g = new THREE.BufferGeometry(), set = (k, a) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); set('position', P); set('normal', N); set('color', C); return g;
 }
 export function initBoothMesh(scene) {
+  pieces.length = 0;
   const n = booths.length, ROOF = 2.25, side = (x, z) => abs(x) < .2 && abs(z) < .2 ? -1 : abs(x) > abs(z) ? x > 0 ? 0 : 1 : z > 0 ? 2 : 3;
   frame = new THREE.InstancedMesh(cut(c => c !== GLASS), new THREE.MeshLambertMaterial({ vertexColors: true }), n); frame.castShadow = frame.receiveShadow = true;
   glass = new THREE.InstancedMesh(cut(c => c === GLASS), new THREE.MeshPhongMaterial({ color: GLASS, transparent: true, opacity: .32, shininess: 90, depthWrite: false }), n);
