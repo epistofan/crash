@@ -1,6 +1,7 @@
 /* Искры, дым, осколки, следы шин. Всё из заранее выделенных пулов */
 import * as THREE from 'three';
 import { abs, min, sqrt } from './math.js';
+import { initBlast, stepBlast, drawBlast, clearBlast } from './blast.js';
 
 export const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -65,9 +66,9 @@ export function skidMark(a, b, w, k) {
 }
 export function clearSkids() { skid.c.fill(0); skid.col.needsUpdate = true; }
 
-export function clearFx() { bits.t.fill(0); bits.live = true; for (const S of [sparks, smoke]) { S.t.fill(0); S.a.fill(0); } }
-export function initFx(scene) { scene.add(bits.m, sparks.m, smoke.m, skid.m); }
-export function stepFx(dt) { stepBits(dt); stepPoints(sparks, dt, false); stepPoints(smoke, dt, true); }
+export function clearFx() { bits.t.fill(0); bits.live = true; for (const S of [sparks, smoke]) { S.t.fill(0); S.a.fill(0); } clearBlast(); }
+export function initFx(scene, renderer) { scene.add(bits.m, sparks.m, smoke.m, skid.m); initBlast(scene, renderer); }
+export function stepFx(dt) { stepBits(dt); stepPoints(sparks, dt, false); stepPoints(smoke, dt, true); stepBlast(dt); }
 export function drawFx(pxPerMetre) {           // pxPerMetre: высота экрана в пикселях на метр на расстоянии 1 м
-  drawBits(); for (const S of [sparks, smoke]) { S.pos.needsUpdate = S.att.needsUpdate = true; S.mat.uniforms.h.value = pxPerMetre; }
+  drawBits(); drawBlast(); for (const S of [sparks, smoke]) { S.pos.needsUpdate = S.att.needsUpdate = true; S.mat.uniforms.h.value = pxPerMetre; }
 }

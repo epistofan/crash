@@ -7,7 +7,8 @@ export const sound = { on: true, ac: null, last: 0, roared: 0, throats: 0,
   start() {
     if (this.ac) { if (this.ac.state !== 'running') this.ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-    const ac = this.ac = new A(), out = this.out = ac.createGain(), cp = ac.createDynamicsCompressor(); out.gain.value = this.on ? .7 : 0; out.connect(cp).connect(ac.destination);
+    const ac = this.ac = new A(), out = this.out = ac.createGain(), cp = ac.createDynamicsCompressor(); out.gain.value = this.on ? .7 : 0; this.duck = ac.createGain(); out.connect(this.duck).connect(cp).connect(ac.destination);
+    const loud = this.loud = ac.createGain(), lim = ac.createDynamicsCompressor(); loud.gain.value = this.on ? .8 : 0; lim.threshold.value = -8; lim.ratio.value = 14; lim.attack.value = .001; lim.release.value = .12; loud.connect(lim).connect(ac.destination);      // взрыв идёт мимо общего сжатия
     const n = this.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.lp = ac.createBiquadFilter(); this.lp.type = 'lowpass'; this.eg = ac.createGain(); this.eg.gain.value = 0;
     this.eng = [1, .5, 1.51].map((m, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = i ? 'square' : 'sawtooth'; o.m = m; g.gain.value = [.5, .4, .12][i]; o.connect(g).connect(this.lp); o.start(); return o; }); this.lp.connect(this.eg).connect(out);
@@ -15,10 +16,23 @@ export const sound = { on: true, ac: null, last: 0, roared: 0, throats: 0,
     this.sk = loop(1100, 5); this.sc = loop(2600, 1.2);                                                         // визг шин и скрежет
     this.voice = [0, 1, 2].map(() => { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0; o.connect(f).connect(g).connect(out); o.start(); return { o, g }; });
   },
-  mute(on) { this.on = on; if (this.ac) this.out.gain.value = on ? .7 : 0; },
-  hit(type, f, q, g, a, d, at = 0) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.001, t + a + d); s.connect(b).connect(e).connect(this.out); s.start(t, Math.random()); s.stop(t + a + d + .05); },
+  mute(on) { this.on = on; if (this.ac) { this.out.gain.value = on ? .7 : 0; this.loud.gain.value = on ? .8 : 0; } },
+  hit(type, f, q, g, a, d, at = 0, to = this.out) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.exponentialRampToValueAtTime(.001, t + a + d); s.connect(b).connect(e).connect(to); s.start(t, Math.random()); s.stop(t + a + d + .05); },
   tone(f, g, d, at = 0, type = 'sine', f2 = f) { const ac = this.ac; if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(e).connect(this.out); o.start(t); o.stop(t + d); },
   crash(v) { const k = sat(v / 26), st = 1 / rate(); this.tone(95, .5 + .5 * k, .18 + .3 * k, 0, 'sine', 32); this.hit('lowpass', 900 + 2400 * k, .6, .5 + k, .002, .12 + .45 * k); const n = 3 + k * 16 | 0; for (let i = 0; i < n; i++) this.hit('bandpass', rnd(350, 2600), rnd(3, 14), rnd(.4, 1.3) * (.4 + k), .001, rnd(.03, .14), Math.random() ** 1.6 * (.08 + .5 * k) * min(st, 2.2)); },
+  /* взрыв: хлопок, рёв с перегрузом, который сползает вниз, и треск на хвосте. Главное лежит в 300-2500 Гц: ниже динамик телефона не играет. Остальные звуки на это время приглушаются */
+  blast(g) {
+    const ac = this.ac; if (!ac) return; const t = ac.currentTime, d = 2.4, mix = ac.createGain(), k = this.duck.gain;
+    k.cancelScheduledValues(t); k.setValueAtTime(1 - .75 * g, t); k.setValueAtTime(1 - .75 * g, t + .45); k.linearRampToValueAtTime(1, t + 1.4);
+    mix.gain.value = g; mix.connect(this.loud);
+    const env = (peak, a, len) => { const e = ac.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(peak, t + a); e.gain.exponentialRampToValueAtTime(.001, t + a + len); e.connect(mix); return e; };
+    const noise = (type, from, to, len, q, rateK, dest) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = this.noise; s.loop = true; s.playbackRate.value = rateK; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(from, t); b.frequency.exponentialRampToValueAtTime(to, t + len); s.connect(b).connect(dest); s.start(t, Math.random()); s.stop(t + d + .3); return s; };
+    noise('highpass', 1200, 500, .1, .5, 1, env(1.1, .001, .13));
+    const hot = ac.createWaveShaper(), drive = ac.createGain(); hot.curve = this.bend ||= Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3)); drive.connect(hot).connect(env(.95, .004, 1.7));
+    noise('lowpass', 5200, 260, 1.3, .8, .6, drive); const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(38, t + .7); o.connect(drive); o.start(t); o.stop(t + 1.2);
+    const end = noise('bandpass', 900, 380, d, .7, .35, env(.9, .12, d)); end.onended = () => mix.disconnect();
+    for (let i = 0; i < 12; i++) this.hit('bandpass', rnd(500, 2200), rnd(1, 4), rnd(.4, 1.1), .002, rnd(.03, .1), .25 + Math.random() * 1.5, mix);
+  },
   splat(g) { this.hit('lowpass', 700, 1.5, g * 1.1, .002, .16); this.hit('bandpass', rnd(300, 600), 4, g, .004, .1, .04); this.tone(150, g * .5, .14, 0, 'sine', 48); this.growl(g); },
   /* рык: хриплая пила, дрожащая 20-35 раз в секунду, через два резонанса глотки, рот раскрывается и закрывается. Голос у каждого свой */
   growl(g) {

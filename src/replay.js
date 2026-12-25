@@ -12,7 +12,7 @@ function keep() { const s = live; live = best; best = s; best.score = pending; p
 /* авария с оценкой score; если она сильнее лучшей, через R.after секунд отрезок сохранится */
 export function noteCrash(score) { if (score < R.least || score <= max(best.score * (replay.has ? 1 : 0), pending)) return; pending = score; left = R.after * RATE | 0; live.at = live.head; }
 /* что показать заново: искры и звук */
-export function noteHit(e) { if (live.hits.length < 400) live.hits.push({ n: live.head, at: [...e.at], v: [...e.v], bang: e.bang, paint: e.paint }); }
+export function noteHit(e) { if (live.hits.length < 400) live.hits.push({ n: live.head, at: [...e.at], v: [...e.v], bang: e.bang, paint: e.paint, boom: !!e.boom }); }
 export function record(g, junk) {
   if (beat++ % R.every) return;
   const { a, refs } = live, i = live.head % SIZE; let o = i * FRAME; a[o++] = g.cars.length;
