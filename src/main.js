@@ -67,13 +67,14 @@ function setRivals(on) {                       // вне заезда сопер
 function leave() { stopRace(); resetBonus(me); clearReplay(); document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; showRace(false); $('#end').hidden = true; }
 function run() {                               // начать заезд или бросить его
   if (race.on) { home(); return; }
-  reset(); document.body.classList.remove('lobby'); setRivals(true); gridRivals(rivals, put); startRace(me); showRace(true);
+  reset(); lobby(false); setRivals(true); gridRivals(rivals, put); startRace(me); showRace(true);
 }
 function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.man) { c.man.sp = v || 0; c.man.nod = c.man.lean = 0; } c.mk?.fill(null); }
 /* меню: машина на решётке, камера кружит */
 const atHome = () => document.body.classList.contains('lobby');
-function home() { reset(); clear(); document.body.classList.add('lobby'); closeMenu(); view.orbit = 2.5; resizeCamera(); pickCar(0); }
-function ride() { reset(); document.body.classList.remove('lobby'); resizeCamera(); }
+function lobby(on) { document.body.classList.toggle('lobby', on); resizeCamera(); }                               // в меню кадр сдвинут, чтобы панель не закрывала машину
+function home() { reset(); clear(); lobby(true); closeMenu(); view.orbit = 2.5; pickCar(0); }
+function ride() { reset(); lobby(false); }
 function pickCar(step) {
   mine = (mine + step + GARAGE.length) % GARAGE.length; store.set('car', mine); dress(me, mine); put(me, ...START); const g = GARAGE[mine];
   $('#name').textContent = T(g.name); $('#about').textContent = T(g.about); stats(mine).forEach((v, i) => { document.querySelectorAll('#stats i')[i].style.width = v * 100 + '%'; });
@@ -102,7 +103,7 @@ function fix() {
   armed = view.hold = false; view.auto = 0; showHit(0); startRepair(me);
 }
 function test(kmh) {                           // разгон в стену, камера сбоку
-  leave(); setRivals(false); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
+  leave(); lobby(false); setRivals(false); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
 }
 function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classList.toggle('on', view.slow); $('#slow').setAttribute('aria-pressed', view.slow); }
 function toggleSound() { sound.mute(!sound.on); store.set('mute', sound.on ? 0 : 1); labels(); }
