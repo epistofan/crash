@@ -65,7 +65,7 @@ function ride(seconds, input, seed = 7) {
   return { c, peds, end, t: t * DT };
 }
 test('стоять на месте - проиграть по времени', () => {
-  const { end, t, c } = ride(80, c => { c.in.thr = 0; return false; }); assert.equal(end, 'Время вышло'); assert.ok(Math.abs(t - RACE.time - RACE.count) < .1, t); assert.equal(race.on, false); assert.ok(Math.abs(c.p[0] - GRID[0][0]) < 3);
+  const { end, t, c } = ride(110, c => { c.in.thr = 0; return false; }); assert.equal(end, 'Время вышло'); assert.ok(Math.abs(t - RACE.time - RACE.count) < .1, t); assert.equal(race.on, false); assert.ok(Math.abs(c.p[0] - GRID[0][0]) < 3);
 });
 test('разгон с решётки врезается в толпу: очки, секунды, серия', () => {
   const news = [], { end } = ride(12, (c, t) => { const go = t * DT > RACE.count - .95; c.in.thr = go ? 1 : 0; news.push(...NEWS.splice(0)); return go; });

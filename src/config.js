@@ -38,11 +38,11 @@ export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
 export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5], clump: [4, 9], sight: 22, reach: 2.45, hurry: 1.35, turn: 1.4, killSpeed: 3.2, slow: .988, lie: 16, back: 8, apart: .62, dolls: 32 };
 
 /* ---- заезд ---- */
-export const RACE = { time: 60, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
+export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
 /* ---- чекпоинты: точки по порядку, круг начинается и кончается на перекрёстке у старта ---- */
-export const COURSE = { laps: 3, time: 6, pts: 500, win: 5000, reach: 9, gates: [[-5, 0], [50, -44], [115, -88], [180, 0], [115, 92], [50, 92], [-5, 92], [-60, 46]] };
+export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [[-5, 0], [50, -44], [115, -88], [180, 0], [115, 92], [50, 92], [-5, 92], [-60, 46]] };
 
 /* ---- соперники ----
    me - тяга к игроку, м; z - любовь к зомби; cp - как часто едет по чекпоинтам; sw - насколько жмётся к соседу на старте; brave - при каком здоровье бежит чиниться */
