@@ -1,15 +1,15 @@
 /* Заезд: отсчёт с перегазовкой, таймер, очки, серии, чекпоинты, тараны, три победы. Без three.js и без DOM: что показать, складывает в NEWS */
-import { RACE, PEDS, COURSE, RIVAL } from './config.js';
+import { RACE, PEDS, COURSE, RIVAL, SMASH } from './config.js';
 import { min, max, ceil, abs, clamp, dot, hypot } from './math.js';
 import { qrot } from './vec.js';
 import { T, text as speech } from './text.js';
 
 /* новости шага: { t: 'pop' | 'say' | 'beep' | 'end', ... }, забирает main.js */
 export const NEWS = [];
-export const race = { on: false, held: false, t: 0, pts: 0, kills: 0, best: 0, count: 0, n: 0, rev: 0, spin: 0, combo: 0, last: -9, clock: 0, hx: 0, hz: 0, q: [0, 0, 0, 1], gate: 0, lap: 0, wrecks: 0, frozen: 0 };
+export const race = { on: false, held: false, t: 0, pts: 0, kills: 0, best: 0, count: 0, n: 0, rev: 0, spin: 0, combo: 0, last: -9, clock: 0, hx: 0, hz: 0, q: [0, 0, 0, 1], gate: 0, lap: 0, wrecks: 0, frozen: 0, heap: 0, heapPts: 0, heapT: 0, heapAt: -9 };
 const XX = [1, 0, 0], ZZ = [0, 0, 1], sec = n => speech.lang === 'ru' ? String(n).replace('.', ',') : String(n);
 export function startRace(c) {                 // c уже стоит на решётке
-  Object.assign(race, { on: true, held: true, t: RACE.time, pts: 0, kills: 0, best: 0, count: RACE.count, n: 4, rev: 0, spin: 0, combo: 0, last: -9, clock: 0, hx: c.p[0], hz: c.p[2], gate: 0, lap: 0, wrecks: 0, frozen: 0 }); for (let i = 0; i < 4; i++) race.q[i] = c.q[i];
+  Object.assign(race, { on: true, held: true, t: RACE.time, pts: 0, kills: 0, best: 0, count: RACE.count, n: 4, rev: 0, spin: 0, combo: 0, last: -9, clock: 0, hx: c.p[0], hz: c.p[2], gate: 0, lap: 0, wrecks: 0, frozen: 0, heap: 0, heapPts: 0, heapT: 0, heapAt: -9 }); for (let i = 0; i < 4; i++) race.q[i] = c.q[i];
 }
 export function stopRace() { race.on = race.held = false; race.spin = race.combo = race.frozen = 0; race.last = -9; }
 function finish(title) { stopRace(); NEWS.push({ t: 'end', title: T(title) }); }
@@ -58,6 +58,15 @@ export function killed(p, c) {
   const pts = RACE.kill * race.combo * (how ? RACE.style : 1), t = min(RACE.killTimeMax, RACE.killTime + RACE.comboTime * race.combo) + (how ? RACE.styleTime : 0);
   p.mine = true; if (race.on) { race.t += t; race.pts += pts; race.kills++; race.best = max(race.best, race.combo); }
   NEWS.push({ t: 'pop', text: `${T(how)}${race.combo > 1 ? 'x' + race.combo + ' ' : ''}+${pts}${race.on ? ` +${sec(t)} ${T('с')}` : ''}` });
+}
+/* игрок снёс столб, будку или бочку; kind - ключ в SMASH. Снесённое подряд показываем одной суммой, надпись про зомби важнее и не затирается */
+const SMASHED = { post: 'Столб: ', booth: 'Будка: ', barrel: 'Бочка: ' };
+export function smashed(kind) {
+  if (!race.on || race.held) return;
+  const { time, pts } = SMASH[kind]; race.t += time; race.pts += pts;
+  if (race.clock - race.heapAt > SMASH.group) race.heap = race.heapPts = race.heapT = 0;
+  race.heapAt = race.clock; race.heap++; race.heapPts += pts; race.heapT += time; if (race.clock - race.last < SMASH.group) return;
+  NEWS.push({ t: 'pop', text: `${T(race.heap > 1 ? 'Погром: ' : SMASHED[kind])}+${race.heapPts}${race.heapT ? ` +${sec(race.heapT)} ${T('с')}` : ''}` });
 }
 /* можно ли чинить сейчас; в заезде ремонт стоит секунд */
 export function payRepair(c) {

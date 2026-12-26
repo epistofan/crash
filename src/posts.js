@@ -5,6 +5,7 @@ import { vec } from './vec.js';
 import { solids, nearby, takeOut, putBack, ground } from './world.js';
 import { pose, toLocal } from './contacts.js';
 import { dent } from './lattice.js';
+import { smashed } from './rules.js';
 
 export const posts = [];                       // a, b - низ и верх столба; pa, pb - они же шаг назад
 export const booths = [];                      // { id, booth: true, down }
@@ -20,8 +21,8 @@ export function standPosts() {
   for (const p of barrels) { if (p.down) putBack(p.id); p.down = false; p.fuse = -1; p.press = 0; p.by = null; }
 }
 const list = [];
-/* до шага физики: снести столбы и будки, в которые машина въедет за этот шаг. hit(столб или будка, машина, скорость) */
-export function snapPosts(cars, dt, hit) {
+/* до шага физики: снести столбы и будки, в которые машина въедет за этот шаг. hit(столб или будка, машина, скорость); me - игрок, ему идут секунды и очки */
+export function snapPosts(cars, dt, hit, me) {
   for (const c of cars) {
     const v = hypot(c.v[0], c.v[2]); if (!c.sim || v < BARREL.snap && abs(c.in.thr) < .3) continue;
     const R = c.s.half[0] + 1, n = nearby(c.p[0] - R, c.p[0] + R, c.p[2] - R, c.p[2] + R, list); let posed = false;
@@ -40,7 +41,7 @@ export function snapPosts(cars, dt, hit) {
       for (let j = 0; j < 3; j++) c.v[j] *= 1 - k;
       if (s.barrel) { p.fuse = 0; p.by = c; continue; }                                                        // вмятину и урон добавит взрыв
       if (v > 7) dent(c, -1, vec(nose ? sgn(l[0]) * c.s.half[0] : l[0], c.s.cy - .1, nose ? l[2] : sgn(l[2]) * c.s.half[2]), nose ? vec(-sgn(l[0]), 0, 0) : vec(0, 0, -sgn(l[2])), min(K.dent, v * .006));
-      c.health = max(0, c.health - K.harm * min(1, v / 20)); hit(p, c, v);
+      c.health = max(0, c.health - K.harm * min(1, v / 20)); if (c === me) smashed(s.lamp ? 'post' : 'booth'); hit(p, c, v);
     }
   }
 }
