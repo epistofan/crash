@@ -50,6 +50,9 @@ export const PEDS = { count: 150, crowd: 36, crowdAt: [-126, -114.5, -6.5, 6.5],
 export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, comboTime: .5, killTimeMax: 3, styleTime: 1, style: 2, drift: 4, back: 2, repair: 8, leftover: 50,
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
+/* ---- снесённое игроком: секунды и очки; group - столько секунд новое складывается с прошлым в одну надпись ---- */
+export const SMASH = { post: { time: .5, pts: 50 }, booth: { time: 2, pts: 200 }, barrel: { time: 0, pts: 50 }, group: 1 };
+
 /* ---- чекпоинты: gates - точки по порядку, laps - круги. Их, круг заезда и всю карту задаёт src/map.json ---- */
 export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [] };
 

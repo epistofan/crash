@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import S from './src.js';
 import { setup, ride, bot, DT } from './ride.js';
 import { solids, cellAt, clearPart } from '../src/world.js';
-import { BARREL, RACE } from '../src/config.js';
-import { barrels, posts, standPosts } from '../src/posts.js';
-import { race, NEWS, stopRace } from '../src/rules.js';
+import { BARREL, RACE, SMASH } from '../src/config.js';
+import { barrels, posts, booths, standPosts } from '../src/posts.js';
+import { race, NEWS, stopRace, smashed } from '../src/rules.js';
+import { text } from '../src/text.js';
 import { stepRound } from '../src/round.js';
 import { qrot } from '../src/math.js';
 
@@ -56,4 +57,24 @@ test('зомби от своей бочки идут в счёт, от чужо�
 });
 test('бочкой можно добить соперника, и он засчитан игроку', () => {
   const g = scene(5, 2), b = alone()[1], s = at(b), foe = g.rivals[0]; S.resetCar(g.me, s.cx + 60, s.cz, 0); S.resetCar(g.rivals[1], 170, 170, 0); S.resetCar(foe, s.cx - 2.7, s.cz, Math.PI / 2); foe.health = .3; b.fuse = 0; b.by = g.me; const w = race.wrecks; run(g, .1); assert.equal(foe.health, 0); assert.equal(race.wrecks, w + 1);
+});
+test('за снесённое игроком дают секунды и очки, за чужое и вне заезда нет', () => {
+  const g = scene(6, 1), foe = g.rivals[0], far = () => { S.resetCar(g.me, 170, 170, 0); S.resetCar(foe, 170, -170, 0); };
+  const gain = f => { const t = race.t + race.clock, p = race.pts; f(); return [Math.round((race.t + race.clock - t) * 1000) / 1000 + 0, race.pts - p]; }, ram = (c, id, v = 12) => { const s = solids[id]; far(); S.resetCar(c, s.cx - 3.5, s.cz, 0, v); run(g, .25, () => { c.in.thr = 0; }); };
+  const calm = p => barrels.every(b => hypot(at(b).cx - solids[p.id].cx, at(b).cz - solids[p.id].cz) > 14), lone = p => calm(p) && posts.every(q => q === p || hypot(solids[q.id].cx - solids[p.id].cx, solids[q.id].cz - solids[p.id].cz) > 9);
+  const post = posts.find(lone), booth = booths.find(lone); assert.ok(post && booth);
+  assert.deepEqual(gain(() => ram(g.me, post.id)), [SMASH.post.time, SMASH.post.pts]); assert.ok(post.down);
+  assert.deepEqual(gain(() => ram(g.me, post.id)), [0, 0], 'второй раз за тот же столб');
+  assert.deepEqual(gain(() => ram(g.me, booth.id)), [SMASH.booth.time, SMASH.booth.pts]); assert.ok(booth.down);
+  standPosts(); assert.deepEqual(gain(() => ram(foe, post.id)), [0, 0], 'снёс соперник'); assert.ok(post.down);
+  for (const mine of [true, false]) {                                                                          // взрыв цепочкой: платят за всё, что упало от бочки игрока
+    standPosts(); far(); const b = group()[0]; b.fuse = 0; b.by = mine ? g.me : foe; const got = gain(() => run(g, 2)), n = a => a.filter(p => p.down).length, sum = k => n(posts) * SMASH.post[k] + n(booths) * SMASH.booth[k] + n(barrels) * SMASH.barrel[k];
+    assert.ok(n(barrels) >= 3); assert.deepEqual(got, mine ? [sum('time'), sum('pts')] : [0, 0]);
+  }
+  standPosts(); race.on = false; assert.deepEqual(gain(() => ram(g.me, post.id)).at(1), 0); assert.ok(post.down);
+});
+test('надпись о снесённом: подряд одной суммой, зомби не затирает', () => {
+  scene(7); NEWS.length = 0; const last = () => NEWS.at(-1)?.text; race.last = -9; smashed('post'); assert.equal(last(), 'Столб: +50 +0,5 с'); smashed('booth'); assert.equal(last(), 'Погром: +250 +2,5 с');
+  race.clock += SMASH.group + .1; smashed('barrel'); assert.equal(last(), 'Бочка: +50'); NEWS.length = 0; race.last = race.clock; smashed('post'); assert.equal(NEWS.length, 0);
+  text.lang = 'en'; race.last = -9; race.clock += 5; smashed('post'); text.lang = 'ru'; assert.equal(last(), 'Lamp post: +50 +0.5 s');
 });

@@ -8,7 +8,7 @@ import { pose, push, toLocal, turnIn } from './contacts.js';
 import { dent } from './lattice.js';
 import { posts, booths, barrels } from './posts.js';
 import { blastPeds } from './peds.js';
-import { race } from './rules.js';
+import { race, smashed } from './rules.js';
 
 const WAVE = { v: [0, 0, 0] };                 // волна вместо машины там, где ждут того, кто снёс
 /* сила волны в точке: 1 вплотную, 0 на краю или за стеной; направление остаётся в WAVE.v */
@@ -26,14 +26,14 @@ function shove(c, s, k, by) {                  // машину качнуло о
   if (c.pers && by && by !== c) { c.by = by; c.byT = race.clock; }                                               // добил бочкой - засчитан тому, кто её взорвал
 }
 function blow(b, g, dt, on) {
-  const s = solids[b.id], by = b.by; if (!b.down) { takeOut(b.id); b.down = true; }
+  const s = solids[b.id], by = b.by, mine = by === g.me; if (!b.down) { takeOut(b.id); b.down = true; } if (mine) smashed('barrel');
   for (const c of g.cars) if (c.p[1] < 3) { const k = reach(s, c.p[0], c.p[2], B.near); if (k > 0) shove(c, s, k, by); }
   blastPeds(g.peds, p => { const k = reach(s, p.x, p.z); if (k > 0) for (let i = 0; i < 3; i += 2) WAVE.v[i] *= B.fling * (.5 + .5 * k); return k > 0 ? WAVE : null; }, dt, (p, v) => on.splat(p, by, v));
   for (const o of barrels) if (!o.down && o.fuse < 0) { const q = solids[o.id], k = reach(s, q.cx, q.cz); if (k > 0) { o.fuse = B.fuse[0] + (1 - k) * (B.fuse[1] - B.fuse[0]); o.by = by; } }
   for (const p of posts) if (!p.down && reach(s, p.a[0], p.a[2]) > 1 - B.fell) {
-    takeOut(p.id); p.down = true; p.rest = false; for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - WAVE.v[j] * 2 * dt; p.pb[j] = p.b[j] - WAVE.v[j] * 4 * dt; } WAVE.v[0] *= 5; WAVE.v[2] *= 5; on.snapped(p, WAVE, POST.snap);
+    takeOut(p.id); p.down = true; p.rest = false; for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - WAVE.v[j] * 2 * dt; p.pb[j] = p.b[j] - WAVE.v[j] * 4 * dt; } WAVE.v[0] *= 5; WAVE.v[2] *= 5; if (mine) smashed('post'); on.snapped(p, WAVE, POST.snap);
   }
-  for (const p of booths) if (!p.down && reach(s, solids[p.id].cx, solids[p.id].cz) > 1 - B.fell) { takeOut(p.id); p.down = true; WAVE.v[0] *= 7; WAVE.v[2] *= 7; on.snapped(p, WAVE, 7); }
+  for (const p of booths) if (!p.down && reach(s, solids[p.id].cx, solids[p.id].cz) > 1 - B.fell) { takeOut(p.id); p.down = true; WAVE.v[0] *= 7; WAVE.v[2] *= 7; if (mine) smashed('booth'); on.snapped(p, WAVE, 7); }
   on.bang(b, by);
 }
 /* раз в шаг, до физики */
