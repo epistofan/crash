@@ -16,10 +16,10 @@ const DT = 1 / 120, { hypot, abs, atan2, max, min, cos, sin } = Math;
 function car(kind, x, z, yaw, v) { S.reset(); buildCity(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
 const walled = (x, z) => solids.some(s => s.y0 < 2 && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > .2);
 const turn = a => a - Math.round(a / 6.283185) * 6.283185, where = c => c.p.map(v => v.toFixed(1)).join(' ');
-/* рулить в точку, перед поворотом притормаживать; застрял - сдать назад */
+/* рулить в точку, перед поворотом притормаживать; застрял - сдать назад, потом снова попробовать вперёд */
 function steerTo(c, m, x, z, vmax) {
   const v = hypot(...c.v), f = qrot(c.q, [1, 0, 0]), err = turn(atan2(z - c.p[2], x - c.p[0]) - atan2(f[2], f[0]));
-  m.still = v < 1 ? m.still + 1 : 0; if (m.still > 100 && m.back <= 0) { m.back = 150 * min(3, ++m.again); m.stuck++; m.still = 0; m.log.push(where(c)); }
+  m.still = v < 1 && m.back <= 0 ? m.still + 1 : 0; if (m.still > 100) { m.back = 150 * min(3, ++m.again); m.stuck++; m.still = 0; m.log.push(where(c)); }
   const back = m.back-- > 0; if (abs(err) > .35) vmax = min(vmax, 6);
   Object.assign(c.in, { thr: back ? -1 : v < vmax ? .8 : v > vmax + 3 ? -.7 : 0, steer: max(-1, min(1, err * 2)) * (back ? -1 : 1), hand: false });
 }
@@ -54,6 +54,16 @@ test('под каждым нарисованным домом и моделью 
   S.reset(); buildCity(); const under = (x, z, y) => solids.some(s => s.y0 < y && topOf(s, uOf(s, x, z)) > y && inFoot(s, uOf(s, x, z), vOf(s, x, z)));
   for (const h of HOUSES) for (let u = -h.hx + .3; u < h.hx; u += 1) for (const v of [-h.hz + .3, 0, h.hz - .3]) { const x = h.x + u * cos(h.a) - v * sin(h.a), z = h.z + u * sin(h.a) + v * cos(h.a); assert.ok(under(x, z, 6), `дом без стены: ${x.toFixed(1)}, ${z.toFixed(1)}`); if (h.low) assert.ok(!walled(x, z), 'арка закрыта'); }
   for (const [name, x, z] of PROPS) if (name !== 'playground') assert.ok(under(x, z, 1), name);
+});
+
+test('сталинка: крыльцо, колонны и балкон твёрдые, между колоннами и под балконом пусто', ctx => {
+  ctx.after(() => useMap(FACTORY));            // дом один в поле, под углом: на карте крыльцо бывает закрыто соседом
+  useMap({ ...FACTORY, items: [{ k: 'stalinka', x: 20, z: 60, a: 30, w: 50 }] }); S.reset(); buildCity(); const full = (x, y, z) => solids.some(s => s.y0 < y && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > y), list = PROPS.filter(p => p[0] === 'stalinka'); assert.equal(list.length, 2);
+  for (const [, X, Z, a, k] of list) {
+    const at = (u, y, v) => full(X + u * k * cos(a) - v * sin(a), y, Z + u * k * sin(a) + v * cos(a));
+    for (const [u, y, v] of [[0, .5, 8.3], [1.8, .5, 7], [1.5, 2, 8], [-1.5, 2, 8], [0, 4, 8.3], [3, 2, 6.4], [0, .3, 8.6]]) assert.ok(at(u, y, v), `пусто: ${u} ${y} ${v}`);
+    for (const [u, y, v] of [[0, 2, 7.5], [2.2, .5, 7.5], [3.6, 1, 6.3], [0, 1, 8.7], [0, .2, 9.3]]) assert.ok(!at(u, y, v), `лишняя стена: ${u} ${y} ${v}`);
+  }
 });
 
 test('блоки со стрелками: на каждом повороте круга, показывают в сторону следующей улицы и не перекрывают проезд', () => {

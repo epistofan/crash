@@ -10,6 +10,11 @@ const MATS = [['concrete', 'бетон'], ['garage', 'рифлёный'], ['wood
 const ROW = { panel: 45, stalinka: 24.2, townhouse: 19 };
 export function cuts(k, w) { const n = ROW[k] ? max(1, round(w / ROW[k])) : 1; return Array.from({ length: n + 1 }, (_, i) => i === n ? w / 2 : -w / 2 + (k === 'panel' ? 3 * round(w * i / n / 3) : w * i / n)); }
 const model = (name, ...body) => L => { L.prop(name); for (const b of body) L.part(...b); }, thing = (kind, par, ...body) => (L, o) => { L.thing(kind, par ? o[par] : 0); for (const b of body) L.part(...b); };
+/* подъезд сталинки выступает из стены: выступ фасада, крыльцо, ступени, две колонны и балкон на них. Размеры сняты с модели, k - её растяжение вдоль */
+function porch(L, u, k) {
+  L.box(u, 6.25, 3.2 * k, .25, 0, 24, null); L.box(u, 7.45, 1.9 * k, .95, 0, .8, null); L.ramp(u, 8.8, .4, 1.3 * k, -PI / 2, 0, .7, null);
+  for (const e of [-1.5, 1.5]) L.box(u + e * k, 8, .25 * k, .25, .8, 3.58, null); L.box(u, 7.45, 1.9 * k, .95, 3.58, 4.8, null);
+}
 export const GROUPS = [['home', 'Дома'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
 export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', parking: 'разметка стоянки' };
 
@@ -20,7 +25,11 @@ export const KINDS = {
       const { w, d } = o, low = o.arch ? 5 : 0, c = cuts('panel', w), n = c.length - 1; L.box(0, 0, w / 2, d / 2, low, 24, null);
       for (let i = 0; i < n; i++) L.flat((c[i] + c[i + 1]) / 2, (c[i + 1] - c[i]) / 2, d / 2, { low, floors: o.floors, wall: WALLS[o.wall] ?? WALLS[0], left: i === 0, right: i === n - 1 });
     } },
-  stalinka: { n: 'Сталинка', g: 'home', rect: true, fix: 'd', w: 48, d: 12, min: 18, c: '#c9a56a', p: [], build(L, o) { const n = cuts('stalinka', o.w).length - 1, s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('stalinka', -o.w / 2 + s * (i + .5), 0, 0, s / 24.2); } },
+  stalinka: { n: 'Сталинка', g: 'home', rect: true, fix: 'd', w: 48, d: 12, min: 18, c: '#c9a56a', p: [],
+    build(L, o) {
+      const n = cuts('stalinka', o.w).length - 1, s = o.w / n, k = s / 24.2; L.box(0, 0, o.w / 2, 6, 0, 24, null);
+      for (let i = 0; i < n; i++) { const u = -o.w / 2 + s * (i + .5); L.prop('stalinka', u, 0, 0, k); porch(L, u, k); }
+    } },
   townhouse: { n: 'Двухэтажки', g: 'home', rect: true, fix: 'd', w: 38, d: 12, min: 14, c: '#a2a99a', p: [], build(L, o) { const n = cuts('townhouse', o.w).length - 1, s = o.w / n; L.box(0, 0, o.w / 2, 6, 0, 24, null); for (let i = 0; i < n; i++) L.prop('townhouse', -o.w / 2 + s * (i + .5), 0, (i & 1) * PI, s / 19); } },
   brick: { n: 'Склад', g: 'home', rect: true, w: 24, d: 16, min: 5, c: '#8a5a48', p: [list('mat', 'Стены', 'brick', [['brick', 'кирпич'], ['plaster', 'штукатурка'], ['ochre', 'охра'], ['grey', 'серые'], ['green', 'зелёные'], ['rust', 'ржавые']]), num('h', 'Высота', 10, 4, 20, 1)],
     build(L, o) { const { w, d } = o, h = round(o.h / 3.2) * 3.2 + .8; L.box(0, 0, w / 2, d / 2, 0, h + .5, null); L.box(0, 0, w / 2, d / 2, 0, h, o.mat, 0, L.decor); L.box(0, 0, w / 2 + .25, d / 2 + .25, h, h + .5, 'trim', 0, L.decor); L.box(w / 6, 0, 1.5, 1.2, h + .5, h + 2.6, 'steel', 0, L.decor); } },
