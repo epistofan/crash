@@ -71,5 +71,7 @@ export const BONUS = { turbo: 4, push: 15, top: 55, jump: 8, heavy: 10, mass: 2.
 export const REPLAY = { before: 1.8, after: 2.4, every: 2, least: 5, wreck: 25, barrel: [9, 16], slow: .22, rest: .6, around: .5 };
 /* ---- взрыв разбитого соперника: size - поперечник главного клуба, м; balls - сколько клубов; life - сколько секунд горит; near - на сколько метров картинка выступает вперёд; clear - ближе скольких метров от камеры огонь исчезает и с какого расстояния виден целиком; px - точек на кадр ---- */
 export const BLAST = { size: 6.2, balls: 7, life: 1.3, near: 2.6, clear: [2.5, 6], px: 256 };
+/* ---- музыка заезда: gain - громкость рядом с мотором; fade - секунд на затухание; from и length - где в mp3 петля, секунды: 64 такта по 1,6 с, по краям запас (tools/metal.py) ---- */
+export const MUSIC = { gain: .4, fade: .8, from: .1, length: 102.4 };
 /* пиксельный режим: сколько точек по короткой стороне экрана */
 export const PIXEL_ART = 216;

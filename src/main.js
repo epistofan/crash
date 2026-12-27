@@ -37,6 +37,7 @@ import { race, NEWS, startRace, stopRace, killed, payRepair } from './rules.js';
 import { ROSTER, makeRivals, gridRivals } from './rivals.js';
 import { stepRound } from './round.js';
 import { initMarks, drawMarks } from './marks.js';
+import { music } from './music.js';
 import { initWheels, clearWheels, showWheels } from './wheels.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
 import { initInput, pollPad, drive, gas, clear } from './input.js';
@@ -94,7 +95,7 @@ function ride() { reset(); lobby(false); }
 /* ---- редактор карты: игра стоит, пока он открыт ---- */
 let spot = null;                               // откуда смотреть: место на карте, где был
 function edit() {
-  const at = atHome() ? spot : [me.p[0], me.p[2]]; home(); editing = true; sound.run(quiet, 0); sound.rivals(none, me);
+  const at = atHome() ? spot : [me.p[0], me.p[2]]; home(); editing = true; sound.run(quiet, 0); sound.rivals(none, me); music(false);
   openEditor({ map: own || FACTORY, factory: FACTORY, own: !!own, at, done(map, how, x, z) {                     // how: menu, race, here; map - null, если карта не менялась
     if (map) { own = map === FACTORY ? null : map; store.set('map', own ? JSON.stringify(own) : ''); useMap(map); setTown(); }
     editing = false; spot = [x, z]; prev = performance.now(); home(); labels(); if (how === 'race') run(); if (how === 'here') { ride(); const [X, Z, a] = nearestRoad(x, z); put(me, X, Z, a); resetCamera(a); }
@@ -152,6 +153,7 @@ const click = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventList
 click('#reset', () => { closeMenu(); ride(); }); click('.home', home); click('#go', run); click('#prev', () => pickCar(-1)); click('#next', () => pickCar(1)); click('#dye', () => painting(true)); click('#done', () => painting(false)); click('#spikes', () => wearIt({ spikes: !wear[mine].spikes })); click('.pixel', togglePixels); click('#use', use); click('#watch', watch); click('#tape', unwatch); click('[data-lang]', b => speak(b.dataset.lang)); click('#run', run); click('#again', run); click('.free', ride); click('#fix', fix); click('#slow', toggleSlow); click('.mute', toggleSound); click('#gauge', toggleDebug);
 click('.edit', () => { closeMenu(); edit(); }); click('#more', b => b.setAttribute('aria-expanded', !($('#menu').hidden = !$('#menu').hidden))); click('[data-t]', b => { closeMenu(); test(+b.dataset.t); });
 for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, () => sound.start(), true);
+document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
 watchPointer(renderer.domElement);
 
 /* ---- что видно и слышно от удара ---- */
@@ -252,7 +254,7 @@ function frame(t) {
   pollPad(); if (atHome()) { view.orbit += dt * .3; view.idle = 0; }
   let k = 1; if (replay.on) k = tape(dt); else if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
   if (!replay.on && $('#end').hidden) k = bank / DT;
-  draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me);
+  draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
 if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { edit, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
