@@ -8,10 +8,11 @@ export const LOOK = {
   suv: { hood: [2.42, 1.17], cowl: [1.22, 1.30], rf: [.62, 1.83], rr: [-2.0, 1.85], rg: [-2.30, 1.26], deck: [-2.41, 1.18], doors: [[.12, 1.05], [-.90, .10]], cw: .10 },
   sedan: { hood: [2.54, .86], cowl: [1.15, 1.03], rf: [.42, 1.39], rr: [-.85, 1.40], rg: [-1.62, 1.07], deck: [-2.56, .98], doors: [[.05, 1.0], [-.92, .03]], cw: .16 },
   hatch: { hood: [1.92, .80], cowl: [.88, .98], rf: [.22, 1.33], rr: [-1.32, 1.33], rg: [-1.74, 1.0], deck: [-1.95, .93], doors: [[-.50, .76]], cw: .40, motor: 1.24, wing: true },
+  van: { hood: [2.46, .97], cowl: [1.90, 1.15], rf: [.86, 1.73], rr: [-2.40, 1.74], rg: [-2.50, 1.14], deck: [-2.53, 1.04], doors: [[.16, 1.10], [-1.02, .14]], cw: .10, motor: 1.86, roof: .78, bus: true },
 };
 /* stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
 export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false) {
-  const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], hex = c => new THREE.Color(c).toArray();
+  const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], R = W * (L.roof ?? .67), hex = c => new THREE.Color(c).toArray();
   const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
   const patch = (name, f, nu, nv, col) => { const b = buf(name); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, A = f(u0, v0), B = f(u1, v0), C = f(u1, v1), D = f(u0, v1), c = typeof col === 'function' ? col((u0 + u1) / 2, (v0 + v1) / 2) : col; for (const q of [A, B, C, A, C, D]) { b.p.push(...q); b.c.push(...c); } } };
@@ -28,7 +29,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
   for (const k of [-1, 1]) {
     wall('body', dF + .012, L.hood[0], k, 24); wall('body', L.deck[0], dR - .012, k, 26);
     L.doors.forEach(([a, b], i) => { const n = 'p' + (4 + i * 2 + (k > 0 ? 1 : 0)); wall(n, a, b, k, 9); const hx = a + .17; quad(n, [hx - .1, edge(hx) - .12, k * (W + .005)], [hx + .1, edge(hx) - .12, k * (W + .005)], [hx + .1, edge(hx) - .08, k * W], [hx - .1, edge(hx) - .08, k * W], 1, 1, CHR); });
-    const z0 = side(0, edge(0)) - .02, z1 = W * .67, g = 'p' + (k > 0 ? 11 : 10), b = (x, z) => [x, edge(x) + .02, k * z];
+    const z0 = side(0, edge(0)) - .02, z1 = R, g = 'p' + (k > 0 ? 11 : 10), b = (x, z) => [x, edge(x) + .02, k * z];
     const fb = L.cowl[0] - .12, rb = L.rg[0] + L.cw + .12, ft = L.rf[0] - .10, rt = L.rr[0] + L.cw * .5 + .05;
     quad(g, b(rb, z0), b(fb, z0), [ft, L.rf[1] - .03, k * z1], [rt, L.rr[1] - .03, k * z1], 6, 3, P);
     quad('body', b(L.cowl[0] + .02, z0 - .06), b(fb, z0), [ft, L.rf[1] - .03, k * z1], [L.rf[0], L.rf[1], k * (z1 - .05)], 1, 4, P);
@@ -40,12 +41,21 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, RED);
     const sy = L.cowl[1] - .46; box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
   }
+  if (L.bus) for (const k of [-1, 1]) {          // минивэн: стойки, рельс сдвижной двери, рейлинги, высокие фонари и ещё два ряда сидений
+    const z0 = side(0, edge(0)) - .02, z1 = R, x = L.doors[1][0], yr = edge(x) - .1, g = (a, h) => [a, h, k * (side(a, h) + .012)];
+    quad('body', [x - .09, edge(x) + .02, k * (z0 + .012)], [x + .01, edge(x) + .02, k * (z0 + .012)], [x + .01, L.rf[1] - .03, k * (z1 + .012)], [x - .07, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
+    box('body', (x + L.deck[0]) / 2 + .1, yr, k * (z0 + .045), (x - L.deck[0]) / 2 - .16, .014, .016, DK, 4);
+    const h = x => edge(x) + .02, d = L.doors[0][1], w = q => mix(z0, z1, (q - h(d)) / (L.rf[1] - h(d))) + .012, slope = q => h(L.cowl[0]) + (L.cowl[0] - .12 - q) / (L.cowl[0] - .02 - L.rf[0]) * (L.rf[1] - .03 - h(L.cowl[0])); quad('body', [d - .03, h(d), k * w(h(d))], [d + .03, h(d), k * w(h(d))], [d - .01, slope(d - .01), k * w(slope(d - .01))], [d - .07, slope(d - .07), k * w(slope(d - .07))], 1, 3, P);      // стойка перед дверью, за ней форточка
+    box('body', (L.rf[0] + L.rr[0]) / 2 - .1, L.rf[1] + .075, k * (z1 - .12), (L.rf[0] - L.rr[0]) / 2 - .35, .018, .022, MET, 4); for (const q of [-.62, 0, .62]) box('body', (L.rf[0] + L.rr[0]) / 2 - .1 + q * 1.8, L.rf[1] + .04, k * (z1 - .12), .05, .035, .022, MET, 1);
+    quad('body', [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .17)], [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .055)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .035)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .13)], 1, 4, RED);
+    for (const sx of [-.25, -1.35]) { const sy = L.cowl[1] - .46; box('body', sx, sy, k * .36, .24, .1, .26, SEAT); quad('body', [sx - .24, sy, k * .1], [sx - .24, sy, k * .62], [sx - .4, sy + .58, k * .58], [sx - .4, sy + .58, k * .14], 2, 3, SEAT); }
+  }
   const str = z => stripe !== null && abs(z) > .09 && abs(z) < .27 ? CR : P;
   const top = (name, x0, x1, ny, crown, zw, nu, bump) => { const nz = 18; patch(name, (u, v) => { const x = mix(x0[0], x1[0], u), k = v * 2 - 1, zz = k * (typeof zw === 'function' ? zw(x) : zw); return [x, mix(x0[1], x1[1], u) + crown * (1 - k * k) + (bump ? bump(x, zz) : 0), zz]; }, nu, nz, (u, v) => { const x = mix(x0[0], x1[0], u); return str((v * 2 - 1) * (typeof zw === 'function' ? zw(x) : zw)); }); };
   const zt = x => side(x, edge(x)) - .012;
   const scoop = L.stripe ? (x, z) => .055 * smooth(1.15, 1.25, x) * (1 - smooth(1.8, 2.1, x)) * (1 - smooth(.22, .34, abs(z))) : null;
-  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, .05, zt, 18, scoop); top('p3', L.deck, L.rg, 0, .035, zt, 11); top('body', L.rr, L.rf, 0, .035, W * .67 - .05, 9);
-  const zc = side(L.cowl[0], edge(L.cowl[0])) - .09, zr = side(L.rg[0], edge(L.rg[0])) - .1, zq = W * .67 - .05;
+  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, .05, zt, 18, scoop); top('p3', L.deck, L.rg, 0, .035, zt, 11); top('body', L.rr, L.rf, 0, .035, R - .05, 9);
+  const zc = side(L.cowl[0], edge(L.cowl[0])) - .09, zr = side(L.rg[0], edge(L.rg[0])) - .1, zq = R - .05;
   quad('p8', [L.cowl[0], L.cowl[1] + .02, -zc], [L.cowl[0], L.cowl[1] + .02, zc], [L.rf[0], L.rf[1], zq], [L.rf[0], L.rf[1], -zq], 8, 4, P, [.09, .05, 0]);
   quad('p9', [L.rg[0], L.rg[1] + .01, -zr], [L.rg[0], L.rg[1] + .01, zr], [L.rr[0], L.rr[1], zq], [L.rr[0], L.rr[1], -zq], 8, 4, P, [-.05, .05, 0]);
   const fz = plan(L.hood[0]) - .02, rz = plan(L.deck[0]) - .02;

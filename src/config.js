@@ -14,6 +14,9 @@ export const KINDS = {
   // своей машины в пробнике нет: короткий хэтчбек, числа подобраны заездами
   hatch: { half: [2.02, .59, .90], cy: .77, wheelR: .31, wheelW: .21, axF: 1.26, axR: -1.24, track: .74, mass: 1080, power: 150, vmax: 58, grip: 1.08, brake: 1, steer: .62, cgY: .46, drive: 0, susp: .21, doorX: .10, rear: false,
     top: [.66, .97, 1, .99, .78, .64, .54], feel: { front: 1.06, rear: 1.05, lean: .82, turn: 1.25, hand: 1.15, spin: 1, gears: 5, red: 7200, pull: 1 } },
+  // минивэн на основе suv: ниже, легче и быстрее, но таранит слабее. Тоже не из пробника
+  van: { half: [2.58, .77, .99], cy: 1.01, wheelR: .35, wheelW: .23, axF: 1.62, axR: -1.50, track: .83, mass: 2050, power: 205, vmax: 53, grip: 1, brake: .92, steer: .58, cgY: .63, drive: .5, susp: .25, doorX: .45, rear: true,
+    top: [.98, 1, 1, 1, 1, .68, .50], feel: { front: 1, rear: 1.08, lean: .95, turn: .93, hand: .95, spin: .94, gears: 5, red: 5600, pull: 1 } },
 };
 
 /* ---- что отваливается: loose - болтается, off - отрывается (смятие, м), bang - с какой силы удара (м/с) ---- */
