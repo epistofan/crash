@@ -4,7 +4,7 @@ import { makeCar } from './car.js';
 import { addCarMesh, paintCar } from './carMesh.js';
 import { makeDriver } from './driver.js';
 
-export const GARAGE = [{ kind: 'muscle', name: 'Комета', about: 'Быстрый и лёгкий', paint: 0x0c6a80, stripe: 0xf6ecd6 }, { kind: 'sedan', name: 'Волна', about: 'Спокойный и послушный', paint: 0xc98a1c }, { kind: 'suv', name: 'Зубр', about: 'Тяжёлый, таранит лучше всех', paint: 0x2f5f9c }, { kind: 'hatch', name: 'Оса', about: 'Короткая и вертлявая', paint: 0xe8c22e }];
+export const GARAGE = [{ kind: 'muscle', name: 'Комета', about: 'Быстрый и лёгкий', paint: 0x0c6a80, stripe: 0xf6ecd6 }, { kind: 'sedan', name: 'Волна', about: 'Спокойный и послушный', paint: 0xc98a1c }, { kind: 'suv', name: 'Зубр', about: 'Тяжёлый, таранит лучше всех', paint: 0x2f5f9c }, { kind: 'hatch', name: 'Оса', about: 'Короткая и вертлявая', paint: 0xe8c22e }, { kind: 'van', name: 'Пеликан', about: 'Семейный, но не уступает дорогу', paint: 0xf0ece0, stripe: 0xc6281c }];
 const MAN = { skin: 0xe0a982, suit: 0xd8641e, helmet: 0xf3ead6, stripe: 0x0c6a80, visor: 0x182329 };
 let looks;
 /* кузова строятся один раз, на экране только выбранный */
