@@ -95,7 +95,7 @@ function ride() { reset(); lobby(false); }
 /* ---- редактор карты: игра стоит, пока он открыт ---- */
 let spot = null;                               // откуда смотреть: место на карте, где был
 function edit() {
-  const at = atHome() ? spot : [me.p[0], me.p[2]]; home(); editing = true; sound.run(quiet, 0); sound.rivals(none, me); music(false);
+  const at = atHome() ? spot : [me.p[0], me.p[2]]; home(); editing = true; sound.run(quiet, 0); sound.rivals(none, me); music(null);
   openEditor({ map: own || FACTORY, factory: FACTORY, own: !!own, at, done(map, how, x, z) {                     // how: menu, race, here; map - null, если карта не менялась
     if (map) { own = map === FACTORY ? null : map; store.set('map', own ? JSON.stringify(own) : ''); useMap(map); setTown(); }
     editing = false; spot = [x, z]; prev = performance.now(); home(); labels(); if (how === 'race') run(); if (how === 'here') { ride(); const [X, Z, a] = nearestRoad(x, z); put(me, X, Z, a); resetCamera(a); }
@@ -254,7 +254,7 @@ function frame(t) {
   pollPad(); if (atHome()) { view.orbit += dt * .3; view.idle = 0; }
   let k = 1; if (replay.on) k = tape(dt); else if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
   if (!replay.on && $('#end').hidden) k = bank / DT;
-  draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on);
+  draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? 'race' : atHome() ? 'menu' : null);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
 if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { edit, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли

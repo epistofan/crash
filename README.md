@@ -48,7 +48,7 @@ node proto/test/dolls.sim.js   # рэгдолл на разных скорост
 
 ## Происхождение
 
-Музыка заезда (`src/assets/metal.mp3`) своя, без сэмплов: её целиком считает `tools/metal.py`, там же команда пересборки. Громкость и петля в `MUSIC` в `src/config.js`, включает `src/music.js`.
+Музыка своя, без сэмплов, её целиком считает код: заезд (`src/assets/metal.mp3`) - `tools/metal.py`, меню (`src/assets/menu.mp3`) - `tools/metal_menu.py`, общие инструменты в `tools/synth.py`. Команды пересборки в начале файлов. Громкость и петли в `MUSIC` в `src/config.js`, включает `src/music.js`.
 
 Пятиэтажки (`src/houses.js`), сталинки, двухэтажки, частные дома, вокзал, рынок, гаражи, водонапорная башня, избушка егеря, деревья, вагоны и лесовозы (`src/things.js`) взяты из своей же игры [mopeds_race](https://github.com/epistofan/mopeds_race). Модели упакованы в `src/assets/models.bin`, пересобрать: `node tools/models.js ../mopeds_race/assets`.
 
