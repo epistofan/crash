@@ -66,6 +66,16 @@ test('сталинка: крыльцо, колонны и балкон твёр�
   }
 });
 
+test('двухэтажки: твёрдое там же, где стены модели, крыльцо и козырёк тоже', ctx => {
+  ctx.after(() => useMap(FACTORY)); useMap({ ...FACTORY, items: [{ k: 'townhouse', x: 20, z: 60, a: 30, w: 38 }] }); S.reset(); buildCity();
+  const full = (x, y, z) => solids.some(s => s.y0 < y && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > y), list = PROPS.filter(p => p[0] === 'townhouse'); assert.equal(list.length, 2);
+  list.forEach(([, X, Z, a, k]) => {
+    const at = (u, y, v) => full(X + u * k * cos(a) - v * sin(a), y, Z + u * k * sin(a) + v * cos(a));                                   // -9.3 - наружный торец: второй дом развёрнут
+    for (const [u, y, v] of [[0, 1, 4.9], [0, 1, -4.9], [8.9, 1, 0], [-8.9, 1, 0], [4.5, .1, 6.2], [-4.5, 2.9, 6.2]]) assert.ok(at(u, y, v), `пусто: ${u} ${y} ${v}`);
+    for (const [u, y, v] of [[0, 1, 5.3], [0, 1, -5.3], [4.5, 1, 5.5], [-9.3, 1, 0]]) assert.ok(!at(u, y, v), `лишняя стена: ${u} ${y} ${v}`);
+  });
+});
+
 test('блоки со стрелками: на каждом повороте круга, показывают в сторону следующей улицы и не перекрывают проезд', () => {
   S.reset(); buildCity(); const at = k => NODES[k]; let turns = 0;
   ROUTE.forEach((k, i) => {
