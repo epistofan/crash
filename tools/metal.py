@@ -5,9 +5,9 @@
 В игру:  ffmpeg -i ПАПКА/loop.wav -c:a libmp3lame -b:a 96k -map_metadata -1 src/assets/metal.mp3"""
 import sys
 import numpy as np
-from scipy.signal import lfilter, butter, sosfilt, firwin2, fftconvolve, resample_poly
+from scipy.signal import lfilter, resample_poly
+from synth import *
 
-SR = 44100
 BPM = 150
 S16 = 60 / BPM / 4            # one sixteenth, seconds
 BAR = 16 * S16
@@ -15,43 +15,6 @@ BARS = 64
 TAIL = 4.0
 N = int((BARS * BAR + TAIL) * SR)
 LOOP = int(round(BARS * BAR * SR))
-ROLL = 0.1
-rng = np.random.default_rng(7)
-hz = lambda m: 440 * 2 ** ((m - 69) / 12)
-
-# ---------- helpers ----------
-def filt(x, kind, f, order=2):
-    return sosfilt(butter(order, f, kind, fs=SR, output='sos'), x)
-
-def put(buf, x, t, g=1.0):
-    i = int(round(t * SR))
-    if i < 0:
-        x = x[-i:]; i = 0
-    n = min(len(x), len(buf) - i)
-    if n > 0:
-        buf[i:i + n] += g * x[:n]
-
-def tvec(d):
-    return np.arange(int(d * SR)) / SR
-
-def fade(x, a=0.002, r=0.01):
-    a, r = max(1, int(a * SR)), max(1, int(r * SR))
-    x = x.copy(); a = min(a, len(x)); r = min(r, len(x))
-    x[:a] *= np.linspace(0, 1, a); x[-r:] *= np.linspace(1, 0, r)
-    return x
-
-def reverb_ir(sec, lo, hi, seed):
-    r = np.random.default_rng(seed)
-    t = tvec(sec)
-    ir = r.standard_normal(len(t)) * np.exp(-6.9 * t / sec)
-    ir = filt(filt(ir, 'high', lo), 'low', hi)
-    ir[:int(.008 * SR)] *= .2
-    return ir / np.sqrt((ir ** 2).sum())
-
-def stereo_verb(L, R, sec, lo, hi):
-    m = (L + R) / 2
-    return (fftconvolve(m, reverb_ir(sec, lo, hi, 1))[:N],
-            fftconvolve(m, reverb_ir(sec, lo, hi, 2))[:N])
 
 # ---------- the song, bar by bar ----------
 # sections: name, first bar, length
@@ -184,35 +147,7 @@ for name, b0, n in sections:
 END = BARS * BAR              # start of the ending hit in the full version
 
 # ---------- guitar ----------
-def ks(m, dur, muted, seed, det=0.0):
-    """Karplus-Strong string"""
-    r = np.random.default_rng(seed)
-    f = hz(m + det / 100); n = int(dur * SR) + 1
-    d = .16 if muted else .035
-    period = SR / f - 1       # the 3-tap damper delays by one sample
-    k = int(period); fr = period - k
-    g = 10 ** (-3 * (1 / f) / (.28 if muted else 3.2))
-    x = np.zeros(n)
-    e = r.uniform(-1, 1, int(SR / f)); e = lfilter([.6], [1, -.4], e)
-    pick = int(len(e) * .13); e = e - np.roll(e, pick)
-    x[:min(n, len(e))] = e[:n]
-    a = np.zeros(k + 4); a[0] = 1
-    tap = np.convolve([1 - fr, fr], [d, 1 - 2 * d, d]) * g
-    a[k:k + 4] -= tap
-    return lfilter([1], a, x)
 
-def amp(x, gain, seed):
-    x = filt(x, 'high', 110, 1)
-    x = x + 1.1 * filt(x, 'band', [500, 1400], 1)
-    u = resample_poly(x, 4, 1)
-    u = np.tanh(gain * u + .15) - np.tanh(.15)
-    u = np.tanh(2.2 * u)
-    x = resample_poly(u, 1, 4)[:len(x)]
-    fr = [0, 55, 95, 130, 260, 450, 750, 1300, 2300, 3100, 4300, 6000, 8000, SR / 2]
-    r = np.random.default_rng(seed)
-    gn = np.array([0, .1, .8, 1.05, .95, .6, .55, .8, 1.15, 1.25, .8, .16, .02, 0]) * r.uniform(.9, 1.1, 14)
-    gn[-1] = 0
-    return fftconvolve(x, firwin2(1023, fr, gn, fs=SR))[511:511 + len(x)]
 
 def guitar(seed, det):
     r = np.random.default_rng(seed)
@@ -239,65 +174,14 @@ for seed, det in ((11, -4), (22, 5)):
 end_t = int(END * SR)
 
 # ---------- bass ----------
-def saw(f, d, ph=0.):
-    """band-limited saw (polyBLEP), f scalar or array"""
-    n = int(d * SR); dt = np.broadcast_to(np.asarray(f, float) / SR, (n,))
-    p = (ph + np.cumsum(dt)) % 1
-    y = 2 * p - 1
-    a = p < dt; q = p[a] / dt[a]; y[a] -= q + q - q * q - 1
-    a = p > 1 - dt; q = (p[a] - 1) / dt[a]; y[a] -= q * q + q + q + 1
-    return y
 
-def square(f, d, ph=0.): return (saw(f, d, ph) - saw(f, d, ph + .5)) * .7
 
 bass = np.zeros(N)
-def bass_note(m, d, mu):
-    f = hz(m - 12); t = tvec(d)
-    y = np.sin(2 * np.pi * f * t) * .9 + .5 * saw(f, d) + .35 * saw(2 * f * 1.003, d)
-    y *= np.exp(-t * (7 if mu else 1.2))
-    return fade(y, .002, .012)
 for t, d, m, mu in gtr: put(bass, bass_note(m, d, mu), t)
-def bass_fx(x):
-    low = filt(x, 'low', 160); grit = np.tanh(6 * filt(x, 'high', 160))
-    return .9 * low + .30 * filt(grit, 'low', 2600)
 bass_end = np.zeros(N); put(bass_end, fade(bass_note(38, 3.4, 0), .002, 2.2), END)
 bassL = bass_fx(bass); bassE = bass_fx(bass_end)
 
 # ---------- drums ----------
-def noise(d, s): return np.random.default_rng(s).standard_normal(int(d * SR))
-def mk_kick():
-    t = tvec(.32); f = 48 + 150 * np.exp(-t * 55) + 40 * np.exp(-t * 14)
-    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14)
-    click = filt(noise(.32, 3), 'band', [2500, 6500]) * np.exp(-t * 260)
-    return fade(np.tanh(2.2 * y) + 1.1 * click, .0005, .03)
-def mk_snare():
-    t = tvec(.38)
-    body = np.sin(2 * np.pi * (185 * t + 1.4 * (1 - np.exp(-t * 60)))) * np.exp(-t * 20) + .5 * np.sin(2 * np.pi * 331 * t) * np.exp(-t * 28)
-    nz = filt(filt(noise(.38, 4), 'high', 1100), 'low', 9500) * np.exp(-t * 15)
-    clank = sum(np.sin(2 * np.pi * f * t) for f in (812, 1277, 1931)) * np.exp(-t * 35) * .12
-    return fade(np.tanh(1.8 * (body + .55 * nz + clank)), .0004, .05)
-def mk_hat(op):
-    d = .30 if op else .06; t = tvec(d)
-    y = sum(np.sign(np.sin(2 * np.pi * f * t + f)) for f in (2417, 3203, 3871, 4523, 5437, 6151)) / 6
-    y = filt(y + .8 * noise(d, 5), 'high', 7000, 4)
-    return fade(filt(y, 'low', 14000) * np.exp(-t * (9 if op else 60)), .0005, .01)
-def mk_crash(s):
-    t = tvec(2.2); r = np.random.default_rng(s)
-    y = sum(np.sin(2 * np.pi * f * t + r.uniform(0, 6)) for f in r.uniform(900, 9000, 40)) / 12
-    y = filt(y * np.exp(-t * 3) + .8 * noise(2.2, s) * np.exp(-t * 2.6), 'high', 2200)
-    return fade(filt(y, 'low', 13000), .001, .4)
-def mk_tom(k):
-    f0 = (150, 98)[k]; t = tvec(.35); f = f0 * (1 + .7 * np.exp(-t * 28))
-    return fade(np.tanh(1.8 * np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 10) + .15 * noise(.35, 6) * np.exp(-t * 40)), .0005, .04)
-def mk_clank(k):
-    """struck sheet metal / pipe / anvil"""
-    r = np.random.default_rng(100 + k); base = (520, 690, 870, 1130, 340)[k]
-    d = .9 if k == 4 else .35; t = tvec(d)
-    y = np.zeros(len(t))
-    for j, q in enumerate((1, 1.51, 2.27, 2.76, 3.91, 5.40, 7.1)):
-        y += np.sin(2 * np.pi * base * q * r.uniform(.97, 1.03) * t) * np.exp(-t * (5 if k == 4 else 13) * (1 + .5 * j)) / (1 + .25 * j)
-    y += .8 * filt(noise(d, 60 + k), 'high', 1500) * np.exp(-t * 70)
-    return fade(np.tanh(1.3 * y), .0004, .05)
 KICK, SNARE, HATC, HATO = mk_kick(), mk_snare(), mk_hat(0), mk_hat(1)
 CRASH = [mk_crash(8), mk_crash(9)]; TOM = [mk_tom(0), mk_tom(1)]; CLANK = [mk_clank(k) for k in range(5)]
 
@@ -378,7 +262,6 @@ for name, b0, n in sections:
         put(rs, fade(y * u ** 2.5, .01, .01), T(b0 - 2, 0))
 
 # ---------- mix ----------
-def rms(x): return np.sqrt((x[np.abs(x) > 1e-4] ** 2).mean())
 def mix(full):
     dr = drums(full)
     g = [filt(gt[i][1 if full else 0], 'high', 85) for i in (0, 1)]
@@ -421,10 +304,6 @@ def master(x, wrap):
     return x
 DRIVE = 1.15
 
-def save(p, x):
-    from scipy.io import wavfile
-    x = np.clip(x, -.985, .985); d = np.random.default_rng(0).uniform(-.5, .5, x.shape) / 32768
-    wavfile.write(p, SR, np.round((x + d).T * 32767).astype(np.int16))
 
 if __name__ == '__main__':
     od = sys.argv[1]
