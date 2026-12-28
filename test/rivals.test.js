@@ -41,7 +41,7 @@ test('решётка: все стоят до сигнала, срываются 
 function whole(seed, kind, limit) {
   const g = setup(seed), way = g.fighters.map(() => 0); let shut = 0, worst = 0, name = '';
   const r = ride(g, limit, bot(kind), (g, t) => {
-    g.fighters.forEach((c, i) => { way[i] += hypot(...c.v) * DT; if (!(c.p[1] > -1 && c.p[1] < 14 && abs(c.p[0]) < EDGE + 1 && abs(c.p[2]) < EDGE + 1)) assert.fail(`${c.name}: ${c.p}`); });
+    g.fighters.forEach((c, i) => { way[i] += hypot(...c.v) * DT; if (!(c.p[1] > -4 && c.p[1] < 14 && abs(c.p[0]) < EDGE + 1 && abs(c.p[2]) < EDGE + 1)) assert.fail(`${c.name}: ${c.p}`); });
     for (const c of g.rivals) if (c.health > 0 && c.ai.idle > worst) { worst = c.ai.idle; name = `${c.name} ${c.p.map(v => v | 0)}`; }
   });
   console.log(`${kind} ${seed}: ${r.end}, ${r.t | 0} с, очки ${race.pts}, круг ${race.lap}, выбыли ${g.wrecks.map(w => w[0] + (w[1] ? ' от игрока' : '')).join(', ') || 'никто'}, возвратов на трассу ${g.moved.length}, дольше всех на месте ${worst.toFixed(0)} с`);

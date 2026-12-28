@@ -72,6 +72,8 @@ export const PERS = {
 export const RIVAL = { gang: 2, turnBack: 25, far: 95, bored: 150, corner: 10.5, brake: 7, repairs: 1, mend: 3, flee: 15, hang: 3.5, idle: 9, idleStep: 7, hide: 130,        // gang - сколько наседают на игрока сразу; idle - секунд на одном месте до возврата на трассу
   ram: 4, ramTime: .3, ramTimeMax: 6, wreckTime: 20, wreckPts: 3000, win: 10000, blame: 6, launch: [2, 6.5] };
 
+/* ---- вода: tall - высота машины, м; float - насколько выталкивает вначале (1 - держится на плаву), leak - сколько теряет в секунду, sink - сколько остаётся у тонущей; choke - какая доля под водой глушит мотор, stall - через сколько секунд, drown - через сколько тонет ---- */
+export const WATER = { tall: 1.25, float: 1.45, leak: .5, sink: .45, drag: .9, drag2: .16, choke: .5, stall: .5, drown: 2.8 };
 /* ---- бонусы: turbo, heavy, freeze - сколько секунд действуют; push - прибавка разгона, м/с²; top - до какой скорости; jump - толчок вверх, м/с; mass - во сколько раз тяжелее; back - через сколько ящик вернётся ---- */
 export const BONUS = { turbo: 4, push: 15, top: 55, jump: 8, heavy: 10, mass: 2.6, freeze: 10, reach: 2.6, back: 25, apart: 40 };
 /* ---- повтор: секунд до и после удара, раз в сколько шагов пишем, с какой силы удара (м/с) запоминаем; wreck - оценка взрыва соперника, barrel - ближе скольких метров своя бочка идёт в повтор и её оценка; slow - во сколько раз замедлен сам удар ---- */

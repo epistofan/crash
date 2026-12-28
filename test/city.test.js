@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
 import { buildCity, useMap, inWater, TRACKS, FACTORY, ROUTE, ARROWS, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
-import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby } from '../src/world.js';
+import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby, soaked } from '../src/world.js';
 import { initPosts, snapPosts } from '../src/posts.js';
 import { startRepair, stepRepair } from '../src/damage.js';
 import { qrot } from '../src/math.js';
-import { COURSE } from '../src/config.js';
+import { COURSE, WATER } from '../src/config.js';
 import { checkMap } from '../src/mapCheck.js';
 import { readMap, mapText } from '../src/mapFile.js';
 import GLUSHKOVO from './glushkovo.json' with { type: 'json' };
@@ -154,8 +154,8 @@ const SIDE = 384, cell = (x, z) => Math.round(x + SIDE / 2) * SIDE + Math.round(
 function freeCells() {
   const free = new Uint8Array(SIDE * SIDE).fill(1), R = 1.5;
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
-    const x = i - SIDE / 2, z = j - SIDE / 2; if (abs(x) > EDGE - R || abs(z) > EDGE - R) { free[i * SIDE + j] = 0; continue; }
-    for (const s of solids) if (s.y0 < 2 && !s.picket && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
+    const x = i - SIDE / 2, z = j - SIDE / 2; if (abs(x) > EDGE - R || abs(z) > EDGE - R || soaked(x, z) || soaked(x + 1, z) || soaked(x - 1, z) || soaked(x, z + 1) || soaked(x, z - 1)) { free[i * SIDE + j] = 0; continue; }
+    for (const s of solids) if (s.y0 < 2 && !s.picket && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
   }
   return free;
 }
@@ -178,23 +178,24 @@ each('отовсюду, где помещается машина, есть вы�
 for (const seed of [1, 2, 3, 4, 5, 6]) for (const T of seed < 4 ? TRACKS : [TRACKS[0]]) test(`${T.name}: пять минут по всему району ${seed}`, ctx => {
   ctx.after(() => useMap(FACTORY)); useMap(T.map);
   let r = seed * 7919; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, m = mind(), c = car(['muscle', 'sedan', 'suv'][seed % 3], ...START), free = freeCells(); initPosts();
-  let goal = null, f, till = 0, mark = [...c.p], since = 0, km = 0, done = 0, lost = 0;
+  let goal = null, f, till = 0, mark = [...c.p], since = 0, km = 0, done = 0, lost = 0, sank = 0;
   for (let t = 0; t < 120 * 300; t++) {
     if (!goal || t > till || hypot(goal[0] - c.p[0], goal[1] - c.p[2]) < 5) { if (goal) t > till ? lost++ : done++; do goal = [rnd() * 372 - 186, rnd() * 372 - 186]; while (!free[cell(...goal)]); f = fieldTo(free, ...goal); till = t + 120 * 90; }
     const p = t % 6000 < 700 ? null : ahead(f, c.p[0], c.p[2], 6);
     steerTo(c, m, ...p || goal, 13); snapPosts([c], DT, () => { }); S.stepWorld([c], DT); km += hypot(...c.v) * DT / 1000;
     if (hypot(c.p[0] - mark[0], c.p[2] - mark[2]) > 9) { mark = [...c.p]; since = t; m.again = 0; }
     if (c.health < .35 && !(c.fixing > 0)) startRepair(c); stepRepair(c, DT);                                    // игрок в это время жмёт «Починить»
+    if (c.flood > WATER.drown) { sank++; S.resetCar(c, ...nearestRoad(c.p[0], c.p[2])); since = t; mark = [...c.p]; m.again = 0; }                    // в игре вытаскивает round.js
     if (qrot(c.q, [0, 1, 0])[1] < .3 && t - since > 600) { S.resetCar(c, ...nearestRoad(c.p[0], c.p[2])); since = t; }
     assert.ok(t - since < 120 * 25, `шаг ${t}: 25 секунд на одном месте, ${where(c)}`);
-    if (!(c.p[1] > -1 && c.p[1] < 14 && abs(c.p[0]) < EDGE + 1 && abs(c.p[2]) < EDGE + 1)) assert.fail(`шаг ${t}: машина в ${where(c)}`);
+    if (!(c.p[1] > -4 && c.p[1] < 14 && abs(c.p[0]) < EDGE + 1 && abs(c.p[2]) < EDGE + 1)) assert.fail(`шаг ${t}: машина в ${where(c)}`);
   }
-  console.log('по району', seed, km.toFixed(1), 'км, целей', done, 'не доехала', lost, 'сдавала назад', m.stuck); assert.ok(km > 2 && done > lost, 'проехала всего ' + km.toFixed(2));
+  console.log('по району', seed, km.toFixed(1), 'км, целей', done, 'не доехала', lost, 'сдавала назад', m.stuck, 'тонула', sank); assert.ok(km > 2 && done > lost, 'проехала всего ' + km.toFixed(2));
 });
 
-test('село: штакетник разлетается от машины и почти не тормозит, по воде и по мосту едется', ctx => {
+test('село: штакетник разлетается от машины и почти не тормозит, вода не путается с мостом', ctx => {
   ctx.after(() => useMap(FACTORY)); const v = TRACKS[1].map; useMap({ ...v, items: [{ k: 'picket', x: -120, z: 0, a: 90, w: 11 }] });
   const c = car('sedan', -140, 0, 0, 15), down = []; initPosts(); for (let t = 0; t < 240; t++) { c.in.thr = .5; snapPosts([c], DT, p => down.push(p)); S.stepWorld([c], DT); }
   assert.ok(down.length && down.every(p => p.picket)); assert.ok(c.p[0] > -115 && hypot(...c.v) > 11 && c.health > .95, `${where(c)}, ${hypot(...c.v)}, ${c.health}`);
-  useMap(v); assert.ok(inWater(-98, 100), 'пруд'); assert.ok(inWater(-20, -146), 'речка'); assert.ok(!inWater(-65, -146), 'мост'); assert.ok(!inWater(-20, -120)); useMap(FACTORY); assert.ok(!inWater(-98, 100));
+  useMap(v); S.reset(); buildCity(); assert.ok(inWater(-98, 100), 'пруд'); assert.ok(inWater(-20, -146), 'речка'); assert.ok(!inWater(-65, -146), 'мост'); assert.ok(!inWater(-20, -120)); useMap(FACTORY); S.reset(); buildCity(); assert.ok(!inWater(-98, 100));
 });

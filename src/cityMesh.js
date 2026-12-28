@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { sin, cos, abs, max, floor, hypot, atan2 } from './math.js';
 import { panelHouse } from './houses.js';
 import { MODELS } from './models.js';
+import { holes, buildWater } from './waterMesh.js';
 import { drawThing, drawArrow, drawTree } from './things.js';
 import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
 
@@ -108,7 +109,7 @@ function buildBlocks(scene) {
 }
 /* ---- земля: один меш, слои с шагом 1 см ---- */
 function buildGround(scene) {
-  const { village } = LOOK, wet = [], P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
+  const { village } = LOOK, P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
   const poly = (y, col, a, b, c, d) => P.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], F, col);                     // вершины против часовой, если смотреть сверху
   const rect = (x, z, hx, hz, a, y, col) => { const q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)]; poly(y, col, q(-hx, hz), q(hx, hz), q(hx, -hz), q(-hx, -hz)); };
   const PAVE = C(0x91887a), ROAD = C(0x5a5854), KERB = C(0xb3a996), WHITE = C(0xd9cfba), YELLOW = C(0xcf9f34), INK = C(0x2a221e), DIRT = C(0x857762), TILE = C(0xa79c88), TILE2 = C(0x8d8073), YARD = C(0x7b7568);
@@ -123,7 +124,7 @@ function buildGround(scene) {
     const y = Y.lot + (n % 40) * .0002, q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)];
     if (mat === 'parking') { for (let u = -hx + 1; u <= hx; u += 3) rect(...q(u, 0), .07, hz, a, Y.mark, WHITE); return; }
     if (mat === 'rails') { rect(x, z, hx, hz, a, Y.kerb, GRAVEL); for (let u = -hx + 1; u < hx; u += 1.2) rect(...q(u, 0), .14, 1.35, a, Y.road, SLEEPER); for (const s of [-1, 1]) rect(...q(0, s * .76), hx, .05, a, Y.mark, RAIL); return; }
-    if (mat === 'water') { rect(x, z, hx, hz + 1.3, a, y, MUD); wet.push([x, z, hx, hz, a]); return; } if (mat === 'pond') { disc(x, z, hx + 1.4, y, MUD); wet.push([x, z, hx]); return; }
+    if (mat === 'water') { rect(x, z, hx, hz + 1.3, a, y, MUD); return; } if (mat === 'pond') { for (let k = 0; k < 40; k += 2) { const q = i => { const r = hx + 1.2 + .35 * sin(i * 1.9), t = (i % 40) / 40 * 6.2832; return [x + cos(t) * r, z + sin(t) * r]; }; poly(y, MUD, [x, z], q(k + 2), q(k + 1), q(k)); } return; }
     rect(x, z, hx, hz, a, y, COVER[mat]); if (mat === 'yard' && hx > 24 && hz > 18) for (let k = 0; k < 9; k++) rect(...q(rnd(22 - hx, hx - 22), rnd(16 - hz, hz - 16)), rnd(3, 8), rnd(2, 5), a + rnd(0, 3), y + .003, VERGE);        // газоны во дворах
   });
   const { wide, narrow, from, to } = START_ROAD;
@@ -144,16 +145,9 @@ function buildGround(scene) {
   const tex = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '90,80,70' : '255,250,240'},.13)`; g.beginPath(); g.ellipse(rnd(70, w - 70), rnd(70, h - 70), rnd(12, 66), rnd(10, 50), rnd(0, 3), 0, 7); g.fill(); } grit(g, w, h, 9000, .09); g.strokeStyle = 'rgba(40,32,26,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 7; i++) { let x = rnd(90, w - 90), y = rnd(90, h - 90), a = rnd(0, 6); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += rnd(-.6, .6); x += cos(a) * 9; y += sin(a) * 9; g.lineTo(x, y); } g.stroke(); } });
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex }), geo = P.geo(), pos = geo.attributes.position, uv = new Float32Array(pos.count * 2); geo.deleteAttribute('f');
   for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 15; uv[i * 2 + 1] = pos.getZ(i) / 15; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb*=texture2D(map,vMapUv).rgb*(.55+.6*texture2D(map,vMapUv*.13).g)*1.25;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.30,.32,.33);'); };
+  const cut = holes(); mat.customProgramCacheKey = () => 'ground' + cut;                                         // под водой земли нет, там дно из waterMesh.js
+  mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', (cut && '{vec2 w=vMapUv*15.;' + cut + '}') + 'diffuseColor.rgb*=texture2D(map,vMapUv).rgb*(.55+.6*texture2D(map,vMapUv*.13).g)*1.25;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.30,.32,.33);'); };
   const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; scene.add(m);                 // после домов: закрытое ими не красится
-  if (!wet.length) return;
-  const spots = [], idx = [], corner = (x, z) => spots.push(x, -.041, z) / 3 - 1;                                 // речка и пруд: отдельный меш, в нём отражается небо
-  for (const [x, z, hx, hz, a = 0] of wet) {
-    if (hz) { const [p, q, r, s] = [[-hx, hz], [hx, hz], [hx, -hz], [-hx, -hz]].map(([u, v]) => corner(x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a))); idx.push(p, q, r, p, r, s); continue; }
-    const c = corner(x, z), ring = Array.from({ length: 28 }, (_, i) => corner(x + cos(i / 28 * 6.2832) * hx, z + sin(i / 28 * 6.2832) * hx)); ring.forEach((p, i) => idx.push(c, ring[(i + 1) % 28], p));
-  }
-  const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); w.setAttribute('normal', new THREE.Float32BufferAttribute(spots.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); w.setIndex(idx);
-  const water = new THREE.Mesh(w, new THREE.MeshStandardMaterial({ color: 0x3f5f72, roughness: .12, metalness: .1, envMapIntensity: 1.1 })); water.receiveShadow = true; water.matrixAutoUpdate = false; water.renderOrder = 1; scene.add(water);
 }
 
 /* надписи: одна картинка на все */
@@ -165,7 +159,7 @@ function buildSigns(scene) {
 }
 
 /* всё, что зависит от карты: собирается заново, когда карту поменяли в редакторе */
-export function buildTown(town) { buildBlocks(town); buildGround(town); buildSigns(town); }
+export function buildTown(town) { buildBlocks(town); buildGround(town); buildWater(town); buildSigns(town); }
 /* небо, свет и тени: один раз */
 export function buildScene(scene, renderer, light) {             // light - телефон: тень попроще
   scene.fog = new THREE.Fog(0xcfc5b1, 60, 210);

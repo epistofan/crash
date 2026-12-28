@@ -1,5 +1,5 @@
 /* Подвеска, шины, двигатель. Порт с GRIDLOCK '02 (Unlicense) */
-import { CAR_G, SUSP_REST, HEALTH } from './config.js';
+import { CAR_G, SUSP_REST, HEALTH, WATER } from './config.js';
 import { PART } from './parts.js';
 import { ground, floor } from './world.js';
 import { wheelHub, dent } from './lattice.js';
@@ -14,7 +14,7 @@ const yaw = (om, Y, r) => acc(om, Y, -r);
 const hub = [null, null, null, null], up = [UP, UP, UP, UP], comp = [.5, .5, .5, .5], N0 = [.5, .5, .5, .5], gy = [.5, .5, .5, .5];      // по колёсам, на время шага
 export function driveCar(c, dt) {
   const { s, v, w: om, X, Y, Z } = c, f = s.feel, m = s.mass, sp = dot(v, X), side = dot(v, Z), a = abs(sp), T = s.susp, dead = c.health <= 0;
-  let thr = dead ? 0 : c.in.thr, brk = c.in.brk;
+  let thr = dead || c.flood > WATER.stall ? 0 : c.in.thr, brk = c.in.brk;
   if (thr < 0 && sp > 1.2) { brk = max(brk, -thr); thr = 0; }
   if (thr > 0 && sp < -1.2) { brk = max(brk, thr); thr = 0; }
   c.thr = damp(c.thr, abs(thr), 12, dt); v[1] -= CAR_G * dt; c.shiftT = max(0, c.shiftT - dt);

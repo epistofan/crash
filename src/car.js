@@ -15,5 +15,5 @@ export function resetCar(c, x, z, yaw, v = 0) {
   const n = makeCar(c.kind, c.id, [x, 0, z], yaw, v, c.gen);
   n.driver = n.sim = c.driver; n.d = c.d; n.dv = c.dv; n.set = c.set;
   Object.assign(c, n);
-  c.fixing = c.armT = 0; c.d.fill(0); c.dv.fill(0); c.set.fill(0);
+  c.fixing = c.armT = c.wade = c.flood = c.under = 0; c.sunk = c.dived = false; c.fellT = null; c.d.fill(0); c.dv.fill(0); c.set.fill(0);
 }

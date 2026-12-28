@@ -1,5 +1,6 @@
 /* Проверка черновика карты: что мешает ехать. Возвращает [{ text, x, z, bad }], bad - с этим играть нельзя. Без three.js */
 import { abs, hypot, sin, cos } from './math.js';
+import { waters, bed } from './water.js';
 import { compose, toAxis, GRID, TARGET, CRASH, START_ROAD, EDGE } from './compose.js';
 
 const SOFT = ['lamp', 'barrel', 'booth', 'bench', 'picket', 'arrow'];                                                             // сбивается или ставится само
@@ -15,6 +16,9 @@ export function checkMap(map) {
     const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz), h = (kind === 'start' ? 5 : w / 2 - .3), box = [Math.min(ax, ax + dx) - h, Math.max(ax, ax + dx) + h, Math.min(az, az + dz) - h, Math.max(az, az + dz) + h], near = walls.filter(q => { const r = q[3] + q[4]; return q[1] + r > box[0] && q[1] - r < box[1] && q[2] + r > box[2] && q[2] - r < box[3]; });
     look: for (let t = 0; near.length && t <= l; t += 1) for (let s = -h; s <= h + .01; s += h / 5) { const x = ax + dx / l * t - dz / l * s, z = az + dz / l * t + dx / l * s; if (near.some(q => inBlock(q, x, z))) { say('Что-то стоит на дороге', x, z); blocked.add(a + b); break look; } }
   }
+  /* дорога через воду без моста */
+  const wet = waters(c.PATCHES), decks = BLOCKS.filter(b => b[8] < .1 && b[8] > -.1);
+  if (wet.length) for (const [a, b] of ROADS) { const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az); for (let t = 0; t <= l; t += 1) { const x = ax + (bx - ax) * t / l, z = az + (bz - az) * t / l; if (bed(x, z, wet) < -.3 && !decks.some(d => inBlock(d, x, z))) { say('Дорога уходит под воду, нужен мост', x, z); break; } } }
   /* связность */
   const seen = new Set(['a3']); for (const k of seen) for (const { to } of LINKS[k]) seen.add(to);
   for (const k in NODES) if (!seen.has(k)) say(LINKS[k].length ? 'Дорога не соединена с остальными' : 'Точка без дорог', ...NODES[k]);

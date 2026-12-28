@@ -1,6 +1,7 @@
 /* Искры, дым, осколки, следы шин. Всё из заранее выделенных пулов */
 import * as THREE from 'three';
 import { abs, min, sqrt } from './math.js';
+import { bed, LEVEL } from './water.js';
 import { initBlast, stepBlast, drawBlast, clearBlast } from './blast.js';
 
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -24,6 +25,7 @@ function stepBits(dt) {
   for (let i = 0, m = 0; i < NB; i++, m += 3) {
     if (bits.t[i] <= 0) continue; bits.t[i] -= dt; if (!bits.fly[i]) continue;
     v[m + 1] -= 10 * dt; for (let j = m; j < m + 3; j++) p[j] += v[j] * dt; bits.r[i] += dt * 9;
+    if (p[m + 1] < .02 && bed(p[m], p[m + 2]) < 0) { if (p[m + 1] < LEVEL) bits.t[i] = 0; continue; }                    // упало в воду
     if (p[m + 1] < .02) { p[m + 1] = .02; if (abs(v[m + 1]) < 1) bits.fly[i] = 0; else { v[m + 1] *= -.3; v[m] *= .5; v[m + 2] *= .5; } }
   }
 }

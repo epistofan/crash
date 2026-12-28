@@ -2,6 +2,7 @@
 import { CAR_G } from './config.js';
 import { abs, min, max, sqrt, cos, sin, hypot, clamp, sgn, UP } from './math.js';
 import { vec, add, mul, norm, comb } from './vec.js';
+import { bed } from './water.js';
 import { solids, nearby, uOf, vOf, topOf, ground, floor } from './world.js';
 import { pose, toLocal, turnIn, velAt, inside, exit } from './contacts.js';
 
@@ -79,6 +80,6 @@ function dollPoint(d, i, dt, onAgain) {
     if (s.t === 'wedge' && u < 0) { if (b < .4) stop(p, q, m, dt, vec(-s.sn * sgn(v), 0, s.cs * sgn(v)), b, ZERO, .2, .2); continue; }
     if (a < b) stop(p, q, m, dt, vec(s.cs * sgn(u), 0, s.sn * sgn(u)), a, ZERO, .2, .2); else stop(p, q, m, dt, vec(-s.sn * sgn(v), 0, s.cs * sgn(v)), b, ZERO, .2, .2);
   }
-  const y = rn ? ground(p[m], p[m + 2], p[m + 1] + .35) : 0, e = y + r - p[m + 1];
-  if (e > 0) stop(p, q, m, dt, rn ? floor.n : UP, e, ZERO, .22, .16);
+  const deep = bed(p[m], p[m + 2]) < 0, y = rn || deep ? ground(p[m], p[m + 2], p[m + 1] + .35) : 0, e = y + r - p[m + 1];
+  if (e > 0) stop(p, q, m, dt, rn || deep ? floor.n : UP, e, ZERO, .22, .16);
 }

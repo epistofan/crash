@@ -2,16 +2,16 @@
 import { PEDS } from './config.js';
 import { abs, min, atan2, cos, sin, hypot, clamp, sgn, floor } from './math.js';
 import { qrot } from './vec.js';
-import { solids, nearby, uOf, vOf } from './world.js';
+import { solids, nearby, uOf, vOf, soaked } from './world.js';
 import { ROADS, NODES, EDGE } from './city.js';
 import { newDoll, startDoll, stepDoll } from './dolls.js';
 
 const rnd01 = () => Math.random(), wrap = a => a - Math.round(a / 6.283185) * 6.283185, XX = [1, 0, 0], ZZ = [0, 0, 1], list = [];
 /* влезет ли зомби: стены, пандусы и столбы мешают, над головой может быть что угодно */
 export function freeSpot(x, z, pad = 1) {
-  if (abs(x) > EDGE - 2 || abs(z) > EDGE - 2) return false;
+  if (abs(x) > EDGE - 2 || abs(z) > EDGE - 2 || soaked(x, z)) return false;
   const n = nearby(x - pad, x + pad, z - pad, z + pad, list);
-  for (let i = 0; i < n; i++) { const s = solids[list[i]]; if (s.y0 < 2 && abs(uOf(s, x, z)) < s.hx + pad && abs(vOf(s, x, z)) < s.hz + pad) return false; }
+  for (let i = 0; i < n; i++) { const s = solids[list[i]]; if (s.y0 < 2 && !s.deck && abs(uOf(s, x, z)) < s.hx + pad && abs(vOf(s, x, z)) < s.hz + pad) return false; }
   return true;
 }
 const spot = [0, 0];

@@ -1,6 +1,7 @@
 /* Тело на время шага, поиск контактов и импульсы. Порт с GRIDLOCK '02 (Unlicense) */
 import { latticeAt, dent, metal } from './lattice.js';
 import { solids, nearby, uOf, vOf, inFoot, topOf, upOf } from './world.js';
+import { wet, bed, bedUp } from './water.js';
 import { abs, min, max, hypot, clamp, sat, mix, smooth, dot, len, acc, UP } from './math.js';
 import { vec, at3, add, sub, mul, cross, norm, comb, qrot } from './vec.js';
 
@@ -97,7 +98,10 @@ export function wayOut(id, p, v, from) {
 }
 export function touchWorld(c) {
   const { P, h, lo, hi } = c;
-  if (lo[1] < .02) for (const n of h.skin) if (P[n * 3 + 1] < 0) hit(c, null, at3(P, n * 3), UP, -P[n * 3 + 1], n, -1, .42);
+  if (lo[1] < .02) for (const n of h.skin) if (P[n * 3 + 1] < 0) {
+    if (!wet.length) { hit(c, null, at3(P, n * 3), UP, -P[n * 3 + 1], n, -1, .42); continue; }
+    const x = P[n * 3], z = P[n * 3 + 2], e = bed(x, z) - P[n * 3 + 1]; if (e <= 0) continue; const up = bedUp(x, z); hit(c, null, at3(P, n * 3), up, e * up[1], n, -1, .42);
+  }
   near.n = 0;
   for (let i = 0, n = nearby(lo[0], hi[0], lo[2], hi[2], near.list); i < n; i++) { const id = near.list[i], q = solids[id]; if (!(q.y0 > hi[1] || max(q.ya, q.yb) < lo[1])) near.list[near.n++] = id; }
   for (let i = 0; i < near.n; i++) {

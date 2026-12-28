@@ -2,6 +2,7 @@ import { HEALTH } from './config.js';
 import { bendStep } from './lattice.js';
 import { hits, pose, setShell, velAt, turnIn, touchPair, touchWorld, resolve } from './contacts.js';
 import { clock, driveCar } from './drive.js';
+import { wade } from './wade.js';
 import { EV, shed } from './damage.js';
 import { max, dot, len, UP } from './math.js';
 import { resetPool, copy, add, sub, mul, norm, qrot, qturn } from './vec.js';
@@ -15,7 +16,7 @@ export function stepWorld(cars, dt) {
     c.hitT += dt;
     if (!c.sim) { if (c.soft) bendStep(c, ZERO, dt); continue; }
     if (!c.driver && !c.soft && len(c.v) < .09 && len(c.w) < .09) { if ((c.idle += dt) > .8) { c.sim = false; c.v.fill(0); c.w.fill(0); c.wv.fill(0); continue; } } else c.idle = 0;
-    pose(c); driveCar(c, dt); setShell(c); act[n++] = c; c.act = step;
+    pose(c); driveCar(c, dt); wade(c, dt); setShell(c); act[n++] = c; c.act = step;
   }
   for (let k = 0; k < n; k++) {
     const a = act[k]; a.done = step;

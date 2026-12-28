@@ -1,5 +1,5 @@
 /* Дорога из любой точки в любую: A* по перекрёсткам, а из дворов и с пустырей к улице ведёт поле по клеткам 1 м. Без three.js */
-import { solids, nearby, uOf, vOf } from './world.js';
+import { solids, nearby, uOf, vOf, soaked } from './world.js';
 import { NODES, ROADS, LINKS, EDGE } from './city.js';
 import { abs, max, min, hypot, ceil, clamp } from './math.js';
 
@@ -17,8 +17,9 @@ export function buildNav() {
   count(); free.fill(1); field.fill(-1);
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
     const x = i - HALF, z = j - HALF; if (abs(x) > EDGE - PAD || abs(z) > EDGE - PAD) { free[i * SIDE + j] = 0; continue; }
+    if (soaked(x, z) || soaked(x + 1, z) || soaked(x - 1, z) || soaked(x, z + 1) || soaked(x, z - 1)) { free[i * SIDE + j] = 0; continue; }
     const n = nearby(x - PAD, x + PAD, z - PAD, z + PAD, list);
-    for (let q = 0; q < n; q++) { const s = solids[list[q]]; if (!s.lamp && !s.barrel && !s.picket && s.y0 < 2 && abs(uOf(s, x, z)) < s.hx + PAD && abs(vOf(s, x, z)) < s.hz + PAD) { free[i * SIDE + j] = 0; break; } }
+    for (let q = 0; q < n; q++) { const s = solids[list[q]]; if (!s.lamp && !s.barrel && !s.picket && !s.deck && s.y0 < 2 && abs(uOf(s, x, z)) < s.hx + PAD && abs(vOf(s, x, z)) < s.hz + PAD) { free[i * SIDE + j] = 0; break; } }
   }
   for (const { a, b, width } of EDGES) {
     const l = hypot(NX[b] - NX[a], NZ[b] - NZ[a]), ux = (NX[b] - NX[a]) / l, uz = (NZ[b] - NZ[a]) / l;

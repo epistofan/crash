@@ -1,5 +1,6 @@
 import { abs, sin, cos, max, ceil, floor as floorOf, hypot, clamp, UP } from './math.js';
 import { vec, norm } from './vec.js';
+import { wet, bed, bedUp } from './water.js';
 
 /* ---- мир: плоскость и твёрдые тела ---- */
 export const solids = [];
@@ -32,7 +33,7 @@ export const upOf = s => { const k = slopeOf(s); return k ? norm(vec(-k * s.cs, 
 /* высота опоры под точкой не выше yMax; нормаль остаётся в floor.n */
 export const floor = { n: UP };
 export function ground(x, z, yMax) {
-  let y = 0, top = null;
+  let y = wet.length ? bed(x, z) : 0, top = null; const low = y;
   for (const id of cellAt(x, z)) {
     const s = solids[id];
     if (abs(x - s.cx) > s.rx || abs(z - s.cz) > s.rz) continue;
@@ -41,15 +42,17 @@ export function ground(x, z, yMax) {
     const t = topOf(s, u);
     if (t <= yMax && t > y) { y = t; top = s; }
   }
-  floor.n = top ? upOf(top) : UP;
+  floor.n = top ? upOf(top) : low < 0 ? bedUp(x, z) : UP;
   return y;
 }
+/* глубже по щиколотку и не на мосту: сюда не ходят и не ездят. deck - настил моста, вровень с землёй */
+export const soaked = (x, z, deep = .25) => wet.length > 0 && bed(x, z) < -deep && !cellAt(x, z).some(id => { const s = solids[id]; return s.deck && inFoot(s, uOf(s, x, z), vOf(s, x, z)); });
 /* какая доля отрезка a-b свободна от стен (для камеры); столбы не в счёт */
 export function clearPart(ax, ay, az, bx, by, bz) {
   const n = max(1, ceil(hypot(bx - ax, by - ay, bz - az) / .3));
   for (let i = 1; i <= n; i++) {
     const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
-    for (const id of cellAt(x, z)) { const s = solids[id], u = uOf(s, x, z); if (s.t === 'cyl' && s.hx < .7) continue; if (y > s.y0 - .2 && y < topOf(s, u) + .2 && inFoot(s, u, vOf(s, x, z))) return (i - 1) / n; }
+    for (const id of cellAt(x, z)) { const s = solids[id], u = uOf(s, x, z); if (s.deck || s.t === 'cyl' && s.hx < .7) continue; if (y > s.y0 - .2 && y < topOf(s, u) + .2 && inFoot(s, u, vOf(s, x, z))) return (i - 1) / n; }
   }
   return 1;
 }

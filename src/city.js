@@ -1,7 +1,8 @@
 /* Город, по которому сейчас ездим: собран из map.json (compose.js) или из черновика редактора. Массивы и объекты здесь одни и те же всегда, useMap() меняет их содержимое. Без three.js, рисует cityMesh.js */
 import MAP from './map.json' with { type: 'json' };
 import VILLAGE from './village.json' with { type: 'json' };
-import { solid } from './world.js';
+import { solid, soaked } from './world.js';
+import { setWater, LEVEL } from './water.js';
 import { abs, cos, sin, hypot, clamp, atan2 } from './math.js';
 import { compose, START } from './compose.js';
 import { COURSE } from './config.js';
@@ -28,7 +29,6 @@ export function nearestRoad(x, z) {
   }
   return r;
 }
-/* мелкая вода под точкой: мост над речкой не в счёт */
-export const inWater = (x, z) => PATCHES.some(([mat, cx, cz, hx, hz, a]) => mat === 'pond' ? hypot(x - cx, z - cz) < hx : mat === 'water' && within(x, z, cx, cz, hx, hz, a)) && !DECOR.some(b => b[6] < -.2 && within(x, z, b[1], b[2], b[3], b[4], b[5]));
-const within = (x, z, cx, cz, hx, hz, a) => abs((x - cx) * cos(a) + (z - cz) * sin(a)) < hx && abs((z - cz) * cos(a) - (x - cx) * sin(a)) < hz;
-export function buildCity() { for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; s.booth = mat === 'booth'; s.picket = mat === 'picket'; s.bench = mat === 'bench' || s.picket; s.barrel = mat === 'barrel'; } }
+/* вода под точкой: мост над речкой не в счёт. Работает после buildCity() */
+export const inWater = (x, z) => soaked(x, z, -LEVEL);
+export function buildCity() { setWater(PATCHES); for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.lamp = mat === 'lamp'; s.booth = mat === 'booth'; s.picket = mat === 'picket'; s.bench = mat === 'bench' || s.picket; s.barrel = mat === 'barrel'; s.deck = yb < .1; } }

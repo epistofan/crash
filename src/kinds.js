@@ -16,7 +16,7 @@ function porch(L, u, k) {
   for (const e of [-1.5, 1.5]) L.box(u + e * k, 8, .25 * k, .25, .8, 3.58, null); L.box(u, 7.45, 1.9 * k, .95, 3.58, 4.8, null);
 }
 export const GROUPS = [['home', 'Дома'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
-export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', parking: 'разметка стоянки', water: 'вода, мелко' };
+export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', parking: 'разметка стоянки', water: 'вода, глубоко' };
 
 /* двускатная крыша: скаты поднимаются от свесов к коньку вдоль фасада */
 const gable = (L, w, d, h, up, mat) => { for (const s of [-1, 1]) L.slope(0, s * d / 4, d / 4, w / 2, -s * PI / 2, h, h + .12, h + up, mat); };
@@ -68,8 +68,8 @@ export const KINDS = {
   block: { n: 'Стена, блок', g: 'thing', rect: true, w: 6, d: 1, min: .2, c: '#7d766a', p: [num('h', 'Высота', 1.2, .2, 20, .1), num('y', 'Низ над землёй', 0, 0, 20, .1), list('mat', 'Из чего', 'concrete', MATS)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, o.y, o.y + o.h, o.mat); } },
   fence: { n: 'Забор', g: 'thing', rect: true, fix: 'd', w: 12, d: .3, min: 1, c: '#6d5a3a', p: [num('h', 'Высота', 1.5, .5, 4, .1)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, 0, o.h, 'fence'); } },
   picket: { n: 'Штакетник', g: 'thing', rect: true, fix: 'd', w: 11, d: .16, min: 2.2, c: '#b9a98a', p: [], build(L, o) { const n = max(1, round(o.w / 2.2)); for (let i = 0; i < n; i++) L.box((i - (n - 1) / 2) * 2.2, 0, 1.1, .08, 0, 1, 'picket'); } },
-  bridge: { n: 'Мост', g: 'thing', rect: true, w: 16, d: 13, min: 4, c: '#8a6a44', big: true, soft: true, p: [], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, -.3, .012, 'wood', 0, L.decor); for (const s of [-1, 1]) L.box(0, s * (o.d / 2 + .12), o.w / 2, .12, 0, 1, 'wood'); } },
-  jetty: { n: 'Мостки', g: 'thing', w: 1.6, d: 5.4, c: '#8a6a44', p: [], build(L) { L.box(0, 0, .8, 2.7, 0, .34, 'wood'); } },
+  bridge: { n: 'Мост', g: 'thing', rect: true, w: 16, d: 13, min: 4, c: '#8a6a44', big: true, soft: true, p: [], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, -.3, .012, 'wood'); for (const u of [-o.w * .17, o.w * .17]) for (const v of [-.36, 0, .36]) L.box(u, v * o.d, .16, .16, -3.4, -.3, 'wood', 0, L.decor); for (const s of [-1, 1]) L.box(0, s * (o.d / 2 + .12), o.w / 2, .12, 0, 1, 'wood'); } },
+  jetty: { n: 'Мостки', g: 'thing', w: 1.6, d: 5.4, c: '#8a6a44', p: [], build(L) { L.box(0, 0, .8, 2.7, .18, .34, 'wood'); for (const u of [-.7, .7]) for (const v of [-2.3, 0, 2.3]) L.box(u, v, .07, .07, -3.3, .18, 'wood', 0, L.decor); } },
   barrel: { n: 'Бочки', g: 'thing', w: 1.4, d: 1.4, c: '#d3301a', late: true, p: [list('n', 'Сколько', 3, [[1, '1'], [2, '2'], [3, '3']])] },
   arrow: { n: 'Блок со стрелкой', g: 'thing', w: 3.6, d: .7, c: '#e0a21c', p: [list('dir', 'Куда', 1, [[-1, 'влево'], [1, 'вправо']])], build(L, o) { L.arrow(o.dir, 1.8); } },
   container: { n: 'Контейнер', g: 'thing', w: 6, d: 2.5, c: '#9c3f2c', p: [list('mat', 'Цвет', 'boxRed', [['boxRed', 'красный'], ['boxBlue', 'синий'], ['boxGreen', 'зелёный']])], build(L, o) { L.box(0, 0, 3, 1.25, 0, 2.6, o.mat); } },

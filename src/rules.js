@@ -41,8 +41,8 @@ export function rammed(bang) {
   const s = min(RIVAL.ramTimeMax, Math.round(bang * RIVAL.ramTime)), pts = Math.round(bang * 3.6) * 10; race.t += s; race.pts += pts; NEWS.push({ t: 'pop', text: T('Таран! +{0} +{1} с', pts, s) });
 }
 /* соперник выбыл; won - его добил игрок */
-export function wrecked(name, won) {
-  if (won) { race.t += RIVAL.wreckTime; race.pts += RIVAL.wreckPts; race.wrecks++; } NEWS.push({ t: 'say', text: won ? T('{0} разбит! +{1} с', T(name), RIVAL.wreckTime) : T('{0} выбыл', T(name)), time: won ? 2.4 : 1.4 });
+export function wrecked(name, won, sunk) {
+  if (won) { race.t += RIVAL.wreckTime; race.pts += RIVAL.wreckPts; race.wrecks++; } NEWS.push({ t: 'say', text: won ? T(sunk ? '{0} утоплен! +{1} с' : '{0} разбит! +{1} с', T(name), RIVAL.wreckTime) : T(sunk ? '{0} утонул' : '{0} выбыл', T(name)), time: won ? 2.4 : 1.4 });
 }
 /* left - сколько зомби ещё на ногах, foes - сколько соперников на ходу */
 export function stepRace(c, gas, left, dt, foes = 1) {

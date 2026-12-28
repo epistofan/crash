@@ -5,6 +5,7 @@ import { DT, PIXELS, PIXEL_ART, PEDS, REPLAY } from './config.js';
 import { min, max, sat, len, add, sub, mul, hypot, dot, qrot } from './math.js';
 import { buildCity, useMap, nearestRoad, inWater, TRACKS, START, TARGET, CRASH } from './city.js';
 import { clearWorld } from './world.js';
+import { bed, LEVEL } from './water.js';
 import { readMap } from './mapFile.js';
 import { openEditor } from './editor.js';
 import { buildNav } from './nav.js';
@@ -182,14 +183,15 @@ function react(e) {
   if (bang > 20 && noseHit(e)) tearOff(c, PART.GLASS_F, mul(e.away, 3));                                         // добавит событие в конец EV
   if (armed && c === me) { armed = view.hold = false; view.auto = 2.6; }
 }
+const goo = (x, z, r, a) => { if (bed(x, z) >= 0) addGoo(x, z, r, a); };
 const heard = (x, z) => 4 + hypot(x - me.p[0], z - me.p[2]);
 function splat(p, c, s) {                      // сбит первый раз
   const at = [p.x, .9, p.z], v = mul(c.v, .55), a = Math.atan2(c.v[2], c.v[0]), far = heard(p.x, p.z), slime = 0x7fae2c;
   burst(at, v, 9 + s * .5 | 0, slime, 2.6, .1); burst(at, v, 4, 0xd8cdb8, 2, .07); for (let i = 0; i < 3; i++) puff(at, c.v, .3, 1.1, .5, .3, 1.5);
-  addGoo(p.x, p.z, rnd(1.1, 2), a); addGoo(p.x + Math.cos(a) * rnd(1.5, 3.5), p.z + Math.sin(a) * rnd(1.5, 3.5), rnd(.5, 1.1), a); sound.splat(min(1, 14 / far));
+  goo(p.x, p.z, rnd(1.1, 2), a); goo(p.x + Math.cos(a) * rnd(1.5, 3.5), p.z + Math.sin(a) * rnd(1.5, 3.5), rnd(.5, 1.1), a); sound.splat(min(1, 14 / far));
   if (c === me) { view.shake = max(view.shake, .12); killed(p, me); }
 }
-function again(d, c) { const x = d.p[6], z = d.p[8]; burst([x, .4, z], mul(c.v, .4), 6, 0x7fae2c, 2, .08); addGoo(x, z, rnd(.7, 1.3), rnd(0, 6)); sound.splat(min(.6, 8 / heard(x, z))); }
+function again(d, c) { const x = d.p[6], z = d.p[8]; burst([x, .4, z], mul(c.v, .4), 6, 0x7fae2c, 2, .08); goo(x, z, rnd(.7, 1.3), rnd(0, 6)); sound.splat(min(.6, 8 / heard(x, z))); }
 function snapped(p, c, v) {                    // снесли фонарь, будку или скамейку
   if (p.barrel) return;                         // сейчас рванёт, см. bang
   if (p.booth) {
@@ -208,16 +210,21 @@ function news() {
 function trails(c) {                           // следы шин, дым из-под колёс и из-под капота
   for (let w = 0; w < 4; w++) {
     const k = c.slip[w], mk = c.mk ||= [null, null, null, null]; if (!(k > .12 && c.contact[w])) { mk[w] = null; continue; }
-    const p = toWorld(c, wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null)), o = mk[w]; p[1] = max(0, p[1] - c.s.wheelR);
+    const p = toWorld(c, wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null)), o = mk[w]; if (bed(p[0], p[2]) < 0) { mk[w] = null; continue; } p[1] = max(0, p[1] - c.s.wheelR);
     if (!o) mk[w] = [...p]; else { const L = hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); if (L > .24) { if (L < 2.5) skidMark(o, p, c.s.wheelW * .9, k); copy(o, p); } }
     if (Math.random() < k * k * .22) puff(p, c.v, .2, 1.1, .72, .4);
   }
 }
 const WET = 0x9fb8c4;
-function splash(c) {                            // брызги из-под колёс в речке и пруду
+function splash(c) {                            // влетел в воду - фонтан, плывёт - брызги, утонул - пузыри
+  if (c.under > .15 && !c.dived) { c.dived = true; const s = min(1, len(c.v) / 14), g = min(1, 14 / heard(c.p[0], c.p[2])); for (let i = 0; i < 3; i++) geyser(c, .5 + s, i); sound.splat(g); sound.crash(6 * s * g); if (c === me) view.shake = max(view.shake, .3 * s); } else if (!(c.wade > 0)) c.dived = false;
+  if (c.under > .6 && Math.random() < .12) puff([c.p[0] + rnd(-1, 1), LEVEL + .1, c.p[2] + rnd(-1, 1)], [0, 1, 0], .2, .7, .85, .4);
   const v = hypot(c.v[0], c.v[2]); if (v < 3 || c.p[1] > 1 || Math.random() > .1 + v * .012 || !inWater(c.p[0], c.p[2])) return;
-  const s = Math.random() < .5 ? -1 : 1, at = toWorld(c, [rnd(-1, 1) * c.s.half[0], .1, s * c.s.half[2]]); at[1] = .1; burst(at, mul(c.v, .5), 2, WET, 1 + v * .12, .06); puff(at, c.v, .3, .9, .8, .3);
+  const s = Math.random() < .5 ? -1 : 1, at = toWorld(c, [rnd(-1, 1) * c.s.half[0], .1, s * c.s.half[2]]); at[1] = LEVEL + .1; burst(at, mul(c.v, .5), 2, WET, 1 + v * .12, .06); puff(at, c.v, .3, .9, .8, .3);
 }
+function geyser(c, k = 1, i = 0) { const at = [c.p[0] + rnd(-1.5, 1.5) * i, LEVEL + .1, c.p[2] + rnd(-1.5, 1.5) * i]; burst(at, [c.v[0] * .3, 5 * k, c.v[2] * .3], 16 * k | 0, WET, 3 * k, .09); for (let q = 0; q < 3; q++) puff(at, [c.v[0] * .2, 3 * k, c.v[2] * .2], .6, 1.8, .85, .5); }
+function sunk(c) { geyser(c, 1); sound.splat(1); resetView = true; }
+let resetView = false;
 function steam(c) {
   let f = 0; for (let k = 0; k < 4; k++) f = max(f, -c.set[id3(6, 1, k) * 3]);
   if ((f > .22 || c.health < .4) && Math.random() < .09) puff(add(c.p, qrot(c.q, [c.s.half[0] * .62, .95, 0])), c.v, .3, 1.2, c.health < .25 ? .14 : .82, .42, .55);
@@ -227,6 +234,7 @@ function flare(at, v, far = .4) {                        // огонь, искр
   blast(at, v); spray(at, v, 40, .8); for (let i = 0; i < 26; i++) puff(at, [0, 2, 0], 1, 2.2, .1, .8, .5); sound.blast(max(far, min(1, 22 / heard(at[0], at[2]))));        // far - не тише чего издалека: разбитого соперника слышно через весь район
 }
 function boom(c, mine) {                        // соперник выбыл
+  if (c.sunk) { for (let i = 0; i < 4; i++) geyser(c, 1.4, i); sound.splat(min(1, 20 / heard(c.p[0], c.p[2]))); return; }
   const at = add(c.p, [0, .9, 0]); flare(at, c.v); noteHit({ at, v: c.v, bang: 0, paint: c.paint, boom: true });
   for (const p of WRECK) tearOff(c, p, [rnd(-3, 3), rnd(4, 8), rnd(-3, 3)]); c.v[1] += 4; sound.crash(min(20, 200 / heard(c.p[0], c.p[2]))); if (mine) { view.auto = max(view.auto, .9); noteCrash(REPLAY.wreck); }
 }
@@ -235,7 +243,7 @@ function bang(b, by) {                         // рванула бочка, е�
   if (race.on) { noteHit({ at, v: STILL, bang: 0, paint: 0xc42a16, boom: true }); if (by === me && d < REPLAY.barrel[0]) noteCrash(REPLAY.barrel[1]); }
 }
 const STILL = [0, 0, 0], WRECK = [PART.HOOD, PART.TRUNK, 0, PART.GLASS_F, PART.GLASS_R, PART.GLASS_L, PART.GLASS_RT];
-const on = { snapped, fell, splat, again, put, bang, wreck: boom };
+const on = { snapped, fell, splat, again, put, bang, sunk, wreck: boom };
 
 /* ---- цикл ---- */
 let phys = 0;
@@ -243,6 +251,7 @@ function tick() {
   for (const c of cars) savePose(c);
   drive(me.in); if (atHome()) { me.in.thr = me.in.steer = 0; me.in.hand = true; } me.look = view.yaw + view.orbit;
   const a = performance.now(); stepRound(round, gas(), on); phys += performance.now() - a;
+  if (resetView) { resetView = false; resetCamera(Math.atan2(qrot(me.q, [1, 0, 0])[2], qrot(me.q, [1, 0, 0])[0])); }
   news();
   scrape = max(0, scrape - DT * 8);
   for (let i = 0; i < EV.length; i++) react(EV[i]);
