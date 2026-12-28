@@ -12,14 +12,17 @@ export function makeAI(id) {
     way: newWay(), plan: 0, again: 0, direct: true, gate: 0, repairs: R.repairs, flee: 0, markX: 0, markZ: 0, idle: 0 };
 }
 const alive = o => o.driver && o.health > 0;
+/* пустые и разбитые машины не дальше взгляда: остальные в этот раз не проверяем */
+const still = [], SIGHT = 33;
+function lookAround(c, cars, target) { still.length = 0; for (const o of cars) if (o !== c && o !== target && !alive(o) && hypot(o.p[0] - c.p[0], o.p[2] - c.p[2]) < SIGHT) still.push(o); }
 /* сколько метров свободно в эту сторону. Крыши, на которых стоим, не мешают; фонарь, будка и скамейка мешают, только если медленно едем */
-function clearance(c, cars, target, ang, far, slow) {
+function clearance(c, ang, far, slow) {
   const dx = cos(ang), dz = sin(ang), y = c.p[1] + .7;
   for (let d = 2.5; d < far; d += 1.1) {
     const x = c.p[0] + dx * d, z = c.p[2] + dz * d;
     for (const id of cellAt(x, z)) { const s = solids[id]; if (s.y0 > y + 1 || (s.lamp || s.booth || s.bench) && !slow) continue; const u = uOf(s, x, z), v = vOf(s, x, z); if ((s.t === 'cyl' ? hypot(u, v) < s.hx + 1.2 : abs(u) < s.hx + 1.3 && abs(v) < s.hz + 1.3) && topOf(s, u) > y) return d; }
     if (abs(x) > EDGE - 1.3 || abs(z) > EDGE - 1.3) return d;
-    for (const o of cars) if (o !== c && o !== target && !alive(o) && hypot(o.p[0] - x, o.p[2] - z) < 2.5) return d;
+    for (let q = 0; q < still.length; q++) { const o = still[q]; if (hypot(o.p[0] - x, o.p[2] - z) < 2.5) return d; }
   }
   return far;
 }
@@ -47,12 +50,12 @@ export function think(ai, c, target, cars, dt) {
   if (ai.mode === 'wait') { i.thr = 0; i.brk = 1; i.steer = damp(i.steer, 0, 6, dt); if (ai.t <= 0) ai.mode = 'hunt'; return; }
   if (ai.mode === 'back') { i.thr = -1; i.steer = damp(i.steer, -ai.side, 8, dt); if (ai.t <= 0) { ai.mode = 'hunt'; ai.stuck = 0; ai.plan = 0; } return; }
   ai.stuck = abs(sp) < 1.6 ? ai.stuck + dt : max(0, ai.stuck - dt * 2);
-  guide(ai, c, target, dt, fx, fz); let gx = aim.x, gz = aim.z; const toT = atan2(target.p[2] - c.p[2], target.p[0] - c.p[0]), slow = v < 6;
+  lookAround(c, cars, target); guide(ai, c, target, dt, fx, fz); let gx = aim.x, gz = aim.z; const toT = atan2(target.p[2] - c.p[2], target.p[0] - c.p[0]), slow = v < 6;
   if (ai.mode === 'hunt') {
     const off = abs(wrap(atan2(gz - c.p[2], gx - c.p[0]) - head));
     if (ai.direct && (ai.job === 'car' && aim.dist < 7 && v < 4 || off > 1.7 && aim.dist < 13)) {              // вплотную не разогнаться: уходит на новый заход
       ai.mode = 'gap'; ai.t = 2.8; let best = -1;
-      for (let k = 0; k < 12; k++) { const a = k * .5236, l = clearance(c, cars, target, a, 26, slow), w = l + (abs(wrap(a - toT)) > 1 ? 9 : 0) - abs(wrap(a - head)) * 3; if (w > best) { best = w; ai.gx = c.p[0] + cos(a) * l; ai.gz = c.p[2] + sin(a) * l; } }
+      for (let k = 0; k < 12; k++) { const a = k * .5236, l = clearance(c, a, 26, slow), w = l + (abs(wrap(a - toT)) > 1 ? 9 : 0) - abs(wrap(a - head)) * 3; if (w > best) { best = w; ai.gx = c.p[0] + cos(a) * l; ai.gz = c.p[2] + sin(a) * l; } }
     }
   } else if (ai.t <= 0 || aim.dist > 24) ai.mode = 'hunt';
   if (ai.mode === 'gap') { gx = ai.gx; gz = ai.gz; }
@@ -60,7 +63,7 @@ export function think(ai, c, target, cars, dt) {
   if (ai.mode === 'gap' && gd < 4) ai.t = 0;
   let bestA = 0, bestC = 1e9, bestL = far; const need = min(far, ai.mode === 'hunt' ? max(3, gd - 1) : far);
   for (let k = -7; k <= 7; k++) {
-    const a = k * .2, l = clearance(c, cars, target, head + a, far, slow), cost = abs(wrap(want - head - a)) + max(0, 1 - l / need) * 4 + abs(a) * .08;
+    const a = k * .2, l = clearance(c, head + a, far, slow), cost = abs(wrap(want - head - a)) + max(0, 1 - l / need) * 4 + abs(a) * .08;
     if (cost < bestC) { bestC = cost; bestA = a; bestL = l; }
   }
   const err = abs(wrap(want - head)) < .25 && abs(bestA) < .21 ? wrap(want - head) : bestA;

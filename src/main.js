@@ -37,6 +37,7 @@ import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
 import { race, NEWS, startRace, stopRace, killed, payRepair } from './rules.js';
 import { ROSTER, makeRivals, gridRivals } from './rivals.js';
 import { stepRound } from './round.js';
+import { PARKED, parkedSpots } from './parked.js';
 import { initMarks, drawMarks } from './marks.js';
 import { music } from './music.js';
 import { initWheels, clearWheels, showWheels } from './wheels.js';
@@ -72,6 +73,8 @@ try { const s = store.get('map'); if (s) { own = readMap(s); useMap(own); } } ca
 setTown();
 const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), rivals = makeRivals(2), fighters = [me, ...rivals], cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; let mine = min(GARAGE.length - 1, +store.get('car') || 0); dress(me, mine); savePose(me); addCarMesh(scene, dummy, 0xb8451b);
+const parked = PARKED.map(([kind, paint], k) => { const c = makeCar(kind, 20 + k, [0, 0, 0]); addCarMesh(scene, c, paint); return c; });      // пустые у обочин
+function park() { const s = parkedSpots(parked.length); parked.forEach((c, k) => { c.out = !s[k]; c.g.visible = !c.out; if (s[k]) put(c, ...s[k]); }); }
 rivals.forEach((c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes); makeDriver(c, r.man); c.g.visible = false; });
 
 const peds = fillPeds([], me.p);
@@ -80,7 +83,7 @@ const peds = fillPeds([], me.p);
 let armed = false, scrape = 0;                 // armed - идёт краш-тест, удар включит замедление
 const START_P = [START[0], 0, START[1]], round = { me, rivals, fighters, cars, peds, left: standing(peds) };
 function setRivals(on) {                       // вне заезда соперников на улицах нет
-  cars.length = 0; cars.push(me); if (on) cars.push(...rivals); cars.push(dummy); for (const c of rivals) c.g.visible = on;
+  cars.length = 0; cars.push(me); if (on) cars.push(...rivals); cars.push(dummy); for (const c of parked) if (!c.out) cars.push(c); for (const c of rivals) c.g.visible = on;
 }
 function leave() { stopRace(); resetBonus(me); clearReplay(); document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; showRace(false); $('#end').hidden = true; }
 function run() {                               // начать заезд или бросить его
@@ -133,7 +136,7 @@ function use() {
 }
 function watch() { startReplay(); if (!replay.on) return; $('#end').hidden = true; $('#tape').hidden = false; document.body.classList.add('taping'); view.hold = true; view.orbit = .9; clearFx(); }
 function unwatch() { if (!replay.on) return; replay.on = false; document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; $('#end').hidden = false; }
-function reset() { leave(); setRivals(false); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
+function reset() { leave(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); park(); setRivals(false); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
 function fix() {
   if (atHome() || replay.on) return;
   if (me.fixing > 0 || !payRepair(me)) return;

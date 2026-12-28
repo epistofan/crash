@@ -2,8 +2,9 @@
    Кадры лежат в заранее выделенных массивах; запись раз в REPLAY.every шагов физики */
 import { REPLAY as R, PEDS, DT } from './config.js';
 import { mix, min, max } from './math.js';
+import { PARKED } from './parked.js';
 
-const CARS = 7, DOLLS = PEDS.dolls, JUNK = 34, CAR = 279, PED = 6, DOLL = 46, BIT = 7, FRAME = 1 + CARS * CAR + PEDS.count * PED + 1 + DOLLS * DOLL + 1 + JUNK * BIT, RATE = 1 / DT / R.every, SIZE = Math.ceil((R.before + R.after) * RATE);
+const CARS = 7 + PARKED.length, DOLLS = PEDS.dolls, JUNK = 34, CAR = 279, PED = 6, DOLL = 46, BIT = 7, FRAME = 1 + CARS * CAR + PEDS.count * PED + 1 + DOLLS * DOLL + 1 + JUNK * BIT, RATE = 1 / DT / R.every, SIZE = Math.ceil((R.before + R.after) * RATE);
 const tape = () => ({ a: new Float32Array(FRAME * SIZE), refs: new Array(SIZE * JUNK).fill(null), n: 0, head: 0, hits: [], at: 0, score: 0 });        // head - сколько кадров записано за всё время, n - сколько из них цело
 let live = tape(), best = tape(), left = 0, beat = 0, pending = 0;
 export const replay = { on: false, t: 0, has: false };
