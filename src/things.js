@@ -1,6 +1,6 @@
 /* Вещи из мопедной игры, собранные из ящиков и труб: вагоны, лесовоз, штабеля, памятник, Дом культуры, деревья. Без three.js: грани отдаёт в put(углы, цвет, слой), слой 0 даёт тень */
 import { cos, sin } from './math.js';
-import { izba } from './izba.js';
+import { izba, selmag } from './izba.js';
 
 const { PI } = Math, rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], tone = (c, k) => c.map(v => Math.min(1, v * k));
 const DARK = rgb(0x2a2c2e), BARK = rgb(0x5e4632), CUT = rgb(0xc79f6a), GLASS = rgb(0x2a3c52), WHITE = rgb(0xf3efe6), WALL = rgb(0xe0d2b2), STICK = rgb(0x8a6a44), BOARD = [rgb(0xd9b98a), rgb(0xc9a476)], GRANITE = rgb(0x5b4c48), GRANITE2 = rgb(0x6d5c56), BRONZE = rgb(0x4b524c), RED = rgb(0xa8322a), HAY = rgb(0xc9a852);
@@ -22,16 +22,9 @@ function brush(x, z, a, put) {
   return { at, put, box, tube };
 }
 const bogies = (b, list, r = .48) => { for (const v of list) { for (const s of [-1, 1]) b.tube('u', s * .8, r, v, .14, r, r, 10, DARK, DARK, 1); } };
-const DOOR = rgb(0x5a3a24), CHIMNEY = rgb(0x8c4a3a);
-/* сельмаг: стены, крыша шатром, окна с наличниками, дверь и труба */
-function hut(b, w, h, d, up, wall, roof) {
-  b.box(0, h / 2, 0, w, h, d, wall); const U = w * .53, V = d * .54, y = h - .05, P = [[-U, V], [U, V], [U, -V], [-U, -V]]; P.forEach(([u, v], i) => { const [u1, v1] = P[(i + 1) % 4]; b.tri([u, y, v], [u1, y, v1], [0, h + up, 0], true, i & 1 ? tone(roof, .9) : roof); });
-  for (const s of [-1, 1]) for (const k of [-1, 1]) { b.box(k * w * .28, h * .55, s * (d / 2 + .02), 1.2, 1.3, .08, WHITE, 1); b.box(k * w * .28, h * .55, s * (d / 2 + .04), .9, 1, .1, GLASS, 1); }
-  b.box(0, 1, d / 2 + .03, 1, 2, .1, DOOR, 1); b.box(w * .25, h + 1.1, -d * .15, .5, 1.5, .5, CHIMNEY);
-}
 const KIND = {
   hut: izba,
-  selmag(b) { hut(b, 8.8, 3.4, 6, 2, rgb(0xc9c2ae), rgb(0x5a5f63)); b.box(0, .15, 3.7, 2.4, .3, 1.4, GRANITE2); },
+  selmag,
   wagon(b, k) {
     const body = rgb([0x6b4a34, 0x4f5e48, 0x7a3a2a, 0x5d6064][k % 4]); b.box(0, 1.05, 0, 2.9, .3, 13.8, DARK); bogies(b, [-5.4, -3.6, 3.6, 5.4]);
     if (k % 3 === 2) { b.tube('v', 0, 2.6, 0, 11.5, 1.35, 1.35, 12, rgb(0x34373a)); b.tube('y', 0, 4.05, 0, .5, .45, .45, 8, DARK); b.box(0, 2.6, 0, 2.76, .16, 11.4, rgb(0xc7a13a), 1); return; }
