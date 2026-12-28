@@ -43,6 +43,8 @@ export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
 export const BOOTH = { drag: .06, dent: .12, harm: .015, up: [2, 5], out: 2.6 };
 /* ---- скамейки: доски и ножки разлетаются, числа как у будок ---- */
 export const BENCH = { drag: .02, dent: .05, harm: .006, up: [2, 5.5], out: 1.6 };
+/* ---- штакетник у изб: секция ломается пополам, машину почти не держит; press - сколько секунд выдерживает, если упереться и газовать ---- */
+export const PICKET = { press: .2, drag: .012, dent: .03, harm: .003, up: [1.5, 4.5], out: 1.4 };
 
 /* ---- бочки с горючим: snap - с какой скорости взрываются, м/с; press - или сколько секунд давить на них с газом; radius - докуда достаёт волна, м; near - ближе скольких метров до середины машины бьёт в полную силу; push и lift - толчок машине вбок и вверх, м/с; lever - плечо толчка, от него машину кренит, м;
    harm - урон вплотную: игроку, сопернику от бочки игрока и сопернику от чужой, иначе они выбывают сами; fling - с какой скоростью отбрасывает зомби, м/с; fell - на какой доле радиуса валит фонари, будки и скамейки; fuse - через сколько рвётся соседняя бочка, с ---- */
@@ -56,7 +58,7 @@ export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, 
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
 /* ---- снесённое игроком: секунды и очки; group - столько секунд новое складывается с прошлым в одну надпись ---- */
-export const SMASH = { post: { time: .5, pts: 50 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, barrel: { time: 0, pts: 50 }, group: 1 };
+export const SMASH = { post: { time: .5, pts: 50 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, barrel: { time: 0, pts: 50 }, group: 1 };
 
 /* ---- чекпоинты: gates - точки по порядку, laps - круги. Их, круг заезда и всю карту задаёт src/map.json ---- */
 export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [] };

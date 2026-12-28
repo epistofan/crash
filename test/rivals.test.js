@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
 import { setup, bot, ride, seeded, DT } from './ride.js';
-import { EDGE, START, GRID } from '../src/city.js';
+import { EDGE, START, GRID, TRACKS, FACTORY, useMap } from '../src/city.js';
 import { COURSE, RIVAL, RACE } from '../src/config.js';
 import { newWay, route, fits, straight, offRoad } from '../src/nav.js';
 import { race, NEWS, stopRace } from '../src/rules.js';
@@ -77,3 +77,6 @@ test('броня по стороне удара, ремонт в отступл�
   const pin = look => ride(h, 14, g => { g.me.look = look; if (!h.moved.length) { S.resetCar(c, -60, 0, 0); c.q = [1, 0, 0, 0]; c.p[1] = 1.4; c.health = .6; } S.resetCar(g.me, -110, 0, 0); return false; });
   pin(0); assert.equal(h.moved.length, 0, 'вернулся на глазах'); assert.ok(seen(h.me, -60, 0)); pin(Math.PI); assert.equal(h.moved.length, 1); assert.ok(c.health < .61 || c.ai.repairs === 0, 'возврат лечит');
 });
+/* в конце файла: общий счётчик хода соперников сдвигается, и заезды выше пошли бы иначе */
+for (const seed of [1, 2]) test('село: заезд по чекпоинтам ' + seed, ctx => { ctx.after(() => useMap(FACTORY)); useMap(TRACKS[1].map); const { end } = whole(seed, 'gates', 480); assert.equal(end, 'Все чекпоинты пройдены!'); assert.equal(race.lap, COURSE.laps); });
+test('село: заезд в драке', ctx => { ctx.after(() => useMap(FACTORY)); useMap(TRACKS[1].map); assert.ok(whole(1, 'fight', 420).end, 'не кончился'); });

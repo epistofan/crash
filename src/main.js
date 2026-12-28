@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import './style.css';
 import { DT, PIXELS, PIXEL_ART, PEDS, REPLAY } from './config.js';
 import { min, max, sat, len, add, sub, mul, hypot, dot, qrot } from './math.js';
-import { buildCity, useMap, nearestRoad, FACTORY, START, TARGET, CRASH } from './city.js';
+import { buildCity, useMap, nearestRoad, inWater, TRACKS, START, TARGET, CRASH } from './city.js';
 import { clearWorld } from './world.js';
 import { readMap } from './mapFile.js';
 import { openEditor } from './editor.js';
@@ -30,7 +30,7 @@ import { sound } from './audio.js';
 import { posts, booths, benches, barrels, initPosts, standPosts } from './posts.js';
 import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
 import { initBoothMesh, drawBooths, breakBooth } from './boothMesh.js';
-import { initBenchMesh, drawBenches, breakBench } from './benchMesh.js';
+import { initWoodMesh, drawWood, breakWood } from './woodMesh.js';
 import { initBarrelMesh, drawBarrels, burstBarrel } from './barrelMesh.js';
 import { fillPeds, standing } from './peds.js';
 import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
@@ -64,13 +64,14 @@ const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
 const wear = GARAGE.map(g => unpack(store.get('paint-' + g.kind), g));       // раскраска каждой машины игрока
 initWheels(scene); initFx(scene, renderer); initGarage(scene, wear); initPeds(scene);
 /* ---- город по карте; редактор зовёт это снова с новой картой ---- */
-let town = null, editing = false, own = null;    // own - карта игрока из редактора, null - карта из репозитория
+let town = null, editing = false, track = 0;     // track - номер трассы; own у трассы - правки игрока из редактора, null - карта из репозитория
 function setTown() {
   if (town) { scene.remove(town); town.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); }
-  scene.add(town = new THREE.Group()); clearWorld(); buildTown(town); buildCity(); buildNav(); initMarks(town); initPosts(); initBonus(); initBonusMesh(town); initPostMesh(town); initBoothMesh(town); initBenchMesh(town); initBarrelMesh(town);
+  scene.add(town = new THREE.Group()); clearWorld(); buildTown(town); buildCity(); buildNav(); initMarks(town); initPosts(); initBonus(); initBonusMesh(town); initPostMesh(town); initBoothMesh(town); initWoodMesh(town); initBarrelMesh(town);
 }
-try { const s = store.get('map'); if (s) { own = readMap(s); useMap(own); } } catch { own = null; useMap(FACTORY); }
-setTown();
+for (const t of TRACKS) { t.own = null; try { const s = store.get(t.key); if (s) t.own = readMap(s); } catch { } }
+function loadTrack(n) { const t = TRACKS[n]; track = n; try { useMap(t.own || t.map); } catch { t.own = null; useMap(t.map); } }
+loadTrack(TRACKS[+store.get('track')] ? +store.get('track') : 0); setTown();
 const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = makeCar('sedan', 1, [TARGET[0], 0, TARGET[1]], TARGET[2]), rivals = makeRivals(2), fighters = [me, ...rivals], cars = [me, dummy];
 me.sim = me.driver = me.sturdy = true; let mine = min(GARAGE.length - 1, +store.get('car') || 0); dress(me, mine); savePose(me); addCarMesh(scene, dummy, 0xb8451b);
 const parked = PARKED.map(([kind, paint], k) => { const c = makeCar(kind, 20 + k, [0, 0, 0]); addCarMesh(scene, c, paint); return c; });      // пустые у обочин
@@ -87,7 +88,7 @@ function setRivals(on) {                       // вне заезда сопер
 }
 function leave() { stopRace(); resetBonus(me); clearReplay(); document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; showRace(false); $('#end').hidden = true; }
 function run() {                               // начать заезд или бросить его
-  if (race.on) { home(); return; }
+  if (building) return; if (race.on) { home(); return; }
   reset(); lobby(false); setRivals(true); gridRivals(rivals, put); startRace(me); showRace(true);
 }
 function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.man) { c.man.sp = v || 0; c.man.nod = c.man.lean = 0; } c.mk?.fill(null); }
@@ -95,16 +96,24 @@ function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.ma
 const atHome = () => document.body.classList.contains('lobby');
 function lobby(on) { document.body.classList.toggle('lobby', on); painting(false); resizeCamera(); }                               // в меню кадр сдвинут, чтобы панель не закрывала машину
 function home() { reset(); clear(); lobby(true); closeMenu(); view.orbit = 2.5; pickCar(0); }
-function ride() { reset(); lobby(false); }
+function ride() { if (building) return; reset(); lobby(false); }
 /* ---- редактор карты: игра стоит, пока он открыт ---- */
 let spot = null;                               // откуда смотреть: место на карте, где был
 function edit() {
-  const at = atHome() ? spot : [me.p[0], me.p[2]]; home(); editing = true; sound.run(quiet, 0); sound.rivals(none, me); music(null);
-  openEditor({ map: own || FACTORY, factory: FACTORY, own: !!own, at, done(map, how, x, z) {                     // how: menu, race, here; map - null, если карта не менялась
-    if (map) { own = map === FACTORY ? null : map; store.set('map', own ? JSON.stringify(own) : ''); useMap(map); setTown(); }
+  if (building) return; const at = atHome() ? spot : [me.p[0], me.p[2]]; home(); editing = true; sound.run(quiet, 0); sound.rivals(none, me); music(null);
+  const t = TRACKS[track]; openEditor({ map: t.own || t.map, factory: t.map, file: t.file, draft: t.key, at, done(map, how, x, z) {                     // how: menu, race, here; map - null, если карта не менялась
+    if (map) { t.own = map === t.map ? null : map; store.set(t.key, t.own ? JSON.stringify(t.own) : ''); useMap(map); setTown(); }
     editing = false; spot = [x, z]; prev = performance.now(); home(); labels(); if (how === 'race') run(); if (how === 'here') { ride(); const [X, Z, a] = nearestRoad(x, z); put(me, X, Z, a); resetCamera(a); }
   } });
 }
+/* другая трасса: город строится заново, поэтому сначала даём экрану показать нажатую кнопку */
+let building = false;
+function pickTrack(n) {
+  if (n === track || building || !atHome()) return; building = true; store.set('track', n); document.body.classList.add('building'); showTrack(n);
+  setTimeout(() => { try { loadTrack(n); setTown(); spot = null; home(); } finally { building = false; document.body.classList.remove('building'); prev = performance.now(); labels(); } }, 60);
+}
+const showTrack = n => document.querySelectorAll('#tracks button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-pressed', i === n); });
+TRACKS.forEach((t, i) => { const b = document.createElement('button'); b.dataset.i = t.name; b.addEventListener('click', () => { pickTrack(i); b.blur(); }); $('#tracks').append(b); });
 function pickCar(step) {
   mine = (mine + step + GARAGE.length) % GARAGE.length; store.set('car', mine); dress(me, mine); put(me, ...START); const g = GARAGE[mine];
   $('#name').textContent = T(g.name); $('#about').textContent = T(g.about); stats(mine).forEach((v, i) => { document.querySelectorAll('#stats i')[i].style.width = v * 100 + '%'; }); showPaint();
@@ -128,7 +137,7 @@ function speak(lang) {
   labels(); showRace(race.on); pickName();
 }
 const pickName = () => { $('#name').textContent = T(GARAGE[mine].name); $('#about').textContent = T(GARAGE[mine].about); };
-function labels() { $('#own').hidden = !own; for (const b of document.querySelectorAll('.mute')) { b.textContent = T(sound.on ? 'Звук' : 'Без звука'); b.setAttribute('aria-pressed', sound.on); } for (const b of document.querySelectorAll('.pixel')) { b.classList.toggle('on', chunky); b.setAttribute('aria-pressed', chunky); } }
+function labels() { $('#own').hidden = !TRACKS[track].own; showTrack(track); for (const b of document.querySelectorAll('.mute')) { b.textContent = T(sound.on ? 'Звук' : 'Без звука'); b.setAttribute('aria-pressed', sound.on); } for (const b of document.querySelectorAll('.pixel')) { b.classList.toggle('on', chunky); b.setAttribute('aria-pressed', chunky); } }
 function togglePixels() { chunky = !chunky; store.set('pixel', chunky ? 1 : 0); size(); labels(); }
 function use() {
   if (atHome() || replay.on) return; const k = useBonus(me), p = me.p; if (k < 0) return;
@@ -187,7 +196,7 @@ function snapped(p, c, v) {                    // снесли фонарь, б�
     const at = breakBooth(scene, p, c), g = min(1, 14 / heard(at[0], at[2])); sound.post(g); sound.glass(g); sound.crash(8 * g); if (c === me) view.shake = max(view.shake, min(.6, v / 30));
     if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 8, paint: 0xb3362c }); return;
   }
-  if (p.bench) { const at = breakBench(scene, p, c), g = min(1, 12 / heard(at[0], at[2])); sound.wood(g); if (c === me) view.shake = max(view.shake, min(.4, v / 45)); return; }
+  if (p.bench) { const at = breakWood(scene, p, c), g = min(1, 12 / heard(at[0], at[2])); sound.wood(g); if (c === me) view.shake = max(view.shake, min(.4, v / 45)); return; }
   const at = [p.a[0], .5, p.a[2]], top = [p.b[0], p.b[1] - .2, p.b[2]]; spray(at, c.v, 14); burst(at, mul(c.v, .5), 7, 0x4c4a48, 2.4, .05); burst(top, mul(c.v, .1), 10, 0xfff3d0, 1.6, .05); puff(at, c.v, .2, 1, .5, .4);
   const g = min(1, 10 / heard(at[0], at[2])); sound.post(g); sound.glass(g * .5); if (c === me) view.shake = max(view.shake, min(.5, v / 40));
 }
@@ -203,6 +212,11 @@ function trails(c) {                           // следы шин, дым из
     if (!o) mk[w] = [...p]; else { const L = hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]); if (L > .24) { if (L < 2.5) skidMark(o, p, c.s.wheelW * .9, k); copy(o, p); } }
     if (Math.random() < k * k * .22) puff(p, c.v, .2, 1.1, .72, .4);
   }
+}
+const WET = 0x9fb8c4;
+function splash(c) {                            // брызги из-под колёс в речке и пруду
+  const v = hypot(c.v[0], c.v[2]); if (v < 3 || c.p[1] > 1 || Math.random() > .1 + v * .012 || !inWater(c.p[0], c.p[2])) return;
+  const s = Math.random() < .5 ? -1 : 1, at = toWorld(c, [rnd(-1, 1) * c.s.half[0], .1, s * c.s.half[2]]); at[1] = .1; burst(at, mul(c.v, .5), 2, WET, 1 + v * .12, .06); puff(at, c.v, .3, .9, .8, .3);
 }
 function steam(c) {
   let f = 0; for (let k = 0; k < 4; k++) f = max(f, -c.set[id3(6, 1, k) * 3]);
@@ -232,7 +246,7 @@ function tick() {
   news();
   scrape = max(0, scrape - DT * 8);
   for (let i = 0; i < EV.length; i++) react(EV[i]);
-  for (const c of cars) { if (c.sim) trails(c); steam(c); }
+  for (const c of cars) { if (c.sim) { trails(c); splash(c); } steam(c); }
   if (bonus.turbo > 0 && me.in.thr > 0) { const b = me.s.half[0], at = add(me.p, qrot(me.q, [-b, .45, 0])); spray(at, mul(me.v, .5), 1, .6); if (Math.random() < .25) puff(at, me.v, .5, .9, .2, .4); }
   stepJunk(cars, DT); stepFx(DT); if (race.on && !race.held) record(round, junk);
 }
@@ -250,7 +264,7 @@ function watchSpeed(ms) {                      // не успеваем - рис
 function draw(dt, k) {
   resetPool(); clearWheels();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawBenches(); drawBarrels(); drawBonus(); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawWood(); drawBarrels(); drawBonus(); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {

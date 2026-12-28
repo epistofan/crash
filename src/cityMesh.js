@@ -4,7 +4,7 @@ import { sin, cos, abs, max, floor, hypot, atan2 } from './math.js';
 import { panelHouse } from './houses.js';
 import { MODELS } from './models.js';
 import { drawThing, drawArrow, drawTree } from './things.js';
-import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
+import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }
@@ -14,6 +14,7 @@ const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Ma
 const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3;
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
+  lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
   trim: [0x5c5248, PLAIN], steel: [0x4c4a48, PLAIN], concrete: [0xa59b8b, PLAIN], stone: [0x8e8a80, PLAIN], sand: [0xa8875a, PLAIN], dust: [0xcfae74, PLAIN], earth: [0x6e5338, PLAIN], bark: [0x4d3a2a, PLAIN], leaf: [0x5d6b3a, PLAIN], leafDry: [0x8a7136, PLAIN], crane: [0xd29a2c, PLAIN],
   wood: [0x9c6b3f, RIBS], fence: [0x7d6a4a, RIBS], garage: [0x9a8f7e, RIBS], kiosk: [0x4f7a78, RIBS], boxRed: [0x9c3f2c, RIBS], boxBlue: [0x3f6272, RIBS], boxGreen: [0x5c6e47, RIBS], hazard: [0xefe4cb, HAZARD],
 };
@@ -91,7 +92,7 @@ function drawModel(P, [name, x, z, a, k]) {
     P.index[thin < .13 ? 2 : 0].add(p + first, q + first, r + first);
   }
 }
-const BARE = ['lamp', 'booth', 'bench', 'barrel', 'arrow'];         // у них своя картинка
+const BARE = ['lamp', 'booth', 'bench', 'picket', 'barrel', 'arrow'];         // у них своя картинка
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
   [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && !BARE.includes(b[9])) shape(at(b[1], b[2]), b, id); });
@@ -107,29 +108,32 @@ function buildBlocks(scene) {
 }
 /* ---- земля: один меш, слои с шагом 1 см ---- */
 function buildGround(scene) {
-  const P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
+  const { village } = LOOK, wet = [], P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
   const poly = (y, col, a, b, c, d) => P.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], F, col);                     // вершины против часовой, если смотреть сверху
   const rect = (x, z, hx, hz, a, y, col) => { const q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)]; poly(y, col, q(-hx, hz), q(hx, hz), q(hx, -hz), q(-hx, -hz)); };
   const PAVE = C(0x91887a), ROAD = C(0x5a5854), KERB = C(0xb3a996), WHITE = C(0xd9cfba), YELLOW = C(0xcf9f34), INK = C(0x2a221e), DIRT = C(0x857762), TILE = C(0xa79c88), TILE2 = C(0x8d8073), YARD = C(0x7b7568);
-  const SOIL = C(0x6e5138), RUT = C(0x4f3a28), VERGE = C(0x767a49), FOREST = C(0x5c6a3c), DUST = C(0xa98f63), GRAVEL = C(0x7d756a), SLEEPER = C(0x4a3a2c), RAIL = C(0x9aa0a4), disc = (x, z, r, y, col) => { for (let k = 0; k < 16; k += 2) { const q = i => [x + cos(i / 16 * 6.2832) * r, z + sin(i / 16 * 6.2832) * r]; poly(y, col, [x, z], q(k + 2), q(k + 1), q(k)); } };
+  const SOIL = C(village ? 0x8a7355 : 0x6e5138), RUT = C(village ? 0x725c42 : 0x4f3a28), VERGE = C(village ? 0x6c8040 : 0x767a49), FOREST = C(village ? 0x566e36 : 0x5c6a3c), MUD = C(0x5e4a33), DUST = C(0xa98f63), GRAVEL = C(0x7d756a), SLEEPER = C(0x4a3a2c), RAIL = C(0x9aa0a4), disc = (x, z, r, y, col) => { for (let k = 0; k < 16; k += 2) { const q = i => [x + cos(i / 16 * 6.2832) * r, z + sin(i / 16 * 6.2832) * r]; poly(y, col, [x, z], q(k + 2), q(k + 1), q(k)); } };
   rect(0, 0, 450, 450, 0, -.06, FOREST); rect(0, 0, EDGE, EDGE, 0, Y.lot - .006, VERGE);
   for (const [a, b, width, kind] of ROADS) {     // тротуары вдоль асфальта, остальное - трава
-    if (kind === 'dirt' || kind === 'square') continue; const [ax, az] = NODES[a], [bx, bz] = NODES[b], h = width / 2 + 3; rect((ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, h, atan2(bz - az, bx - ax), Y.lot - .003, PAVE); for (const [x, z] of [NODES[a], NODES[b]]) disc(x, z, h, Y.lot - .003, PAVE);
+    if (village || kind === 'dirt' || kind === 'square') continue; const [ax, az] = NODES[a], [bx, bz] = NODES[b], h = width / 2 + 3; rect((ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, h, atan2(bz - az, bx - ax), Y.lot - .003, PAVE); for (const [x, z] of [NODES[a], NODES[b]]) disc(x, z, h, Y.lot - .003, PAVE);
   }
-  rect(-121.5, 0, 52.5, 16, 0, Y.lot, PAVE);
+  rect(-121.5, 0, 52.5, 16, 0, Y.lot, village ? VERGE : PAVE);
   const COVER = { yard: YARD, grass: VERGE, pave: PAVE, tile: TILE, tile2: TILE2, dirt: DIRT, dust: DUST, gravel: GRAVEL };
   PATCHES.forEach(([mat, x, z, hx, hz, a], n) => {                                                             // покрытия из map.json: следующее чуть выше предыдущего, чтобы не мерцали
     const y = Y.lot + (n % 40) * .0002, q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)];
     if (mat === 'parking') { for (let u = -hx + 1; u <= hx; u += 3) rect(...q(u, 0), .07, hz, a, Y.mark, WHITE); return; }
     if (mat === 'rails') { rect(x, z, hx, hz, a, Y.kerb, GRAVEL); for (let u = -hx + 1; u < hx; u += 1.2) rect(...q(u, 0), .14, 1.35, a, Y.road, SLEEPER); for (const s of [-1, 1]) rect(...q(0, s * .76), hx, .05, a, Y.mark, RAIL); return; }
+    if (mat === 'water') { rect(x, z, hx, hz + 1.3, a, y, MUD); wet.push([x, z, hx, hz, a]); return; } if (mat === 'pond') { disc(x, z, hx + 1.4, y, MUD); wet.push([x, z, hx]); return; }
     rect(x, z, hx, hz, a, y, COVER[mat]); if (mat === 'yard' && hx > 24 && hz > 18) for (let k = 0; k < 9; k++) rect(...q(rnd(22 - hx, hx - 22), rnd(16 - hz, hz - 16)), rnd(3, 8), rnd(2, 5), a + rnd(0, 3), y + .003, VERGE);        // газоны во дворах
   });
   const { wide, narrow, from, to } = START_ROAD;
-  for (const g of [.35, 0]) { const y = g ? Y.kerb : Y.road, col = g ? KERB : ROAD; poly(y, col, [-174, wide + g], [from, wide + g], [from, -wide - g], [-174, -wide - g]); poly(y, col, [from, wide + g], [to, narrow + g], [to, -narrow - g], [from, -wide - g]); }
+  for (const g of [.35, 0]) { const y = g ? Y.kerb : Y.road, col = village ? g ? MUD : SOIL : g ? KERB : ROAD; poly(y, col, [-174, wide + g], [from, wide + g], [from, -wide - g], [-174, -wide - g]); poly(y, col, [from, wide + g], [to, narrow + g], [to, -narrow - g], [from, -wide - g]); }
   for (const [a, b, width, kind] of ROADS) {
     const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, yaw = atan2(uz, ux), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = width / 2, p = t => [ax + ux * t, az + uz * t];
     if (kind === 'square') { rect(mx, mz, l / 2, 2.6, yaw, Y.square, TILE2); continue; }
-    if (kind === 'dirt') { rect(mx, mz, l / 2, h - .4, yaw, Y.kerb - .004, SOIL); for (const q of [NODES[a], NODES[b]]) if (LINKS[q === NODES[a] ? a : b].every(k => k.width < 12)) disc(...q, h - .4, Y.kerb - .004, SOIL); for (const s of [-1, 1]) for (let t = 0; t < l; t += 3) rect(...p(t + 1.5).map((v, i) => v + (i ? ux : -uz) * s * (1.1 + sin(t) * .12)), 1.6, .42, yaw, Y.road, RUT); for (let t = 2; t < l; t += 2.3) rect(...p(t).map((v, i) => v + (i ? ux : -uz) * rnd(-.3, .3)), rnd(.5, 1.2), rnd(.15, .4), yaw, Y.road, VERGE); continue; }
+    if (kind === 'dirt' || village) {
+      if (kind === 'start') { for (const s of [-3.7, -1.5, 1.5, 3.7]) for (let t = 32; t < l; t += 3) rect(ax + t, s, 1.6, .4, 0, Y.square, RUT); continue; } rect(mx, mz, l / 2, h - .4, yaw, Y.kerb - .004, SOIL); for (const q of [NODES[a], NODES[b]]) if (village || LINKS[q === NODES[a] ? a : b].every(k => k.width < 12)) disc(...q, h - .4, Y.kerb - .004, SOIL); for (const s of kind ? [-1.1, 1.1] : [-3.6, -1.4, 1.4, 3.6]) for (let t = 0; t < l; t += 3) rect(...p(t + 1.5).map((v, i) => v + (i ? ux : -uz) * s * (1 + sin(t + s) * .1)), 1.6, .42, yaw, Y.road, RUT); if (kind) for (let t = 2; t < l; t += 2.3) rect(...p(t).map((v, i) => v + (i ? ux : -uz) * rnd(-.3, .3)), rnd(.5, 1.2), rnd(.15, .4), yaw, Y.road, VERGE); continue; }
+    // асфальт
     rect(mx, mz, l / 2, h + .35, yaw, Y.kerb, KERB); rect(mx, mz, l / 2, h, yaw, Y.road, ROAD); for (const [x, z] of [NODES[a], NODES[b]]) { disc(x, z, h + .35, Y.kerb, KERB); disc(x, z, h, Y.road, ROAD); }
     for (let t = kind ? 30 : 15; t < l - 14; t += 7) rect(...p(t), 1.5, .09, yaw, Y.mark, kind ? YELLOW : WHITE);
     for (const [k, t] of [[a, 9.5], [b, l - 9.5]]) if (LINKS[k].length > 2 && !(kind && k === a) && abs(ux * uz) < .01) for (let s = -h + .9; s < h - .4; s += 1.3) { const [x, z] = p(t); rect(x - uz * s, z + ux * s, 1.4, .33, yaw, Y.mark, WHITE); }     // зебра
@@ -142,6 +146,14 @@ function buildGround(scene) {
   for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 15; uv[i * 2 + 1] = pos.getZ(i) / 15; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb*=texture2D(map,vMapUv).rgb*(.55+.6*texture2D(map,vMapUv*.13).g)*1.25;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.30,.32,.33);'); };
   const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; scene.add(m);                 // после домов: закрытое ими не красится
+  if (!wet.length) return;
+  const spots = [], idx = [], corner = (x, z) => spots.push(x, -.041, z) / 3 - 1;                                 // речка и пруд: отдельный меш, в нём отражается небо
+  for (const [x, z, hx, hz, a = 0] of wet) {
+    if (hz) { const [p, q, r, s] = [[-hx, hz], [hx, hz], [hx, -hz], [-hx, -hz]].map(([u, v]) => corner(x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a))); idx.push(p, q, r, p, r, s); continue; }
+    const c = corner(x, z), ring = Array.from({ length: 28 }, (_, i) => corner(x + cos(i / 28 * 6.2832) * hx, z + sin(i / 28 * 6.2832) * hx)); ring.forEach((p, i) => idx.push(c, ring[(i + 1) % 28], p));
+  }
+  const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); w.setAttribute('normal', new THREE.Float32BufferAttribute(spots.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); w.setIndex(idx);
+  const water = new THREE.Mesh(w, new THREE.MeshStandardMaterial({ color: 0x3f5f72, roughness: .12, metalness: .1, envMapIntensity: 1.1 })); water.receiveShadow = true; water.matrixAutoUpdate = false; water.renderOrder = 1; scene.add(water);
 }
 
 /* надписи: одна картинка на все */

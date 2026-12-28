@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
 import { setup, bot, ride } from './ride.js';
-import { buildCity, NODES, ROADS, GRID } from '../src/city.js';
+import { buildCity, useMap, TRACKS, FACTORY, NODES, ROADS, GRID } from '../src/city.js';
 import { toAxis } from '../src/compose.js';
 import { nearby } from '../src/world.js';
 import { PARKED, parkedSpots } from '../src/parked.js';
 import { clearReplay, record, noteCrash, startReplay, showReplay, replay } from '../src/replay.js';
 
-test('места на обочинах свободны', () => {
-  S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.equal(spots.length, PARKED.length);
+for (const track of TRACKS) test(`${track.name}: места на обочинах свободны`, ctx => {
+  ctx.after(() => useMap(FACTORY)); useMap(track.map); S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.equal(spots.length, PARKED.length);
   for (const [x, z] of spots) {
     assert.equal(nearby(x - 2.6, x + 2.6, z - 2.6, z + 2.6, []), 0, `${x} ${z} занято`);
     assert.ok(ROADS.some(([a, b, w]) => toAxis(NODES[a], NODES[b], x, z).d < w / 2)); assert.ok(GRID.every(g => Math.hypot(g[0] - x, g[1] - z) > 20));
