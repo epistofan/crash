@@ -1,0 +1,26 @@
+/* Пустые машины у обочин: стоят на круге, не в стенах, не мешают старту, помещаются в запись повтора */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import S from './src.js';
+import { setup, bot, ride } from './ride.js';
+import { buildCity, NODES, ROADS, GRID } from '../src/city.js';
+import { toAxis } from '../src/compose.js';
+import { nearby } from '../src/world.js';
+import { PARKED, parkedSpots } from '../src/parked.js';
+import { clearReplay, record, noteCrash, startReplay, showReplay, replay } from '../src/replay.js';
+
+test('места на обочинах свободны', () => {
+  S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.equal(spots.length, PARKED.length);
+  for (const [x, z] of spots) {
+    assert.equal(nearby(x - 2.6, x + 2.6, z - 2.6, z + 2.6, []), 0, `${x} ${z} занято`);
+    assert.ok(ROADS.some(([a, b, w]) => toAxis(NODES[a], NODES[b], x, z).d < w / 2)); assert.ok(GRID.every(g => Math.hypot(g[0] - x, g[1] - z) > 20));
+  }
+});
+test('повтор помнит все машины', () => {
+  const g = setup(3), parked = parkedSpots(PARKED.length).map((p, k) => S.makeCar(PARKED[k][0], 20 + k, [p[0], 0, p[1]], p[2]));
+  g.cars.push(S.makeCar('sedan', 1, [-112, 0, 5]), ...parked); for (const c of g.cars) { c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); }      // в игре их заводит carMesh.js
+  clearReplay();
+  let n = 0; ride(g, 10, bot('gates'), () => { record(g, []); if (n++ === 600) noteCrash(20); });
+  startReplay(); assert.ok(replay.on); showReplay(g, [], () => { });
+  g.cars.slice(7).forEach(c => { assert.ok([...c.p, ...c.q].every(Number.isFinite) && Math.abs(Math.hypot(...c.q) - 1) < .02); });
+});
