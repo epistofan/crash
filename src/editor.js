@@ -1,5 +1,5 @@
 /* Редактор карты: вид сверху, прямоугольники домов, точки вещей, дороги, круг и чекпоинты. Правит копию map.json, город по ней собирает compose.js.
-   Открывается openEditor({ map, factory, at, done }), закрывается вызовом done(карта или null, как продолжить, x, z) */
+   Открывается openEditor({ map, factory, file, draft, at, done }), закрывается вызовом done(карта или null, как продолжить, x, z) */
 import './editor.css';
 import { KINDS, GROUPS, full, inside, cuts } from './kinds.js';
 import { GRID, TARGET, CRASH, START_ROAD, FIXED, EDGE, toAxis } from './compose.js';
@@ -8,17 +8,18 @@ import { readMap, mapText } from './mapFile.js';
 
 const { PI, abs, min, max, hypot, round, sin, cos, atan2 } = Math, RAD = PI / 180, clamp = (v, a, b) => min(b, max(a, v)), snap = (v, k = 1) => round(v / k) * k, turn = a => { a = snap(a, 1) % 360; return a > 180 ? a - 360 : a <= -180 ? a + 360 : a; };
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'on') for (const t in o.on) e.addEventListener(t, o.on[t]); else if (k in e) e[k] = o[k]; else e.setAttribute(k, o[k]); e.append(...kids.filter(q => q != null)); return e; };
-const COVER = { yard: '#8a8472', grass: '#7b8450', pave: '#91887a', tile: '#a79c88', tile2: '#8d8073', dirt: '#857762', dust: '#a98f63', gravel: '#7d756a', parking: '#c8bda6' };
+const COVER = { yard: '#8a8472', grass: '#7b8450', pave: '#91887a', tile: '#a79c88', tile2: '#8d8073', dirt: '#857762', dust: '#a98f63', water: '#4f6f84', gravel: '#7d756a', parking: '#c8bda6' };
 const ROAD_KIND = [['', 'асфальт'], ['dirt', 'просёлок'], ['square', 'дорожка']], HINT = {
   select: 'Нажми на вещь, дорогу или кружок перекрёстка. Тяни, чтобы сдвинуть. Пустое место двигает карту.',
   road: 'Нажимай по точкам, где пройдёт дорога. Можно начать или закончить на готовом перекрёстке или посреди другой дороги.',
   route: 'Нажимай перекрёстки по порядку езды, путь между ними проложится сам. Круг закончится, когда вернёшься на первый перекрёсток после старта.',
   gate: 'Нажми на дорогу, где поставить чекпоинт. Готовые можно таскать.',
 };
-const kept = { get() { try { return localStorage.getItem('crash-draft'); } catch { return null; } }, set(v) { try { v ? localStorage.setItem('crash-draft', v) : localStorage.removeItem('crash-draft'); } catch { } } };
+/* черновик у каждой трассы свой */
+const keeper = key => ({ get() { try { return localStorage.getItem(key); } catch { return null; } }, set(v) { try { v ? localStorage.setItem(key, v) : localStorage.removeItem(key); } catch { } } });
 
-export function openEditor({ map: start, factory, at, done }) {
-  const clone = m => readMap(JSON.stringify(m)), before = JSON.stringify(clone(start)); let M = JSON.parse(before), resumed = false;
+export function openEditor({ map: start, factory, file = 'map.json', draft = 'map', at, done }) {
+  const kept = keeper(draft === 'map' ? 'crash-draft' : 'crash-draft-' + draft), clone = m => readMap(JSON.stringify(m)), before = JSON.stringify(clone(start)); let M = JSON.parse(before), resumed = false;
   try { const d = kept.get(); if (d && d !== before) { M = readMap(d); resumed = true; } } catch { }
   let saved = JSON.stringify(M), sel = null, tool = 'select', city = null, list = [], ghost = null, chain = null, W = 0, H = 0, dirty = true, open = true, closing = false, wantCheck = 0;
   const hist = [], fut = [], view = { x: at?.[0] ?? 0, z: at?.[1] ?? 0, s: 0 }, road = { w: 12, kind: '' }, touch = matchMedia('(pointer:coarse)').matches;
@@ -168,12 +169,12 @@ export function openEditor({ map: start, factory, at, done }) {
   function showFile() {
     const area = el('textarea', { id: 'ed-map-text', rows: 6, spellcheck: false, placeholder: 'Сюда можно вставить map.json и нажать «Загрузить»' }), load = m => { M = m; sel = chain = null; tool = 'select'; commit(); shut(); }; let sure = false;
     const text = () => mapText(readMap(JSON.stringify(M))), say = f => async () => { try { await f(); } catch (e) { tell('Не вышло: ' + (e?.message || e)); } }, b = [];
-    if (import.meta.env.DEV) b.push(btn('Записать в проект', say(async () => { const r = await fetch('/__map', { method: 'POST', body: JSON.stringify(M) }); if (!r.ok) throw new Error(await r.text()); tell('Записано в src/map.json'); }), 'go'));
+    if (import.meta.env.DEV) b.push(btn('Записать в проект', say(async () => { const r = await fetch('/__map?' + file, { method: 'POST', body: JSON.stringify(M) }); if (!r.ok) throw new Error(await r.text()); tell('Записано в src/' + file); }), 'go'));
     if (cloud) b.push(btn('Отдать Клоду', say(async () => { await cloud.doc('maps/current').set({ name: M.name, map: text(), saved: Date.now() }); tell('Сохранено. Напиши Клоду в чат: «забери карту»'); }), 'go'));
-    if (saver || window.top === window) b.push(btn('Скачать map.json', say(async () => { if (saver) await saver.save({ filename: 'map.json', data: text() }); else { const u = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); el('a', { href: u, download: 'map.json' }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); } })));
+    if (saver || window.top === window) b.push(btn('Скачать ' + file, say(async () => { if (saver) await saver.save({ filename: file, data: text() }); else { const u = URL.createObjectURL(new Blob([text()], { type: 'application/json' })); el('a', { href: u, download: file }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); } })));
     b.push(btn('Скопировать', say(async () => { const t = text(); try { await navigator.clipboard.writeText(t); tell('Карта скопирована'); } catch { area.value = t; area.focus(); area.select(); tell('Скопируй текст из поля'); } })));
     const back = btn('Вернуть исходную карту', () => { if (!sure) { sure = true; back.textContent = 'Точно? Нажми ещё раз'; return; } load(clone(factory)); tell('Исходная карта. Свою можно вернуть отменой'); }, 'bad');
-    panel(el('h2', {}, 'Файл карты'), el('p', {}, 'Черновик сам хранится в этом браузере. В игру карта из репозитория попадает из файла src/map.json.'), el('div', { className: 'btns' }, ...b), area, el('div', { className: 'btns' }, btn('Загрузить', say(() => { if (!area.value.trim()) throw new Error('поле пустое'); let m; try { m = JSON.parse(area.value); } catch { throw new Error('это не JSON'); } load(readMap(m)); tell('Карта загружена'); })), back, btn('Закрыть', shut)));
+    panel(el('h2', {}, 'Файл карты'), el('p', {}, 'Черновик сам хранится в этом браузере. В игру карта из репозитория попадает из файла src/' + file + '.'), el('div', { className: 'btns' }, ...b), area, el('div', { className: 'btns' }, btn('Загрузить', say(() => { if (!area.value.trim()) throw new Error('поле пустое'); let m; try { m = JSON.parse(area.value); } catch { throw new Error('это не JSON'); } load(readMap(m)); tell('Карта загружена'); })), back, btn('Закрыть', shut)));
   }
   function finish(how) {
     if (closing) return; if (chain && tool === 'road') endRoad(); check(); const bad = list.find(p => p.bad); if (bad) { look(bad.x, bad.z); return tell(bad.text); }
@@ -257,16 +258,17 @@ export function openEditor({ map: start, factory, at, done }) {
   }
   function ring(o, f, a) { g.strokeStyle = '#c6281c'; g.lineWidth = 2.5 / view.s; const k = KINDS[o.k].off || 0; rect(o.x + k * cos(a), o.z + k * sin(a), f.w + 3 / view.s, f.d + 3 / view.s, a); }
   function drawRoads() {
+    const country = M.style === 'village', SIDE = country ? '#7b8450' : '#a39a8a', TAR = country ? '#7a5a3c' : '#5a5854';
     const line = (r, w, c) => { const A = M.nodes[r[0]], B = M.nodes[r[1]]; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.stroke(); }; g.lineCap = 'round';
-    for (const r of M.roads) if (!r[3]) line(r, r[2] + 6, '#a39a8a'); for (const r of M.roads) if (r[3] === 'dirt') line(r, r[2] - .8, '#7a5a3c'); for (const r of M.roads) if (r[3] === 'square') { g.lineCap = 'butt'; line(r, 5.2, '#8d8073'); g.lineCap = 'round'; } for (const r of M.roads) if (!r[3]) line(r, r[2], '#5a5854');
-    const { wide, narrow, from, to } = START_ROAD; g.fillStyle = '#5a5854'; g.beginPath(); for (const [x, z] of [[-174, wide], [from, wide], [to, narrow], [-60, narrow], [-60, -narrow], [to, -narrow], [from, -wide], [-174, -wide]]) g.lineTo(x, z); g.fill(); dot(-60, 0, 7, '#5a5854');
+    for (const r of M.roads) if (!r[3]) line(r, r[2] + 6, SIDE); for (const r of M.roads) if (r[3] === 'dirt') line(r, r[2] - .8, '#7a5a3c'); for (const r of M.roads) if (r[3] === 'square') { g.lineCap = 'butt'; line(r, 5.2, '#8d8073'); g.lineCap = 'round'; } for (const r of M.roads) if (!r[3]) line(r, r[2], TAR);
+    const { wide, narrow, from, to } = START_ROAD; g.fillStyle = TAR; g.beginPath(); for (const [x, z] of [[-174, wide], [from, wide], [to, narrow], [-60, narrow], [-60, -narrow], [to, -narrow], [from, -wide], [-174, -wide]]) g.lineTo(x, z); g.fill(); dot(-60, 0, 7, TAR);
     g.strokeStyle = '#d9cfba'; g.lineWidth = max(.18, .7 / view.s); g.setLineDash([3, 4]); g.lineCap = 'butt'; for (const r of M.roads) if (!r[3]) { g.beginPath(); g.moveTo(...M.nodes[r[0]]); g.lineTo(...M.nodes[r[1]]); g.stroke(); } g.setLineDash([]);
     g.fillStyle = '#f6ecd6'; for (const [x, z] of GRID) g.fillRect(x - 2.4, z - 1, 4.8, 2); for (let i = 0; i < 2; i++) for (let j = -9; j < 9; j++) if (i + j & 1) g.fillRect(-152 + i * .8, j * .8, .8, .8); rect(TARGET[0], TARGET[1], 5, 2, TARGET[2], '#b8451b'); rect(CRASH.wall - 12, CRASH.z, 24, 6.8, 0, '#cf9f3455'); rect(CRASH.wall + 1, CRASH.z, 2, 14, 0, '#c6281c');
   }
   function paint() {
     const s = view.s; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2c4a30'; g.fillRect(0, 0, cv.width, cv.height); const k = cv.width / W; g.setTransform(k * s, 0, 0, k * s, k * (W / 2 - view.x * s), k * (H / 2 - view.z * s));
     rect(0, 0, EDGE * 2, EDGE * 2, 0, '#7b8450'); const items = M.items, hot = sel?.t === 'item' ? sel.i : -1, seen = (x, z, r) => abs(x - view.x) < W / 2 / s + r && abs(z - view.z) < H / 2 / s + r;
-    for (const o of items) if (KINDS[o.k].g === 'ground') { const f = full(o), a = (o.a || 0) * RAD; if (o.k === 'rails') { rect(o.x, o.z, f.w, f.d, a, '#7d756a'); for (const q of [-.76, .76]) rect(o.x - q * sin(a), o.z + q * cos(a), f.w, .3, a, '#c9ced2'); } else { if (f.mat === 'parking') g.globalAlpha = .4; rect(o.x, o.z, f.w, f.d, a, COVER[f.mat]); g.globalAlpha = 1; } }
+    for (const o of items) if (KINDS[o.k].g === 'ground') { const f = full(o), a = (o.a || 0) * RAD; if (o.k === 'rails') { rect(o.x, o.z, f.w, f.d, a, '#7d756a'); for (const q of [-.76, .76]) rect(o.x - q * sin(a), o.z + q * cos(a), f.w, .3, a, '#c9ced2'); } else if (o.k === 'pond') dot(o.x, o.z, f.w / 2, COVER.water); else { if (f.mat === 'parking') g.globalAlpha = .4; rect(o.x, o.z, f.w, f.d, a, COVER[f.mat]); g.globalAlpha = 1; } }
     drawRoads();
     if (city) { for (const t of city.TREES) if (!t[4] && seen(t[0], t[1], 3)) dot(t[0], t[1], 1.7 * t[2], ['#35573a', '#7c9a48', '#5d7d3c', '#56713a'][t[3]]); }
     for (const o of items) if (o.k === 'forest' || o.k === 'glade') { g.strokeStyle = o.k === 'forest' ? '#1d3a22' : '#e8f0a0'; g.lineWidth = 1.5 / s; g.setLineDash([6 / s, 5 / s]); const f = full(o); rect(o.x, o.z, f.w, f.d, (o.a || 0) * RAD); g.setLineDash([]); }

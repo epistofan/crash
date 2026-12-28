@@ -6,7 +6,7 @@ import { vec } from './vec.js';
 import { solids, takeOut, clearPart } from './world.js';
 import { pose, push, toLocal, turnIn } from './contacts.js';
 import { dent } from './lattice.js';
-import { posts, booths, benches, barrels } from './posts.js';
+import { posts, booths, benches, barrels, nameOf } from './posts.js';
 import { blastPeds } from './peds.js';
 import { race, smashed } from './rules.js';
 
@@ -33,7 +33,7 @@ function blow(b, g, dt, on) {
   for (const p of posts) if (!p.down && reach(s, p.a[0], p.a[2]) > 1 - B.fell) {
     takeOut(p.id); p.down = true; p.rest = false; for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - WAVE.v[j] * 2 * dt; p.pb[j] = p.b[j] - WAVE.v[j] * 4 * dt; } WAVE.v[0] *= 5; WAVE.v[2] *= 5; if (mine) smashed('post'); on.snapped(p, WAVE, POST.snap);
   }
-  for (const p of [...booths, ...benches]) if (!p.down && reach(s, solids[p.id].cx, solids[p.id].cz) > 1 - B.fell) { takeOut(p.id); p.down = true; WAVE.v[0] *= 7; WAVE.v[2] *= 7; if (mine) smashed(p.booth ? 'booth' : 'bench'); on.snapped(p, WAVE, 7); }
+  for (const p of [...booths, ...benches]) if (!p.down && reach(s, solids[p.id].cx, solids[p.id].cz) > 1 - B.fell) { takeOut(p.id); p.down = true; WAVE.v[0] *= 7; WAVE.v[2] *= 7; if (mine) smashed(nameOf(p)); on.snapped(p, WAVE, 7); }
   on.bang(b, by);
 }
 /* раз в шаг, до физики */

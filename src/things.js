@@ -21,7 +21,16 @@ function brush(x, z, a, put) {
   return { at, box, tube };
 }
 const bogies = (b, list, r = .48) => { for (const v of list) { for (const s of [-1, 1]) b.tube('u', s * .8, r, v, .14, r, r, 10, DARK, DARK, 1); } };
+const HUT = [0x9fc0cf, 0xd9c56a, 0x7ea27a, 0xc7a07a, 0xb7c4c9, 0xd59a7e].map(rgb), ROOF = [0x6b6f73, 0x8b3a2e, 0x4f5e6b, 0x7a6a52].map(rgb), DOOR = rgb(0x5a3a24), CHIMNEY = rgb(0x8c4a3a);
+/* изба: сруб, крыша шатром, окна с наличниками, дверь и труба */
+function hut(b, w, h, d, up, wall, roof) {
+  b.box(0, h / 2, 0, w, h, d, wall); const U = w * .53, V = d * .54, y = h - .05, P = [[-U, V], [U, V], [U, -V], [-U, -V]]; P.forEach(([u, v], i) => { const [u1, v1] = P[(i + 1) % 4]; b.tri([u, y, v], [u1, y, v1], [0, h + up, 0], true, i & 1 ? tone(roof, .9) : roof); });
+  for (const s of [-1, 1]) for (const k of [-1, 1]) { b.box(k * w * .28, h * .55, s * (d / 2 + .02), 1.2, 1.3, .08, WHITE, 1); b.box(k * w * .28, h * .55, s * (d / 2 + .04), .9, 1, .1, GLASS, 1); }
+  b.box(0, 1, d / 2 + .03, 1, 2, .1, DOOR, 1); b.box(w * .25, h + 1.1, -d * .15, .5, 1.5, .5, CHIMNEY);
+}
 const KIND = {
+  hut(b, k, rnd) { hut(b, 7, 2.9 + rnd() * .4, 5.8, 1.9 + rnd() * .5, HUT[k % 6], ROOF[k / 6 | 0]); },
+  selmag(b) { hut(b, 8.8, 3.4, 6, 2, rgb(0xc9c2ae), rgb(0x5a5f63)); b.box(0, .15, 3.7, 2.4, .3, 1.4, GRANITE2); },
   wagon(b, k) {
     const body = rgb([0x6b4a34, 0x4f5e48, 0x7a3a2a, 0x5d6064][k % 4]); b.box(0, 1.05, 0, 2.9, .3, 13.8, DARK); bogies(b, [-5.4, -3.6, 3.6, 5.4]);
     if (k % 3 === 2) { b.tube('v', 0, 2.6, 0, 11.5, 1.35, 1.35, 12, rgb(0x34373a)); b.tube('y', 0, 4.05, 0, .5, .45, .45, 8, DARK); b.box(0, 2.6, 0, 2.76, .16, 11.4, rgb(0xc7a13a), 1); return; }

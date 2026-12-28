@@ -5,7 +5,7 @@ import { EDGE, FIXED } from './compose.js';
 const round = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v, line = o => JSON.stringify(o, (k, v) => round(v)), ROAD = ['', 'dirt', 'square', 'start'];
 export function mapText(m) {
   const rows = (l, k = 1) => { const out = []; for (let i = 0; i < l.length; i += k) out.push('    ' + l.slice(i, i + k).join(', ')); return out.join(',\n'); };
-  return `{\n  "name": ${JSON.stringify(m.name || 'Без имени')},\n  "laps": ${m.laps},\n  "nodes": {\n${rows(Object.entries(m.nodes).map(([k, p]) => `${JSON.stringify(k)}: ${line(p)}`), 6)}\n  },\n  "roads": [\n${rows(m.roads.map(line), 4)}\n  ],\n  "route": ${line(m.route)},\n  "gates": ${line(m.gates)},\n  "items": [\n${rows(m.items.map(line))}\n  ]\n}\n`;
+  return `{\n  "name": ${JSON.stringify(m.name || 'Без имени')},\n${m.style ? `  "style": ${JSON.stringify(m.style)},\n` : ''}  "laps": ${m.laps},\n  "nodes": {\n${rows(Object.entries(m.nodes).map(([k, p]) => `${JSON.stringify(k)}: ${line(p)}`), 6)}\n  },\n  "roads": [\n${rows(m.roads.map(line), 4)}\n  ],\n  "route": ${line(m.route)},\n  "gates": ${line(m.gates)},\n  "items": [\n${rows(m.items.map(line))}\n  ]\n}\n`;
 }
 /* чужой или испорченный файл не должен ронять игру: возвращает чистую копию или бросает ошибку с понятным текстом */
 export function readMap(raw) {
@@ -21,7 +21,7 @@ export function readMap(raw) {
     return q;
   });
   const gates = m.gates.filter(g => Array.isArray(g) && ok(g[0]) && ok(g[1])).slice(0, 60).map(g => [g[0], g[1]]); if (!gates.length) no('На карте нет ни одного чекпоинта');
-  return { name: String(m.name || 'Без имени').slice(0, 40), laps: Math.min(9, Math.max(1, m.laps | 0 || 3)), nodes, roads, route: m.route.filter(has).slice(0, 200), gates, items };
+  return { name: String(m.name || 'Без имени').slice(0, 40), laps: Math.min(9, Math.max(1, m.laps | 0 || 3)), ...(m.style === 'village' && { style: 'village' }), nodes, roads, route: m.route.filter(has).slice(0, 200), gates, items };
 }
 const clampTo = v => Math.min(EDGE - 6, Math.max(6 - EDGE, v));
 export { GROUND };
