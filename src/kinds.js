@@ -71,7 +71,7 @@ export const KINDS = {
   kvas: { n: 'Квас', g: 'thing', w: 4.8, d: 2, c: '#e0b52a', p: [], build: model('kvas', ['box', .38, 0, 2.4, 1, 2.6]) },
   marketgate: { n: 'Вывеска рынка', g: 'thing', w: 14.4, d: .8, c: '#2f5a6e', p: [], build(L) { for (const u of [-7, 7]) L.box(u, 0, .16, .16, 0, 5, 'steel', 0, L.solid, 'cyl'); for (const s of [-1, 1]) L.sign('РЫНОК', 0, 4.4, s * .2, s < 0 ? PI : 0, 13.6, 1.5, '#2f5a6e', '#f6ecd6'); } },
   monument: { n: 'Памятник', g: 'thing', w: 10, d: 10, round: true, c: '#8e8a80', p: [], build(L) { L.box(0, 0, 5, 5, 0, .8, 'concrete', 0, L.solid, 'cyl'); L.thing('monument', 0); L.part('box', 0, 0, 1.4, 1.4, 8); } },
-  bench: { n: 'Скамейка', g: 'thing', w: 1.8, d: .6, c: '#7a5a3a', p: [], build: thing('bench', '', ['box', 0, 0, .9, .3, .5]) },
+  bench: { n: 'Скамейка', g: 'thing', w: 1.8, d: .6, c: '#7a5a3a', p: [], build(L) { L.box(0, 0, .9, .3, 0, .5, 'bench'); } },
   flowers: { n: 'Клумба', g: 'thing', w: 4.6, d: 4.6, round: true, c: '#c84a7a', p: [], build(L) { L.thing('flowers', 2.2); L.part('cyl', 0, 0, 2.3, 2.3, .25); } },
   garden: { n: 'Огород', g: 'thing', w: 8.4, d: 6.4, c: '#5f7a36', soft: true, p: [], build: thing('garden', '') },
   hay: { n: 'Стог', g: 'thing', w: 3, d: 3, round: true, c: '#c9a852', p: [], build(L) { L.thing('hay', 1); L.part('cyl', 0, 0, 1.5, 1.5, 2.6); } },

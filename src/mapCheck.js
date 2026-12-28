@@ -2,7 +2,7 @@
 import { abs, hypot, sin, cos } from './math.js';
 import { compose, toAxis, GRID, TARGET, CRASH, START_ROAD, EDGE } from './compose.js';
 
-const SOFT = ['lamp', 'barrel', 'booth', 'arrow'];                                                             // сбивается или ставится само
+const SOFT = ['lamp', 'barrel', 'booth', 'bench', 'arrow'];                                                             // сбивается или ставится само
 export function checkMap(map) {
   let c; const out = [], say = (text, x, z, bad = false) => out.push({ text, x, z, bad });
   try { c = compose(map); } catch (e) { return { city: null, list: [{ text: 'Карта не собирается: ' + e.message, x: 0, z: 0, bad: true }] }; }

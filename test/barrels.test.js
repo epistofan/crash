@@ -5,7 +5,7 @@ import S from './src.js';
 import { setup, ride, bot, DT } from './ride.js';
 import { solids, cellAt, clearPart } from '../src/world.js';
 import { BARREL, RACE, SMASH } from '../src/config.js';
-import { barrels, posts, booths, standPosts } from '../src/posts.js';
+import { barrels, posts, booths, benches, standPosts } from '../src/posts.js';
 import { race, NEWS, stopRace, smashed } from '../src/rules.js';
 import { text } from '../src/text.js';
 import { stepRound } from '../src/round.js';
@@ -68,7 +68,7 @@ test('за снесённое игроком дают секунды и очки
   assert.deepEqual(gain(() => ram(g.me, booth.id)), [SMASH.booth.time, SMASH.booth.pts]); assert.ok(booth.down);
   standPosts(); assert.deepEqual(gain(() => ram(foe, post.id)), [0, 0], 'снёс соперник'); assert.ok(post.down);
   for (const mine of [true, false]) {                                                                          // взрыв цепочкой: платят за всё, что упало от бочки игрока
-    standPosts(); far(); const b = group()[0]; b.fuse = 0; b.by = mine ? g.me : foe; const got = gain(() => run(g, 2)), n = a => a.filter(p => p.down).length, sum = k => n(posts) * SMASH.post[k] + n(booths) * SMASH.booth[k] + n(barrels) * SMASH.barrel[k];
+    standPosts(); far(); const b = group()[0]; b.fuse = 0; b.by = mine ? g.me : foe; const got = gain(() => run(g, 2)), n = a => a.filter(p => p.down).length, sum = k => n(posts) * SMASH.post[k] + n(booths) * SMASH.booth[k] + n(benches) * SMASH.bench[k] + n(barrels) * SMASH.barrel[k];
     assert.ok(n(barrels) >= 3); assert.deepEqual(got, mine ? [sum('time'), sum('pts')] : [0, 0]);
   }
   standPosts(); race.on = false; assert.deepEqual(gain(() => ram(g.me, post.id)).at(1), 0); assert.ok(post.down);

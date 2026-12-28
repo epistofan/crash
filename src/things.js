@@ -42,7 +42,6 @@ const KIND = {
   boards(b) { for (let l = 0; l < 8; l++) for (let i = 0; i < 2; i++) b.box(0, .3 + l * .14, (i - .5) * .84, 4.2, .09, .8, BOARD[(l + i) & 1]); for (const u of [-1.6, 0, 1.6]) { b.box(u, .1, 0, .2, .2, 1.8, STICK); b.box(u, .82, 0, .05, 1.1, 1.72, STICK, 1); } b.box(0, 1.42, 0, 4.5, .06, 1.9, rgb(0x6b6f73)); },
   hay(b) { b.tube('y', 0, .75, 0, 1.5, 1.35, 1.6, 9, HAY); b.tube('y', 0, 2.15, 0, 1.3, 1.6, .25, 9, tone(HAY, .92)); },
   garden(b, k, rnd) { for (let i = -3; i <= 3; i++) { b.box(i * 1.2, .06, 0, .75, .12, 6.4, rgb(0x4a3a28)); for (let v = -2.8; v <= 2.8; v += .8) b.box(i * 1.2, .26, v + rnd() * .2, .34, .3, .34, tone(rgb(0x6f9a3e), .8 + rnd() * .4), 1); } },
-  bench(b) { b.box(0, .45, 0, 1.8, .08, .45, rgb(0x7a5a3a)); b.box(0, .78, -.22, 1.8, .4, .06, rgb(0x7a5a3a)); for (const u of [-.75, .75]) b.box(u, .22, 0, .08, .45, .45, DARK, 1); },
   flowers(b, R, rnd) { b.tube('y', 0, .12, 0, .25, R + .12, R + .12, 14, rgb(0xa9a6a0), rgb(0x4a3a28)); const c = [0xc8322a, 0xe5a83a, 0xd8d3c4, 0xc84a7a].map(rgb); for (let k = 0; k < R * R * 9; k++) { const q = rnd() * 6.28, d = Math.sqrt(rnd()) * (R - .2); b.box(cos(q) * d, .34, sin(q) * d, .2, .2, .2, c[k % 4], 1); } },
   monument(b) {
     b.box(0, .25, 0, 5, .5, 5, GRANITE2); b.box(0, 1, 0, 4, .6, 4, GRANITE); b.box(0, 2.8, 0, 2.4, 3.2, 2.4, GRANITE); b.box(0, 4.5, 0, 2.8, .35, 2.8, GRANITE2); b.box(0, 3.1, 1.21, 1.5, .4, .04, rgb(0xd8c48a), 1);
