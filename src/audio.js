@@ -51,6 +51,7 @@ export const sound = { on: true, ac: null, last: 0, roared: 0, throats: 0,
   beep(f) { this.tone(f, .35, f > 600 ? .6 : .22, 0, 'square'); },
   post(g) { this.hit('bandpass', 480, 7, g, .001, .3); this.tone(210, g * .3, .5, 0, 'triangle', 165); this.tone(523, g * .12, .7, .01, 'triangle', 500); },
   glass(g) { for (let i = 0; i < 9; i++) this.tone(rnd(2400, 7200), g * .07, rnd(.05, .3), Math.random() * .25, 'triangle'); this.hit('highpass', 4200, .7, g * .5, .002, .22); },
+  wood(g) { this.hit('lowpass', 420, 1, g * 1.1, .001, .12); for (let i = 0; i < 6; i++) this.hit('bandpass', rnd(500, 1500), rnd(4, 9), g * rnd(.5, 1.1), .001, rnd(.03, .09), i ? Math.random() * .18 : 0); },
   clank(g) { const t = performance.now(); if (t - this.last < 60) return; this.last = t; this.tone(rnd(280, 900), g * .1, .16, 0, 'square'); this.hit('bandpass', rnd(1200, 3000), 6, g * .5, .001, .08); },
   rivals(list, me) {                           // раз в кадр: моторы трёх ближайших соперников
     if (!this.ac) return; const t = this.ac.currentTime; let from = -1;

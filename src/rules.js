@@ -59,8 +59,8 @@ export function killed(p, c) {
   p.mine = true; if (race.on) { race.t += t; race.pts += pts; race.kills++; race.best = max(race.best, race.combo); }
   NEWS.push({ t: 'pop', text: `${T(how)}${race.combo > 1 ? 'x' + race.combo + ' ' : ''}+${pts}${race.on ? ` +${sec(t)} ${T('с')}` : ''}` });
 }
-/* игрок снёс столб, будку или бочку; kind - ключ в SMASH. Снесённое подряд показываем одной суммой, надпись про зомби важнее и не затирается */
-const SMASHED = { post: 'Столб: ', booth: 'Будка: ', barrel: 'Бочка: ' };
+/* игрок снёс столб, будку, скамейку или бочку; kind - ключ в SMASH. Снесённое подряд показываем одной суммой, надпись про зомби важнее и не затирается */
+const SMASHED = { post: 'Столб: ', booth: 'Будка: ', bench: 'Скамейка: ', barrel: 'Бочка: ' };
 export function smashed(kind) {
   if (!race.on || race.held) return;
   const { time, pts } = SMASH[kind]; race.t += time; race.pts += pts;

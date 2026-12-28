@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import S from './src.js';
 import { buildCity, START, GRID } from '../src/city.js';
-import { solids, cellAt } from '../src/world.js';
+import { solids, cellAt, uOf, vOf } from '../src/world.js';
 import { PEDS, RACE, POST } from '../src/config.js';
-import { posts, booths, initPosts, standPosts, snapPosts, stepPosts } from '../src/posts.js';
+import { posts, booths, benches, initPosts, standPosts, snapPosts, stepPosts } from '../src/posts.js';
 import { newDoll, startDoll, stepDoll } from '../src/dolls.js';
 import { fillPeds, stepPeds, standing, freeSpot } from '../src/peds.js';
 import { race, NEWS, startRace, stopRace, stepRace, beforeStep, killed, payRepair } from '../src/rules.js';
@@ -96,4 +96,19 @@ test('будки стоят у обочины, ничего не задеваю�
     standPosts(); assert.ok(!b.down && cellAt(s.cx, s.cz).includes(b.id));
   }
   const s = solids[booths[0].id]; S.resetCar(c, s.cx - 4, s.cz, 0, 2); let n = 0; for (let t = 0; t < 360; t++) { snapPosts([c], DT, () => n++); S.stepWorld([c], DT); } assert.equal(n, 0); assert.ok(c.p[0] < s.cx, 'на шаге будка держит');
+});
+test('скамейки на площади разлетаются с ходу и возвращаются, на шаге держат', () => {
+  const c = car('muscle', 0, 0, 0, 0); assert.equal(benches.length, 4);
+  for (const b of benches) {
+    const s = solids[b.id];
+    for (const [kind, v, side, turn] of [['muscle', 8, 0, 0], ['muscle', 40, .9, .4], ['sedan', 20, -1.2, 1.2], ['suv', 12, 0, 1.57]]) {      // вдоль, наискосок и поперёк; с какой стороны свободно, с той и едем
+      const free = [0, Math.PI].map(q => s.a + turn + q).find(a => solids.every(o => o === s || o.y0 > 2 || [4, 2].every(d => Math.abs(uOf(o, s.cx - Math.cos(a) * d, s.cz - Math.sin(a) * d)) > o.hx + 2.4 || Math.abs(vOf(o, s.cx - Math.cos(a) * d, s.cz - Math.sin(a) * d)) > o.hz + 2.4))); if (free === undefined) continue;
+      standPosts(); const m = S.makeCar(kind, 0, [0, 0, 0]); m.sim = m.driver = m.sturdy = true; const x = Math.cos(free), z = Math.sin(free); S.resetCar(m, s.cx - x * 4 - z * side, s.cz - z * 4 + x * side, free, v); let n = 0;
+      for (let t = 0; t < 120 && !n; t++) { S.EV.length = 0; snapPosts([m], DT, q => { if (q === b) n++; }); S.stepWorld([m], DT); }
+      const info = `${kind} ${v} м/с у ${s.cx}, ${s.cz}: скорость ${Math.hypot(...m.v).toFixed(1)}, здоровье ${m.health.toFixed(2)}`;
+      assert.equal(n, 1, info); assert.ok(b.down && m.health > .95 && Math.hypot(...m.v) > v * .85, info); assert.ok(!cellAt(s.cx, s.cz).includes(b.id));
+    }
+    assert.ok(b.down, 'ни разу не сбита'); standPosts(); assert.ok(!b.down && cellAt(s.cx, s.cz).includes(b.id));
+  }
+  const s = solids[benches[2].id]; S.resetCar(c, s.cx - 4, s.cz, 0, 2); let n = 0; for (let t = 0; t < 360; t++) { snapPosts([c], DT, () => n++); S.stepWorld([c], DT); } assert.equal(n, 0);
 });
