@@ -87,7 +87,7 @@ export const KINDS = {
   bench: { n: 'Скамейка', g: 'thing', w: 1.8, d: .6, c: '#7a5a3a', p: [], build(L) { L.box(0, 0, .9, .3, 0, .5, 'bench'); } },
   flowers: { n: 'Клумба', g: 'thing', w: 4.6, d: 4.6, round: true, c: '#c84a7a', p: [], build(L) { L.thing('flowers', 2.2); L.part('cyl', 0, 0, 2.3, 2.3, .25); } },
   garden: { n: 'Огород', g: 'thing', w: 8.4, d: 6.4, c: '#5f7a36', soft: true, p: [], build: thing('garden', '') },
-  hay: { n: 'Стог', g: 'thing', w: 3, d: 3, round: true, c: '#c9a852', p: [], build(L) { L.thing('hay', 1); L.part('cyl', 0, 0, 1.5, 1.5, 2.6); } },
+  hay: { n: 'Стог', g: 'thing', w: 3, d: 3, round: true, c: '#c9a852', p: [], build(L) { L.thing('hay', 1); L.part('cyl', 0, 0, 1.1, 1.1, 2.2); } }, // твёрдое уже сена: машина задевает край и мнёт его, а не бьётся о воздух
   tower: { n: 'Водокачка', g: 'thing', w: 13.2, d: 13.2, c: '#c9c2b4', p: [], build: model('tower', ['box', 0, 0, 6.6, 6.6, .4], ['cyl', 0, 0, 1.9, 1.9, 20]) },
   crane: { n: 'Башенный кран', g: 'thing', w: 4, d: 4, c: '#d29a2c', p: [], build(L) { L.box(0, 0, 2, 2, 0, 1.4, 'concrete'); L.box(0, 0, .8, .8, 1.4, 34, 'crane', 0, L.decor); L.box(-7, 0, 21, .6, 34, 35.2, 'crane', 0, L.decor); L.box(14, 0, 2, 1.2, 31.5, 34, 'concrete', 0, L.decor); } },
   wagon: { n: 'Вагон', g: 'thing', w: 3, d: 14, c: '#6b4a34', p: [list('n', 'Какой', 0, [[0, 'бурый'], [1, 'зелёный'], [2, 'цистерна'], [3, 'серый']])], build: thing('wagon', 'n', ['box', 0, 0, 1.5, 7, 4.2]) },

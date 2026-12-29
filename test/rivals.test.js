@@ -68,8 +68,8 @@ test('броня по стороне удара, ремонт в отступл�
   // почти убитый бросает драку и едет чиниться; в пути его могут добить, это честно, поэтому смотрим несколько заездов
   let mended = 0; const log = [];
   for (const seed of [7, 8, 9, 10, 11]) {
-    const q = setup(seed), f = q.rivals[0]; ride(q, 8, bot('stand')); f.health = .15; let fled = false, fixed = false;
-    ride(q, 30, bot('stand'), () => { fled ||= f.ai.job === 'flee'; fixed ||= f.ai.repairs === 0 && f.health > .95; }); assert.ok(fled, 'не отступил ' + seed); log.push(`${seed}: ${fixed ? 'починился' : f.health <= 0 ? 'добили в пути' : 'не доехал, ' + f.ai.mode}`); assert.ok(fixed || f.health <= 0, log.join(', ')); mended += fixed;
+    const q = setup(seed), f = q.rivals[0]; ride(q, 8, bot('stand')); f.health = .15; let fled = false, fixed = false, n = 0, atOnce = false;    // решает он раз в 4 шага: добитый раньше отступить не мог
+    ride(q, 30, bot('stand'), () => { atOnce ||= n++ < 4 && f.health <= 0; fled ||= f.ai.job === 'flee'; fixed ||= f.ai.repairs === 0 && f.health > .95; }); assert.ok(fled || atOnce, 'не отступил ' + seed); log.push(`${seed}: ${fixed ? 'починился' : f.health <= 0 ? 'добили в пути' : 'не доехал, ' + f.ai.mode}`); assert.ok(fixed || f.health <= 0, log.join(', ')); mended += fixed;
   }
   assert.ok(mended >= 3, log.join(', '));
   // лежит на крыше: пока игрок смотрит, остаётся, отвернулся - возвращается на улицу

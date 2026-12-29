@@ -2,7 +2,7 @@
 import { cos, sin } from './math.js';
 import { izba, selmag } from './izba.js';
 
-const { PI } = Math, rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], tone = (c, k) => c.map(v => Math.min(1, v * k));
+const { PI, max } = Math, rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], tone = (c, k) => c.map(v => Math.min(1, v * k));
 const DARK = rgb(0x2a2c2e), BARK = rgb(0x5e4632), CUT = rgb(0xc79f6a), GLASS = rgb(0x2a3c52), WHITE = rgb(0xf3efe6), WALL = rgb(0xe0d2b2), STICK = rgb(0x8a6a44), BOARD = [rgb(0xd9b98a), rgb(0xc9a476)], GRANITE = rgb(0x5b4c48), GRANITE2 = rgb(0x6d5c56), BRONZE = rgb(0x4b524c), RED = rgb(0xa8322a), HAY = rgb(0xc9a852);
 /* кисть в осях вещи: u вдоль, y вверх, v вперёд */
 function brush(x, z, a, put) {
@@ -22,6 +22,7 @@ function brush(x, z, a, put) {
   return { at, put, box, tube };
 }
 const bogies = (b, list, r = .48) => { for (const v of list) { for (const s of [-1, 1]) b.tube('u', s * .8, r, v, .14, r, r, 10, DARK, DARK, 1); } };
+const put4 = (b, q, c) => b.put(q, c, 0);
 const KIND = {
   hut: izba,
   selmag,
@@ -43,7 +44,23 @@ const KIND = {
   },
   logs(b, n, rnd) { for (let r = 0; r < n; r++) for (let i = 0; i < n - r + 1; i++) { const q = .27 * (.88 + rnd() * .22); b.tube('u', rnd() * .4 - .2, .27 + r * .46, (i - (n - r) / 2) * .55, 6 * (.92 + rnd() * .1), q, q, 7, tone(BARK, .8 + rnd() * .4), tone(CUT, .85 + rnd() * .2)); } },
   boards(b) { for (let l = 0; l < 8; l++) for (let i = 0; i < 2; i++) b.box(0, .3 + l * .14, (i - .5) * .84, 4.2, .09, .8, BOARD[(l + i) & 1]); for (const u of [-1.6, 0, 1.6]) { b.box(u, .1, 0, .2, .2, 1.8, STICK); b.box(u, .82, 0, .05, 1.1, 1.72, STICK, 1); } b.box(0, 1.42, 0, 4.5, .06, 1.9, rgb(0x6b6f73)); },
-  hay(b) { b.tube('y', 0, .75, 0, 1.5, 1.35, 1.6, 9, HAY); b.tube('y', 0, 2.15, 0, 1.3, 1.6, .25, 9, tone(HAY, .92)); },
+  /* стог: сено лежит пластами вокруг шеста, верхний пласт свисает над нижним. Каждый пласт - скат [низ, радиус, верх, радиус] и тёмный подрез под ним */
+  hay(b, k, rnd) {
+    const n = 12, turn = rnd() * 6.28, tall = .94 + rnd() * .14, lean = [rnd() * .16 - .08, rnd() * .16 - .08];
+    const ring = (y, r, rough) => Array.from({ length: n }, (_, i) => { const q = turn + i / n * 2 * PI, d = r * (1 + (rnd() - .5) * rough); return b.at(cos(q) * d + lean[0] * y, max(0, y * tall + (y ? (rnd() - .5) * rough * .7 : 0)), -sin(q) * d + lean[1] * y); });
+    const band = (lo, hi, c, vary) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; put4(b, [lo[i], lo[j], hi[j], hi[i]], tone(c, 1 - vary / 2 + rnd() * vary)); } };
+    let under = null;
+    for (const [y0, r0, y1, r1, c] of [[0, 1.42, .72, 1.4, .8], [.6, 1.56, 1.3, 1.3, .92], [1.18, 1.46, 1.9, 1.02, 1.02], [1.78, 1.18, 2.45, .58, 1.1], [2.32, .74, 2.95, .1, 1.18]]) {
+      const lo = ring(y0, r0, .12), hi = ring(y1, r1, .06); if (under) band(under, lo, tone(HAY, .5), .1); band(lo, hi, tone(HAY, c), .2); under = hi;
+    }
+    b.tube('y', lean[0] * 3, 3.1 * tall, lean[1] * 3, .8, .05, .035, 5, STICK);
+    const LINE = [[.08, 2.98], [.74, 2.36], [1.2, 1.76], [1.48, 1.24]];                    // жерди, чтобы ветром не сдуло: ложатся по пластам
+    for (let i = 0; i < 4; i++) {
+      const q = turn + i * PI / 2 + .4, p = ([r, y], s) => b.at(cos(q) * (r + (s ? 0 : .06)) - sin(q) * s + lean[0] * y, y * tall + (s ? 0 : .05), -sin(q) * (r + (s ? 0 : .06)) - cos(q) * s + lean[1] * y);
+      for (let e = 0; e < 3; e++) for (const s of [-.055, .055]) { const f = [p(LINE[e], s), p(LINE[e + 1], s), p(LINE[e + 1], 0), p(LINE[e], 0)]; put4(b, s < 0 ? f : f.reverse(), tone(STICK, s < 0 ? 1 : .85)); }
+    }
+    for (let i = 0; i < 7; i++) { const q = rnd() * 6.28, d = 1.45 + rnd() * .35, r = .22 + rnd() * .2, t = .1 + rnd() * .08; b.tube('y', cos(q) * d, t / 2, sin(q) * d, t, r, r * .35, 6, tone(HAY, .75 + rnd() * .25), tone(HAY, 1.05), 1); }   // натрусили вокруг
+  },
   garden(b, k, rnd) { for (let i = -3; i <= 3; i++) { b.box(i * 1.2, .06, 0, .75, .12, 6.4, rgb(0x4a3a28)); for (let v = -2.8; v <= 2.8; v += .8) b.box(i * 1.2, .26, v + rnd() * .2, .34, .3, .34, tone(rgb(0x6f9a3e), .8 + rnd() * .4), 1); } },
   flowers(b, R, rnd) { b.tube('y', 0, .12, 0, .25, R + .12, R + .12, 14, rgb(0xa9a6a0), rgb(0x4a3a28)); const c = [0xc8322a, 0xe5a83a, 0xd8d3c4, 0xc84a7a].map(rgb); for (let k = 0; k < R * R * 9; k++) { const q = rnd() * 6.28, d = Math.sqrt(rnd()) * (R - .2); b.box(cos(q) * d, .34, sin(q) * d, .2, .2, .2, c[k % 4], 1); } },
   monument(b) {
