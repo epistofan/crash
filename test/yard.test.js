@@ -8,7 +8,7 @@ import { qrot } from '../src/math.js';
 const DT = 1 / 120;
 function car(kind, x, z, yaw, v) { S.reset(); buildYard(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
 
-for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
   const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
   for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
     c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);
@@ -59,4 +59,14 @@ test('блоха: прыгает дальше остальных, брони м�
   const wall = kind => { S.reset(); S.solid('box', 12, 0, 1, 8, 0, 0, 3, 3); const c = one(kind, 0, 16); for (let t = 0; t < 240; t++) S.stepWorld([c], DT); return c.health; };
   for (const v of [18, 25]) { const [far, up, health] = jump('buggy', v); assert.ok(up > .75 && health > .95, `${v}: наклон ${up}, здоровье ${health}`); for (const k of KIND) assert.ok(far > jump(k, v)[0] * 1.1, `${v}: ${k} летит не хуже`); }
   for (const k of KIND) assert.ok(wall('buggy') < wall(k) - .05, k + ' бьётся так же');
+});
+
+/* подписи в гараже не врут: «Лихач» первый на разгоне и сильнее всех виляет задом, «Плёс» самый ленивый и крепкий */
+test('лихач рвёт с места и виляет, плёс медленный и крепкий', () => {
+  const KIND = ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod'], one = (kind, v) => { S.reset(); const c = S.makeCar(kind, 0, [0, 0, 0], 0, v); c.sim = c.driver = c.sturdy = true; return c; };
+  const best = (f, k, low) => { const m = Object.fromEntries(KIND.map(q => [q, f(q)])); for (const q of KIND) if (q !== k) assert.ok(low ? m[k] < m[q] : m[k] > m[q], `${k} ${m[k]}, а ${q} ${m[q]}`); };
+  const to100 = kind => { const c = one(kind, 0); let t = 0; for (; t < 2400 && Math.hypot(...c.v) < 27.8; t++) { c.in.thr = 1; S.stepWorld([c], DT); } return t * DT; };
+  const slide = kind => { const c = one(kind, 14); let most = 0; for (let t = 0; t < 360; t++) { c.in.thr = 1; c.in.steer = t < 90 ? 1 : 0; S.stepWorld([c], DT); const f = qrot(c.q, [1, 0, 0]); let a = Math.atan2(c.v[2], c.v[0]) - Math.atan2(f[2], f[0]); a -= Math.round(a / 6.283185) * 6.283185; most = Math.max(most, Math.abs(a)); if (t === 359) assert.ok(Math.abs(a) < .15, kind + ' не вышел из заноса'); } return most; };
+  const wall = kind => { S.reset(); S.solid('box', 12, 0, 1, 8, 0, 0, 3, 3); const c = S.makeCar(kind, 0, [0, 0, 0], 0, 16); c.sim = c.driver = c.sturdy = true; for (let t = 0; t < 240; t++) S.stepWorld([c], DT); return c.health; };
+  best(to100, 'rod', true); best(to100, 'retro', false); best(slide, 'rod', false); best(wall, 'retro', false);
 });

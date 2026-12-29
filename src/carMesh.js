@@ -49,7 +49,8 @@ export function drawCar(c, k, dt) {
   for (let w = 0; w < 4; w++) {
     if (c.broken >> (PART.WHEEL + w) & 1) continue;
     const h = wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null); E.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ');
-    putWheel(c.kind, W.makeRotationFromEuler(E).setPosition(h[0], h[1], h[2]).premultiply(c.g.matrix).multiply(SPIN.makeRotationZ(-c.spin[w])));
+    const F = c.s.fat?.[w >> 1]; if (F) h[1] += (F[0] - 1) * c.s.wheelR;
+    W.makeRotationFromEuler(E).setPosition(h[0], h[1], h[2]).premultiply(c.g.matrix).multiply(SPIN.makeRotationZ(-c.spin[w] / (F ? F[0] : 1))); if (F) W.multiply(SPIN.makeScale(F[0], F[0], F[1])); putWheel(c.kind, W);
   }
   E.order = 'XYZ';
   if (c.man) drawDriver(c, dt);

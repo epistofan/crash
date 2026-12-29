@@ -20,6 +20,12 @@ export const KINDS = {
   // фургон-«буханка»: короткая база, высокая и валкая - ложится на бок, если с газом держать руль до упора около двух секунд; короткий поворот, змейку и ручник держит. Валкость - это cgY и lean вместе, грань тонкая: см. test/yard.test.js
   loaf: { half: [2.20, .92, .98], cy: 1.24, wheelR: .39, wheelW: .22, axF: 1.20, axR: -1.16, track: .78, mass: 1850, power: 150, vmax: 45, grip: .98, brake: .9, steer: .62, cgY: .90, drive: .5, susp: .30, doorX: .40, rear: true,
     top: [.98, 1, 1, 1, 1, .99, .62], feel: { front: 1.02, rear: 1.06, lean: .87, turn: 1.05, hand: 1.05, spin: .94, gears: 4, red: 4800, pull: 1.05 } },
+  // большой седан 50-х: мягкий и неторопливый, зато железо толстое (frail меньше единицы)
+  retro: { half: [2.42, .67, .95], cy: .93, wheelR: .35, wheelW: .21, axF: 1.40, axR: -1.30, track: .79, mass: 1820, power: 150, vmax: 48, grip: .98, brake: .88, steer: .58, cgY: .56, drive: 0, susp: .28, doorX: .20, rear: true, frail: .7, cap: true,
+    top: [.52, .66, .97, 1, .82, .66, .58], feel: { front: 1.02, rear: 1.05, lean: .95, turn: .85, hand: 1.05, spin: .94, gears: 3, red: 4600, pull: 1 } },
+  // хотрод: мотора больше, чем машины, задние колёса буксуют и срываются в занос. fat - во сколько раз передние и задние колёса на картинке больше и шире, физика считает их одинаковыми
+  rod: { half: [2.10, .56, .96], cy: .80, wheelR: .37, wheelW: .24, axF: 1.55, axR: -1.25, track: .80, mass: 1180, power: 285, vmax: 66, grip: 1.2, brake: .82, steer: .60, cgY: .37, drive: 0, susp: .24, doorX: -.20, rear: false, frail: 1.2, cap: true, fat: [[.88, .85], [1.13, 1.5]],
+    top: [.50, .68, .98, .98, .66, .70, .56], feel: { front: 1.06, rear: .92, lean: .82, turn: 1.1, hand: 1.35, spin: 1.1, gears: 3, red: 6800, pull: 1 } },
   // багги: вдвое легче всех, ход подвески длинный, любой таран её отбрасывает. glide - доля притяжения, пока все колёса в воздухе: летит дальше; frail - во сколько раз сильнее бьётся
   buggy: { half: [1.80, .66, 1.00], cy: .92, wheelR: .42, wheelW: .30, axF: 1.22, axR: -1.10, track: .88, mass: 760, power: 122, vmax: 52, grip: 1.03, brake: .95, steer: .62, cgY: .52, drive: 0, susp: .44, doorX: -.05, rear: false, glide: .55, frail: 1.8,
     top: [.60, .84, 1, 1, .80, .50, .36], feel: { front: 1.05, rear: 1.03, lean: .82, turn: 1.2, hand: 1.25, spin: 1.15, gears: 4, red: 7000, pull: 1 } },
