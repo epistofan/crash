@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { KINDS } from './config.js';
 import { buildBuggy } from './buggy.js';
 import { buildHotrod } from './hotrod.js';
+import { buildWedge } from './wedge.js';
 import { drawNumber } from './number.js';
 import { abs, min, max, sqrt, sin, cos, sat, mix, smooth, add, mul } from './math.js';
 
@@ -15,6 +16,7 @@ export const LOOK = {
   loaf: { hood: [2.10, 1.20], cowl: [1.93, 1.36], rf: [1.68, 2.08], rr: [-2.02, 2.10], rg: [-2.11, 1.36], deck: [-2.13, 1.28], doors: [[.72, 1.60], [-.98, -.06]], cw: .05, motor: 1.30, roof: .86, crown: .1, sit: .17, loaf: true },
   retro: { hood: [2.24, .99], cowl: [.96, 1.09], rf: [.50, 1.54], rr: [-.74, 1.55], rg: [-1.32, 1.08], deck: [-2.26, .93], doors: [[.02, .90], [-.90, 0]], cw: .12, motor: 1.42, roof: .72, crown: .085, bulge: .13, retro: true },
   buggy: { cowl: [.74, .95], rg: [-.95, .95], sit: -.05, sitZ: -.25, own: buildBuggy },                          // own - кузов рисует свой файл, здесь только петли деталей и место водителя
+  wedge: { cowl: [.80, .82], rg: [-.62, .90], sit: .02, own: buildWedge },
   rod: { cowl: [.56, .98], rg: [-.78, 1.0], sit: -.10, sitZ: -.25, own: buildHotrod },
 };
 /* num - гоночный номер, 0 - без него. stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
@@ -137,7 +139,7 @@ export function mergeGeo(list, tags) {         // tags: числа для атр
 export function tint(g, c) { g = g.toNonIndexed(); const C = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([C.r, C.g, C.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 const sgn1 = v => v < 0 ? -1 : 1, wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .7 }), wheelGeo = {};
 export function wheelParts(s) {
-  const r = s.wheelR, w = s.wheelW, key = r + '_' + w, cyl = (a, b, h, n, k, z, c) => tint(new THREE.CylinderGeometry(a, b, h, n).rotateX(k * Math.PI / 2).translate(0, 0, k * z), c);
-  if (!wheelGeo[key]) { wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...s.cap ? [-1, 1].flatMap(k => [cyl(r * .80, r * .80, .02, 22, k, w / 2, 0xe9e3d4), cyl(r * .62, r * .62, .02, 22, k, w / 2 + .008, 0x1a1715), cyl(r * .30, r * .52, .055, 14, k, w / 2 + .03, 0xd5d3cc)]) : [-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
+  const r = s.wheelR, w = s.wheelW, key = r + '_' + w + (s.rim ? 'r' : ''), cyl = (a, b, h, n, k, z, c) => tint(new THREE.CylinderGeometry(a, b, h, n).rotateX(k * Math.PI / 2).translate(0, 0, k * z), c);
+  if (!wheelGeo[key]) { wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...s.cap ? [-1, 1].flatMap(k => [cyl(r * .80, r * .80, .02, 22, k, w / 2, 0xe9e3d4), cyl(r * .62, r * .62, .02, 22, k, w / 2 + .008, 0x1a1715), cyl(r * .30, r * .52, .055, 14, k, w / 2 + .03, 0xd5d3cc)]) : s.rim ? [-1, 1].flatMap(k => [cyl(r * .78, r * .78, .02, 22, k, w / 2, 0xb9b6ae), cyl(r * .68, r * .68, .02, 22, k, w / 2 + .006, 0x1a1715), cyl(r * .17, r * .20, .05, 10, k, w / 2 + .02, 0xd5d3cc), ...[0, 1, 2, 3, 4].map(i => tint(new THREE.BoxGeometry(r * .17, r * .66, .03).translate(0, r * .40, 0).rotateZ(i * Math.PI * .4).translate(0, 0, k * (w / 2 + .016)), 0xd5d3cc))]) : [-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
   return { geo: wheelGeo[key], mat: wheelMat };
 }

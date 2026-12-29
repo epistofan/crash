@@ -26,6 +26,9 @@ export const KINDS = {
   // хотрод: мотора больше, чем машины, задние колёса буксуют и срываются в занос. fat - во сколько раз передние и задние колёса на картинке больше и шире, физика считает их одинаковыми
   rod: { half: [2.10, .56, .96], cy: .80, wheelR: .37, wheelW: .24, axF: 1.55, axR: -1.25, track: .80, mass: 1180, power: 285, vmax: 66, grip: 1.2, brake: .82, steer: .60, cgY: .37, drive: 0, susp: .24, doorX: -.20, rear: false, frail: 1.2, cap: true, fat: [[.88, .85], [1.13, 1.5]],
     top: [.50, .68, .98, .98, .66, .70, .56], feel: { front: 1.06, rear: .92, lean: .82, turn: 1.1, hand: 1.35, spin: 1.1, gears: 3, red: 6800, pull: 1 } },
+  // открытый клин с мотором за спиной: самая высокая скорость, держится за дорогу, но кузов нежный
+  wedge: { half: [2.18, .47, .97], cy: .68, wheelR: .35, wheelW: .24, axF: 1.36, axR: -1.30, track: .80, mass: 1290, power: 212, vmax: 80, grip: 1.16, brake: 1.05, steer: .60, cgY: .38, drive: 0, susp: .19, doorX: .16, rear: false, frail: 1.4, rim: true, fat: [[1, 1.05], [1.04, 1.4]],
+    top: [.78, .80, .90, .98, .72, .62, .44], feel: { front: 1.05, rear: 1.03, lean: .78, turn: 1.15, hand: 1.15, spin: 1.1, gears: 5, red: 7800, pull: 1 } },
   // багги: вдвое легче всех, ход подвески длинный, любой таран её отбрасывает. glide - доля притяжения, пока все колёса в воздухе: летит дальше; frail - во сколько раз сильнее бьётся
   buggy: { half: [1.80, .66, 1.00], cy: .92, wheelR: .42, wheelW: .30, axF: 1.22, axR: -1.10, track: .88, mass: 760, power: 122, vmax: 52, grip: 1.03, brake: .95, steer: .62, cgY: .52, drive: 0, susp: .44, doorX: -.05, rear: false, glide: .55, frail: 1.8,
     top: [.60, .84, 1, 1, .80, .50, .36], feel: { front: 1.05, rear: 1.03, lean: .82, turn: 1.2, hand: 1.25, spin: 1.15, gears: 4, red: 7000, pull: 1 } },
