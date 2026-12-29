@@ -14,7 +14,7 @@ import { fillPeds, freeSpot } from '../src/peds.js';
 import { initPosts } from '../src/posts.js';
 import { checkMap } from '../src/mapCheck.js';
 import { newDoll, startDoll, stepDoll } from '../src/dolls.js';
-import { DT } from '../src/config.js';
+import { DT, WATER } from '../src/config.js';
 
 const VILLAGE = TRACKS[1].map, { hypot, abs } = Math;
 const town = map => { useMap(map); clearWorld(); buildCity(); buildNav(); initPosts(); };
@@ -37,6 +37,14 @@ test('машина с ходу влетает в пруд, проплывает 
 });
 test('с разгона речку можно перелететь или выбраться, по мосту едут сухими', () => {
   town(VILLAGE); const c = car('sedan', -65, -120, -Math.PI / 2, 14); for (let i = 0; i < 480; i++) { c.in.thr = .4; stepWorld([c], DT); assert.ok(!(c.under > 0) && c.p[1] > -.2, 'намок на мосту ' + c.p); } assert.ok(c.p[2] < -160 && c.health === 1);
+});
+test('на газу речку переезжают или тонут, но у берега не висят, и на узкой тоже', () => {
+  const narrow = { ...VILLAGE, items: VILLAGE.items.map(o => o.mat === 'water' ? { ...o, d: 10 } : o) };
+  for (const map of [VILLAGE, narrow]) for (const [x, z, yaw] of [[20, -162, Math.PI / 2], [4, -118, -Math.PI / 2], [13, -174, Math.PI / 2]]) for (const kind of ['muscle', 'sedan']) for (const v of [7, 8, 10, 12, 16, 22]) {
+    town(map); const c = car(kind, x, z, yaw, v), side = yaw > 0 ? 1 : -1; let t = 0, dry = false;
+    for (; t < 1800 && !dry && !(c.flood > WATER.drown); t++) { c.in.thr = 1; stepWorld([c], DT); dry = !(c.under > 0) && (c.p[2] + 146) * side > 9; }
+    assert.ok(t < 1800, `${kind} ${v} м/с завис: ${c.p.map(e => e.toFixed(1))}`);
+  }
 });
 test('заезд: игрока вытаскивает на дорогу, утопленный соперник идёт в счёт', () => {
   town(VILLAGE); const me = car('muscle', -98, 100, 0, 0), rivals = makeRivals(2), put = (c, x, z, a, v) => resetCar(c, x, z, a, v), out = [], on = { snapped() { }, fell() { }, splat() { }, again() { }, bang() { }, put, sunk: c => out.push(c), wreck: (c, mine) => out.push([c.name, mine]) };
