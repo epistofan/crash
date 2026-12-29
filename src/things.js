@@ -1,6 +1,7 @@
 /* Вещи из мопедной игры, собранные из ящиков и труб: вагоны, лесовоз, штабеля, памятник, Дом культуры, деревья. Без three.js: грани отдаёт в put(углы, цвет, слой), слой 0 даёт тень */
 import { cos, sin } from './math.js';
 import { izba, selmag } from './izba.js';
+import { PLANT } from './plant.js';
 
 const { PI, max } = Math, rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], tone = (c, k) => c.map(v => Math.min(1, v * k));
 const DARK = rgb(0x2a2c2e), BARK = rgb(0x5e4632), CUT = rgb(0xc79f6a), GLASS = rgb(0x2a3c52), WHITE = rgb(0xf3efe6), WALL = rgb(0xe0d2b2), STICK = rgb(0x8a6a44), BOARD = [rgb(0xd9b98a), rgb(0xc9a476)], GRANITE = rgb(0x5b4c48), GRANITE2 = rgb(0x6d5c56), BRONZE = rgb(0x4b524c), RED = rgb(0xa8322a), HAY = rgb(0xc9a852);
@@ -24,6 +25,7 @@ function brush(x, z, a, put) {
 const bogies = (b, list, r = .48) => { for (const v of list) { for (const s of [-1, 1]) b.tube('u', s * .8, r, v, .14, r, r, 10, DARK, DARK, 1); } };
 const put4 = (b, q, c) => b.put(q, c, 0);
 const KIND = {
+  ...PLANT,
   hut: izba,
   selmag,
   wagon(b, k) {

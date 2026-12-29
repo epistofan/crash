@@ -1,6 +1,7 @@
 /* Город, по которому сейчас ездим: собран из map.json (compose.js) или из черновика редактора. Массивы и объекты здесь одни и те же всегда, useMap() меняет их содержимое. Без three.js, рисует cityMesh.js */
 import MAP from './map.json' with { type: 'json' };
 import VILLAGE from './village.json' with { type: 'json' };
+import PLANT from './zavod.json' with { type: 'json' };
 import { solid, soaked } from './world.js';
 import { setWater, LEVEL } from './water.js';
 import { abs, cos, sin, hypot, clamp, atan2 } from './math.js';
@@ -11,7 +12,7 @@ export { EDGE, GRID, START, TARGET, CRASH, START_ROAD } from './compose.js';
 export const NODES = {}, LINKS = {}, ROADS = [], ROUTE = [], BLOCKS = [], DECOR = [], HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [], LOOK = {};
 export const FACTORY = MAP;                    // карта из репозитория
 /* трассы в меню: key - под каким именем браузер помнит правки игрока, file - откуда карта */
-export const TRACKS = [{ name: 'Глушково', key: 'map', file: 'map.json', map: MAP, song: 'race' }, { name: 'Село', key: 'map-village', file: 'village.json', map: VILLAGE, song: 'village' }];
+export const TRACKS = [{ name: 'Глушково', key: 'map', file: 'map.json', map: MAP, song: 'race' }, { name: 'Село', key: 'map-village', file: 'village.json', map: VILLAGE, song: 'village' }, { name: 'Завод', key: 'map-zavod', file: 'zavod.json', map: PLANT, song: 'race' }];
 const live = { NODES, LINKS, ROADS, ROUTE, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, GATES: COURSE.gates };
 export function useMap(map) {
   const c = compose(map);                      // упадёт - старый город останется целым

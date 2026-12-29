@@ -5,7 +5,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { readMap, mapText } from './src/mapFile.js';
 
 /* npm run dev: кнопка «Записать в проект» в редакторе пишет сюда. Файл собирается заново из проверенных полей, чужого в него не попадёт */
-const FILES = Object.fromEntries(['map.json', 'village.json'].map(f => [f, fileURLToPath(new URL('./src/' + f, import.meta.url))])); let mine = 0;
+const FILES = Object.fromEntries(['map.json', 'village.json', 'zavod.json'].map(f => [f, fileURLToPath(new URL('./src/' + f, import.meta.url))])); let mine = 0;
 const saveMap = {
   name: 'save-map', apply: 'serve',
   configureServer(server) {

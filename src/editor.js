@@ -8,7 +8,7 @@ import { readMap, mapText } from './mapFile.js';
 
 const { PI, abs, min, max, hypot, round, sin, cos, atan2 } = Math, RAD = PI / 180, clamp = (v, a, b) => min(b, max(a, v)), snap = (v, k = 1) => round(v / k) * k, turn = a => { a = snap(a, 1) % 360; return a > 180 ? a - 360 : a <= -180 ? a + 360 : a; };
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'on') for (const t in o.on) e.addEventListener(t, o.on[t]); else if (k in e) e[k] = o[k]; else e.setAttribute(k, o[k]); e.append(...kids.filter(q => q != null)); return e; };
-const COVER = { yard: '#8a8472', grass: '#7b8450', pave: '#91887a', tile: '#a79c88', tile2: '#8d8073', dirt: '#857762', dust: '#a98f63', water: '#4f6f84', gravel: '#7d756a', parking: '#c8bda6' };
+const COVER = { yard: '#8a8472', grass: '#7b8450', pave: '#91887a', tile: '#a79c88', tile2: '#8d8073', dirt: '#857762', dust: '#a98f63', water: '#4f6f84', gravel: '#7d756a', asphalt: '#6b6862', parking: '#c8bda6' };
 const ROAD_KIND = [['', 'асфальт'], ['dirt', 'просёлок'], ['square', 'дорожка']], HINT = {
   select: 'Нажми на вещь, дорогу или кружок перекрёстка. Тяни, чтобы сдвинуть. Пустое место двигает карту.',
   road: 'Нажимай по точкам, где пройдёт дорога. Можно начать или закончить на готовом перекрёстке или посреди другой дороги.',

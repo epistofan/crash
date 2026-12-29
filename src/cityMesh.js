@@ -4,6 +4,7 @@ import { sin, cos, abs, max, floor, hypot, atan2 } from './math.js';
 import { panelHouse } from './houses.js';
 import { MODELS } from './models.js';
 import { holes, buildWater } from './waterMesh.js';
+import { buildSmoke } from './smokeMesh.js';
 import { drawThing, drawArrow, drawTree } from './things.js';
 import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
 
@@ -16,7 +17,7 @@ const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3;
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
   lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
-  trim: [0x5c5248, PLAIN], steel: [0x4c4a48, PLAIN], concrete: [0xa59b8b, PLAIN], stone: [0x8e8a80, PLAIN], sand: [0xa8875a, PLAIN], dust: [0xcfae74, PLAIN], earth: [0x6e5338, PLAIN], bark: [0x4d3a2a, PLAIN], leaf: [0x5d6b3a, PLAIN], leafDry: [0x8a7136, PLAIN], crane: [0xd29a2c, PLAIN],
+  trim: [0x5c5248, PLAIN], steel: [0x4c4a48, PLAIN], concrete: [0xa59b8b, PLAIN], stone: [0x8e8a80, PLAIN], sand: [0xa8875a, PLAIN], dust: [0xcfae74, PLAIN], earth: [0x6e5338, PLAIN], coal: [0x2e2c2c, PLAIN], slag: [0x6f665e, PLAIN], bark: [0x4d3a2a, PLAIN], leaf: [0x5d6b3a, PLAIN], leafDry: [0x8a7136, PLAIN], crane: [0xd29a2c, PLAIN],
   wood: [0x9c6b3f, RIBS], fence: [0x7d6a4a, RIBS], garage: [0x9a8f7e, RIBS], kiosk: [0x4f7a78, RIBS], boxRed: [0x9c3f2c, RIBS], boxBlue: [0x3f6272, RIBS], boxGreen: [0x5c6e47, RIBS], hazard: [0xefe4cb, HAZARD],
 };
 /* f: по стене в клетках окон или в метрах, вверх так же, рисунок, высота над землёй */
@@ -119,7 +120,7 @@ function buildGround(scene) {
     if (village || kind === 'dirt' || kind === 'square') continue; const [ax, az] = NODES[a], [bx, bz] = NODES[b], h = width / 2 + 3; rect((ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, h, atan2(bz - az, bx - ax), Y.lot - .003, PAVE); for (const [x, z] of [NODES[a], NODES[b]]) disc(x, z, h, Y.lot - .003, PAVE);
   }
   rect(-121.5, 0, 52.5, 16, 0, Y.lot, village ? VERGE : PAVE);
-  const COVER = { yard: YARD, grass: VERGE, pave: PAVE, tile: TILE, tile2: TILE2, dirt: DIRT, dust: DUST, gravel: GRAVEL };
+  const COVER = { yard: YARD, grass: VERGE, pave: PAVE, tile: TILE, tile2: TILE2, dirt: DIRT, dust: DUST, gravel: GRAVEL, asphalt: C(0x6b6862) };
   PATCHES.forEach(([mat, x, z, hx, hz, a], n) => {                                                             // покрытия из map.json: следующее чуть выше предыдущего, чтобы не мерцали
     const y = Y.lot + (n % 40) * .0002, q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)];
     if (mat === 'parking') { for (let u = -hx + 1; u <= hx; u += 3) rect(...q(u, 0), .07, hz, a, Y.mark, WHITE); return; }
@@ -159,7 +160,7 @@ function buildSigns(scene) {
 }
 
 /* всё, что зависит от карты: собирается заново, когда карту поменяли в редакторе */
-export function buildTown(town) { buildBlocks(town); buildGround(town); buildWater(town); buildSigns(town); }
+export function buildTown(town) { buildBlocks(town); buildGround(town); buildWater(town); buildSigns(town); buildSmoke(town); }
 /* небо, свет и тени: один раз */
 export function buildScene(scene, renderer, light) {             // light - телефон: тень попроще
   scene.fog = new THREE.Fog(0xcfc5b1, 60, 210);

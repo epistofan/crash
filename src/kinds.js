@@ -2,10 +2,11 @@
    Вещь в map.json: { k: вид, x, z, a: поворот в градусах, w и d: длина и глубина в метрах, ... }. В осях вещи u вдоль фасада, v вперёд (перед смотрит в +v).
    build(L, o) ставит вещь: L.box, L.cyl, L.ramp - твёрдое, с L.decor - только картинка; L.prop - модель, L.thing - рисунок из things.js, L.flat - пятиэтажка */
 import { WALLS } from './houses.js';
+import { HALL, COOLER } from './plant.js';
 
 const { PI, max, round, hypot } = Math;
 const num = (k, n, def, min, max, step = 1) => ({ k, n, def, min, max, step }), list = (k, n, def, opts) => ({ k, n, def, opts });
-const MATS = [['concrete', 'бетон'], ['garage', 'рифлёный'], ['wood', 'доски'], ['steel', 'железо'], ['stone', 'камень'], ['brick', 'кирпич'], ['fence', 'забор'], ['hazard', 'полосатый'], ['sand', 'песок'], ['dust', 'опилки'], ['earth', 'земля'], ['ruin', 'руины']];
+const MATS = [['concrete', 'бетон'], ['garage', 'рифлёный'], ['wood', 'доски'], ['steel', 'железо'], ['stone', 'камень'], ['brick', 'кирпич'], ['fence', 'забор'], ['hazard', 'полосатый'], ['sand', 'песок'], ['dust', 'опилки'], ['earth', 'земля'], ['ruin', 'руины'], ['coal', 'уголь'], ['slag', 'шлак']];
 /* где кончается один дом ряда и начинается другой: края домов вдоль фасада, от -w / 2 до w / 2. По ним строит игра и рисует редактор */
 const ROW = { panel: 45, stalinka: 24.2, townhouse: 19 };
 export function cuts(k, w) { const n = ROW[k] ? max(1, round(w / ROW[k])) : 1; return Array.from({ length: n + 1 }, (_, i) => i === n ? w / 2 : -w / 2 + (k === 'panel' ? 3 * round(w * i / n / 3) : w * i / n)); }
@@ -15,8 +16,8 @@ function porch(L, u, k) {
   L.box(u, 6.25, 3.2 * k, .25, 0, 24, null); L.box(u, 7.45, 1.9 * k, .95, 0, .8, null); L.ramp(u, 8.8, .4, 1.3 * k, -PI / 2, 0, .7, null);
   for (const e of [-1.5, 1.5]) L.box(u + e * k, 8, .25 * k, .25, .8, 3.58, null); L.box(u, 7.45, 1.9 * k, .95, 3.58, 4.8, null);
 }
-export const GROUPS = [['home', 'Дома'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
-export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', parking: 'разметка стоянки', water: 'вода, глубоко' };
+export const GROUPS = [['home', 'Дома'], ['plant', 'Завод'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
+export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', asphalt: 'асфальт', parking: 'разметка стоянки', water: 'вода, глубоко' };
 
 /* двускатная крыша: скаты поднимаются от свесов к коньку вдоль фасада */
 const gable = (L, w, d, h, up, mat) => { for (const s of [-1, 1]) L.slope(0, s * d / 4, d / 4, w / 2, -s * PI / 2, h, h + .12, h + up, mat); };
@@ -60,6 +61,29 @@ export const KINDS = {
     build(L, o) { const up = Math.min(2.2, o.d * .36); L.box(0, 0, o.w / 2, o.d / 2, 0, o.h + up * .6, null); L.box(0, 0, o.w / 2, o.d / 2, 0, o.h, o.mat, 0, L.decor); gable(L, o.w + .7, o.d + .8, o.h, up, 'slate'); L.box(0, o.d / 2 + .03, 1.2, .05, 0, 2.2, 'gate', 0, L.decor); } },
   workshop: { n: 'Мастерская', g: 'home', w: 10.6, d: 7.6, c: '#9b5b43', p: [], build(L) { L.box(0, 0, 5, 3.5, 0, 4.45, null); L.box(0, 0, 5, 3.5, 0, 4.2, 'redbrick', 0, L.decor); L.box(0, 0, 5.3, 3.8, 4.2, 4.45, 'slate', 0, L.decor); L.box(-1.8, 3.54, 2, .06, 0, 3.3, 'gate', 0, L.decor); L.sign('МАСТЕРСКАЯ', 2.6, 3.5, 3.58, 0, 4, .9, '#1d3d7a', '#f3efe2'); } },
   silo: { n: 'Силосная башня', g: 'home', w: 3.2, d: 3.2, round: true, c: '#a4aaa9', p: [], build(L) { L.box(0, 0, 1.6, 1.6, 0, 7, 'tin', 0, L.solid, 'cyl'); L.box(0, 0, 1.75, 1.75, 7, 8.4, 'slate', 0, L.decor, 'cone'); } },
+
+  /* ---- завод, рисунки в plant.js ---- */
+  hall: { n: 'Цех', g: 'plant', rect: true, w: 96, d: 36, min: 24, c: '#9a5140', soft: true, p: [list('open', 'Ворота', 1, [[1, 'открыты, проезд'], [0, 'закрыты']])],
+    build(L, o) {                              // длина кратна 12 м: шаг колонн и крыши. Проезд вдоль по оси, поперёк посередине
+      const { h, door, gate, side, tooth, col } = HALL, w = max(2, round(o.w / tooth)) * tooth, d = max(24, o.d), W = w / 2, D = d / 2; L.thing('hall', { w, d, open: o.open });
+      if (!o.open) { L.box(0, 0, W, D, 0, h + 2, null); return; }
+      for (const s of [-1, 1]) {
+        for (const e of [-1, 1]) { L.box(e * (W + side) / 2, s * (D - .2), (W - side) / 2, .2, 0, h, null); L.box(s * (W - .2), e * (D + gate) / 2, .2, (D - gate) / 2, 0, h, null); for (let u = side; u < W; u += tooth) L.box(e * u, s * col, .3, .3, 0, h, null); }
+        L.box(0, s * (D - .2), side, .2, door, h, null); L.box(s * (W - .2), 0, .2, gate, door, h, null);
+      }
+      L.box(0, 0, W, D, h, h + .4, null);
+    } },
+  office: { n: 'Заводоуправление', g: 'plant', w: 48, d: 14, c: '#b9a688', p: [], build(L) { L.box(0, 0, 24, 7, 0, 14.1, null); L.box(0, 0, 24, 7, 0, 13.6, 'plaster', 0, L.decor); L.box(0, 0, 24.25, 7.25, 13.6, 14.1, 'trim', 0, L.decor); L.thing('office', 0); for (const s of [-4, 4]) L.box(s, 9.6, .2, .2, 0, 3.6, null); L.sign('ЗАВОДОУПРАВЛЕНИЕ', 0, 4.5, 7.08, 0, 13, 1.1, '#7a1f1b', '#f3ead2'); } },
+  stack: { n: 'Труба', g: 'plant', w: 5.8, d: 5.8, c: '#b32b22', p: [num('h', 'Высота', 40, 20, 60, 2)], build(L, o) { L.thing('stack', o.h); L.part('box', 0, 0, 2.9, 2.9, 1.4); L.part('cyl', 0, 0, 2.3, 2.3, o.h); } },
+  cooler: { n: 'Градирня', g: 'plant', w: 48, d: 48, round: true, c: '#a9a294', soft: true, p: [], build(L) { L.thing('cooler', 0); for (let i = 0; i < COOLER.n; i++) { const q = i / COOLER.n * 2 * PI; L.part('cyl', Math.cos(q) * COOLER.r, Math.sin(q) * COOLER.r, .85, .85, COOLER.y); } } },
+  silos: { n: 'Силосы', g: 'plant', w: 15.6, d: 4.8, c: '#b0b4b2', p: [], build(L) { L.thing('silos', 3); for (const u of [-5.4, 0, 5.4]) L.part('cyl', u, 0, 2.4, 2.4, 14.8); } },
+  gantry: { n: 'Козловой кран', g: 'plant', w: 6.2, d: 27, c: '#dba02a', soft: true, p: [], build(L) { L.thing('gantry', 26); for (const v of [-13, 13]) { for (const u of [-2.4, 2.4]) L.part('box', u, v, .7, .3, 3); L.part('box', 0, v, 2.1, .15, 2.75, 2.45); } } },
+  rack: { n: 'Трубы на эстакаде', g: 'plant', rect: true, fix: 'd', w: 36, d: 2.6, min: 9, c: '#dba02a', soft: true, p: [], build(L, o) { const n = round(o.w / 9); L.thing('rack', o.w); for (let i = 0; i <= n; i++) for (const s of [-1, 1]) L.part('box', -o.w / 2 + .3 + i * (o.w - .6) / n, s * 1.1, .18, .18, 5.6); } },
+  slabs: { n: 'Бетонный забор', g: 'plant', rect: true, fix: 'd', w: 24, d: .32, min: 3, c: '#a9a294', p: [], build(L, o) { L.thing('slabs', o.w); L.part('box', 0, 0, o.w / 2, .16, 2.6); } },
+  gateway: { n: 'Ворота завода', g: 'plant', w: 21.4, d: 1.7, c: '#9a5140', soft: true, p: [], build(L) { L.thing('gateway', 20); for (const s of [-10, 10]) L.part('box', s, 0, .85, .85, 7.5); for (const s of [-1, 1]) L.sign('СЛАВА ТРУДУ', 0, 8.2, s * .1, s < 0 ? PI : 0, 18.4, 1.7, '#a8241d', '#f6ecd6'); } },
+  tank: { n: 'Бак с мазутом', g: 'plant', w: 10.8, d: 10.8, round: true, c: '#e6e0d2', p: [], build(L) { L.thing('tank', 0); L.part('cyl', 0, 0, 5.4, 5.4, 7.4); } },
+  pipes: { n: 'Штабель труб', g: 'plant', w: 9.4, d: 5.2, c: '#7f4c35', p: [], build(L) { L.thing('pipes', 3); L.part('box', 0, 0, 4.6, 2.6, 1.3); L.part('box', 0, 0, 4.6, 1.3, 3.5); } },
+  machine: { n: 'Станок', g: 'plant', w: 4.8, d: 4.4, c: '#4d6b58', p: [list('kind', 'Какой', 0, [[0, 'токарный'], [1, 'пресс'], [2, 'серый'], [3, 'печь']])], build(L, o) { L.thing('machine', o.kind); L.part('box', 0, 0, o.kind === 3 ? 2.4 : 2.2, o.kind === 3 ? 2.2 : 1.2, o.kind & 1 ? 5 : 2.5); } },
 
   ramp: { n: 'Пандус', g: 'jump', rect: true, w: 12, d: 6, min: 2, c: '#c98a4a', p: [num('h', 'Высота конца', 2, .3, 12, .1), num('lo', 'Высота начала', 0, 0, 12, .1), num('y', 'Низ над землёй', 0, 0, 12, .1), list('mat', 'Из чего', 'wood', MATS)], build(L, o) { L.ramp(0, 0, o.w / 2, o.d / 2, 0, o.lo, o.h, o.mat, o.y); } },
   roof: { n: 'Плоская крыша', g: 'jump', rect: true, w: 40, d: 14, min: 3, c: '#9a8f7e', p: [num('h', 'Высота', 3.6, .3, 12, .1)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, 0, o.h, 'garage'); } },
