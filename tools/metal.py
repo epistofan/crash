@@ -200,32 +200,6 @@ def drums(ending):
     return dr
 
 # ---------- synths ----------
-def lead_note(m, d):
-    """buzzy accordion-ish reed: three detuned reeds, a little vibrato"""
-    t = tvec(d); f = hz(m) * 2 ** (.10 * np.sin(2 * np.pi * 6 * t) * np.minimum(1, t * 5) / 12)
-    l = saw(f * .9945, d, .1) + .8 * square(f, d, .3) + .5 * saw(f * 2, d, .7)
-    r = saw(f * 1.0055, d, .6) + .8 * square(f, d, .3) + .5 * saw(f * 2.003, d, .2)
-    env = .75 + .25 * np.exp(-t * 10)
-    return fade(l * env, .006, .03), fade(r * env, .006, .03)
-def reed_fx(x):
-    x = np.tanh(.9 * filt(x, 'high', 250)); x = x + .8 * filt(x, 'band', [1200, 2600], 1)
-    return filt(x, 'low', 6500)
-def hey(low, seed):
-    """a crowd shouting 'hey!' : detuned glottal saws through moving formants"""
-    r = np.random.default_rng(seed); d = .34; t = tvec(d); u = t / d
-    out = np.zeros(len(t))
-    for v in range(9):
-        f0 = r.choice([105, 125, 150, 175]) * r.uniform(.94, 1.06) * (.85 if low else 1)
-        f = f0 * (1.18 - .35 * u + .1 * np.exp(-t * 30))
-        src = saw(f, d, r.uniform()) + .25 * r.standard_normal(len(t)) + .9 * r.standard_normal(len(t)) * np.exp(-t * 45)
-        q = r.uniform(.94, 1.08)
-        a = sum(g * filt(src, 'band', [c * q * .88, c * q * 1.12], 1) for c, g in ((560, 1), (1800, .8), (2600, .5), (3500, .25)))
-        c2 = sum(g * filt(src, 'band', [c * q * .88, c * q * 1.12], 1) for c, g in ((360, 1), (2150, .8), (2900, .5), (3600, .25)))
-        mix = np.clip((u - .35) * 2.5, 0, 1)
-        y = (a * (1 - mix) + c2 * mix) * np.minimum(1, t / .025) * np.exp(-np.maximum(0, t - .16) * 14)
-        k = int(r.uniform(0, .018) * SR); out[k:] += y[:len(y) - k]
-    return fade(np.tanh(.9 * out), .001, .04)
-
 print('synths', flush=True)
 ld = [np.zeros(N), np.zeros(N)]
 for t, d, m in lead:
@@ -291,22 +265,10 @@ def mix(full):
     out[0] += .16 * vl; out[1] += .16 * vr
     return np.array(out)
 
-def master(x, wrap):
-    if wrap:                  # fold the tail back so the loop has no seam
-        y = x[:, :LOOP].copy(); tl = x[:, LOOP:]; y[:, :tl.shape[1]] += tl; x = y
-        pad = SR; x = np.concatenate([x[:, -pad:], x, x[:, :pad]], 1)
-    x = np.array([filt(c, 'high', 32) for c in x])
-    lvl = np.sqrt(lfilter([1 - np.exp(-1 / (.08 * SR))], [1, -np.exp(-1 / (.08 * SR))], (x ** 2).mean(0)) + 1e-9)
-    th = .28; gr = np.minimum(1, (lvl / th) ** (-.3)); x = x * gr
-    u = resample_poly(x * DRIVE, 4, 1, axis=1); u = np.tanh(u) * .89
-    x = resample_poly(u, 1, 4, axis=1)
-    if wrap: r = int(ROLL * SR); x = x[:, SR - r:SR + LOOP + r]
-    return x
-DRIVE = 1.15
 
 
 if __name__ == '__main__':
     od = sys.argv[1]
     print('mix', flush=True)
-    save(od + '/loop.wav', master(mix(False), True))
-    save(od + '/full.wav', master(mix(True), False))
+    save(od + '/loop.wav', master(mix(False), LOOP))
+    save(od + '/full.wav', master(mix(True)))

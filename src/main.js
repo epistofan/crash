@@ -282,7 +282,7 @@ function frame(t) {
   pollPad(); if (atHome()) { view.orbit += dt * .3; view.idle = 0; }
   let k = 1; if (replay.on) k = tape(dt); else if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
   if (!replay.on && $('#end').hidden) k = bank / DT;
-  draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? 'race' : atHome() ? 'menu' : null);
+  draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? TRACKS[track].song : atHome() ? 'menu' : null, TRACKS[track].song);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
 if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
