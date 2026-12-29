@@ -12,7 +12,7 @@ export { EDGE, GRID, START, TARGET, CRASH, START_ROAD } from './compose.js';
 export const NODES = {}, LINKS = {}, ROADS = [], ROUTE = [], BLOCKS = [], DECOR = [], HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [], LOOK = {};
 export const FACTORY = MAP;                    // карта из репозитория
 /* трассы в меню: key - под каким именем браузер помнит правки игрока, file - откуда карта */
-export const TRACKS = [{ name: 'Глушково', key: 'map', file: 'map.json', map: MAP, song: 'race' }, { name: 'Село', key: 'map-village', file: 'village.json', map: VILLAGE, song: 'village' }, { name: 'Завод', key: 'map-zavod', file: 'zavod.json', map: PLANT, song: 'race' }];
+export const TRACKS = [{ name: 'Глушково', key: 'map', file: 'map.json', map: MAP, song: 'race' }, { name: 'Село', key: 'map-village', file: 'village.json', map: VILLAGE, song: 'village' }, { name: 'Завод', key: 'map-zavod', file: 'zavod.json', map: PLANT, song: 'plant' }];
 const live = { NODES, LINKS, ROADS, ROUTE, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, GATES: COURSE.gates };
 export function useMap(map) {
   const c = compose(map);                      // упадёт - старый город останется целым

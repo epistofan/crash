@@ -1,4 +1,4 @@
-"""Инструменты для музыки игры: струны, усилитель, бас, барабаны, железо. Ими пользуются metal.py, metal_village.py и metal_menu.py"""
+"""Инструменты для музыки игры: струны, усилитель, бас, барабаны, железо. Ими пользуются metal.py, metal_village.py, metal_plant.py и metal_menu.py"""
 import numpy as np
 from scipy.signal import lfilter, butter, sosfilt, firwin2, fftconvolve, resample_poly
 
