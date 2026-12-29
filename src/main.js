@@ -285,5 +285,5 @@ function frame(t) {
   draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? 'race' : atHome() ? 'menu' : null);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { edit, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
 if (store.get('mute') === '1') sound.mute(false); speak(); home(); $('#msg').remove(); requestAnimationFrame(frame);

@@ -59,3 +59,9 @@ node proto/test/dolls.sim.js   # рэгдолл на разных скорост
 Физика кузова и езды портирована с [GRIDLOCK '02](https://github.com/OminousIndustries/gridlock-02) (Unlicense).
 
 Шрифт Russo One: Jovanny Lemonad, SIL Open Font License 1.1 (`src/assets/russo-one-LICENSE.txt`).
+
+## Сельские зомби
+
+150 зомби - это 24 взрослых жителя из генератора людей мопедной игры, с зелёной кожей. `src/folk.js` собирает их при запуске, список и количество - в `CAST`. Детей в толпе нет и быть не должно, это проверяет тест. Генератор лежит в `src/npcGen.js`, руками его не правят: `node tools/npc.js ../mopeds_race` берёт свежий из `mopeds_race`.
+
+Ближайшие рисуются подробно (`NEAR` и `MANY` в `src/pedMesh.js`), дальние и все тени - одной коробочной моделью. Походка, вытянутые руки и наклон головы - в шейдере в `src/folk.js`. Сбитый зомби - та же модель, разложенная по точкам рэгдолла (`src/dolls.js`), рост у каждого свой.

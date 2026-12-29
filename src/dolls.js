@@ -16,15 +16,15 @@ for (const [a, b] of [[3, 4], [13, 14], [3, 13], [4, 14], [3, 14], [4, 13], [1, 
   DLINK.push([a * 3, b * 3, hypot(DPOSE[a * 3] - DPOSE[b * 3], DPOSE[a * 3 + 1] - DPOSE[b * 3 + 1], DPOSE[a * 3 + 2] - DPOSE[b * 3 + 2]), a === 0 && b > 1 ? .35 : 1]);
 const rnd01 = () => Math.random();
 
-export const newDoll = () => ({ p: new Float64Array(DP * 3), q: new Float64Array(DP * 3), still: 0, sleep: false, dead: false, again: .8, age: 0 });
+export const newDoll = () => ({ p: new Float64Array(DP * 3), q: new Float64Array(DP * 3), still: 0, sleep: false, dead: false, again: .8, age: 0, size: 1 });
 /* поставить тело d в позу идущего зомби и толкнуть машиной c, едущей со скоростью s */
 export function startDoll(d, ped, c, s, dt) {
-  d.still = d.age = 0; d.sleep = d.dead = false; d.again = .8;
+  const z0 = d.size = ped.size || 1; d.still = d.age = 0;                                                           // size - рост относительно 1,82 м d.sleep = d.dead = false; d.again = .8;
   const ca = cos(ped.a), sa = sin(ped.a), y0 = ped.y || 0, lift = 1 + s * (.1 + rnd01() * .13), P = vec(0, 0, 0), V = vec(0, 0, 0);
   for (let i = 0; i < DP; i++) {
-    const x = DPOSE[i * 3], z = DPOSE[i * 3 + 2], k = min(.75, .2 + s * .013) * (1.5 - DPOSE[i * 3 + 1] * .55) + .08 * rnd01();
+    const x = DPOSE[i * 3] * z0, z = DPOSE[i * 3 + 2] * z0, k = min(.75, .2 + s * .013) * (1.5 - DPOSE[i * 3 + 1] * .55) + .08 * rnd01();
     V[0] = c.v[0] * k + rnd01() - .5; V[1] = lift + rnd01() * .6; V[2] = c.v[2] * k + rnd01() - .5;
-    P[0] = ped.x + x * ca - z * sa; P[1] = y0 + DPOSE[i * 3 + 1]; P[2] = ped.z + x * sa + z * ca;
+    P[0] = ped.x + x * ca - z * sa; P[1] = y0 + DPOSE[i * 3 + 1] * z0; P[2] = ped.z + x * sa + z * ca;
     for (let j = 0; j < 3; j++) { d.p[i * 3 + j] = P[j]; d.q[i * 3 + j] = P[j] - V[j] * dt; }
   }
   return d;
@@ -40,12 +40,12 @@ export function stepDoll(d, cars, dt, onAgain) {
   for (let i = 0; i < DP * 3; i++) { const v = clamp((p[i] - q[i]) * .9985, -cap, cap); q[i] = p[i]; p[i] += v - (i % 3 === 1 ? CAR_G * dt * dt : 0); }
   for (let it = 0; it < 4; it++) {
     for (let n = 0; n < DLINK.length; n++) {
-      const L = DLINK[n], a = L[0], b = L[1], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], r = sqrt(x * x + y * y + z * z) || 1e-6, e = (r - L[2]) / r * .5 * L[3];
+      const L = DLINK[n], a = L[0], b = L[1], x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], r = sqrt(x * x + y * y + z * z) || 1e-6, e = (r - L[2] * d.size) / r * .5 * L[3];
       p[a] += x * e; p[a + 1] += y * e; p[a + 2] += z * e; p[b] -= x * e; p[b + 1] -= y * e; p[b + 2] -= z * e;
     }
     for (let n = 0; n < DMIN.length; n++) {     // чтобы не складывался в ноль и колени не гнулись сквозь тело
-      const L = DMIN[n], a = L[0] * 3, b = L[1] * 3, x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], r = sqrt(x * x + y * y + z * z) || 1e-6; if (r >= L[2]) continue;
-      const e = (r - L[2]) / r * .4; p[a] += x * e; p[a + 1] += y * e; p[a + 2] += z * e; p[b] -= x * e; p[b + 1] -= y * e; p[b + 2] -= z * e;
+      const L = DMIN[n], a = L[0] * 3, b = L[1] * 3, x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], r = sqrt(x * x + y * y + z * z) || 1e-6; if (r >= L[2] * d.size) continue;
+      const e = (r - L[2] * d.size) / r * .4; p[a] += x * e; p[a + 1] += y * e; p[a + 2] += z * e; p[b] -= x * e; p[b + 1] -= y * e; p[b + 2] -= z * e;
     }
     if (it === 1 || it === 3) for (let i = 0; i < DP; i++) dollPoint(d, i, dt, onAgain);
   }
