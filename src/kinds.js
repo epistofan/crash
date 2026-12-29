@@ -79,7 +79,7 @@ export const KINDS = {
   boards: { n: 'Доски', g: 'thing', w: 4.4, d: 1.9, c: '#d9b98a', p: [], build: thing('boards', '', ['box', 0, 0, 2.2, .95, 1.5]) },
   lorry: { n: 'Лесовоз', g: 'thing', w: 2.4, d: 9.8, c: '#3d5f7a', p: [], build: thing('lorry', '', ['box', 0, -.3, 1.2, 4.9, 2.7]) },
   tractor: { n: 'Трактор', g: 'thing', w: 4.2, d: 2.5, off: 1.06, c: '#3f6fa0', p: [], build: model('tractor', ['box', 1.06, 0, 2.1, 1.25, 2.4]) },
-  scrap: { n: 'Металлолом', g: 'thing', w: 3.4, d: 3.4, round: true, c: '#6b4a3a', p: [], build: model('scrap', ['cyl', 0, 0, 1.7, 1.7, 1.8]) },
+  scrap: { n: 'Металлолом', g: 'thing', w: 3.4, d: 3.4, round: true, c: '#6b4a3a', p: [], build(L) { L.prop('scrap', 0, 0, 0, 1, -.57); L.part('cyl', 0, 0, 1.7, 1.7, 1.8); } }, // земляная горка в модели висит на полметра, поэтому утоплена
   playground: { n: 'Детская площадка', g: 'thing', w: 8, d: 6, c: '#d9553a', p: [], build: model('playground', ['cyl', -3.3, 1.2, .15, .15, 2.3], ['cyl', 1.4, 2.2, 1.1, 1.1, 1], ['box', -.5, -1.8, .15, .75, 2.3], ['box', 2.1, -1.8, .15, .75, 2.3]) },
   kvas: { n: 'Квас', g: 'thing', w: 4.8, d: 2, c: '#e0b52a', p: [], build: model('kvas', ['box', .38, 0, 2.4, 1, 2.6]) },
   marketgate: { n: 'Вывеска рынка', g: 'thing', w: 14.4, d: .8, c: '#2f5a6e', p: [], build(L) { for (const u of [-7, 7]) L.box(u, 0, .16, .16, 0, 5, 'steel', 0, L.solid, 'cyl'); for (const s of [-1, 1]) L.sign('РЫНОК', 0, 4.4, s * .2, s < 0 ? PI : 0, 13.6, 1.5, '#2f5a6e', '#f6ecd6'); } },
