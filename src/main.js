@@ -77,7 +77,7 @@ const me = makeCar('muscle', 0, [START[0], 0, START[1]], START[2]), dummy = make
 me.sim = me.driver = me.sturdy = true; let mine = min(GARAGE.length - 1, +store.get('car') || 0); dress(me, mine); savePose(me); addCarMesh(scene, dummy, 0xb8451b);
 const parked = PARKED.map(([kind, paint], k) => { const c = makeCar(kind, 20 + k, [0, 0, 0]); addCarMesh(scene, c, paint); return c; });      // пустые у обочин
 function park() { const s = parkedSpots(parked.length); parked.forEach((c, k) => { c.out = !s[k]; c.g.visible = !c.out; if (s[k]) put(c, ...s[k]); }); }
-rivals.forEach((c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes); makeDriver(c, r.man); c.g.visible = false; });
+rivals.forEach((c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes, r.num); makeDriver(c, r.man); c.g.visible = false; });
 
 const peds = fillPeds([], me.p);
 
@@ -124,12 +124,16 @@ function painting(on) { const h = $('#home'); if (h.classList.contains('painting
 function showPaint() {
   const l = wear[mine], mark = (q, c) => document.querySelectorAll(q).forEach(b => b.setAttribute('aria-pressed', b.dataset.c === String(c)));
   mark('#paints button', l.paint); mark('#stripes button', l.stripe); $('#spikes').classList.toggle('on', l.spikes); $('#spikes').setAttribute('aria-pressed', l.spikes);
+  const n = String(l.num).padStart(2, '0'); [...document.querySelectorAll('#number .digit')].forEach((b, i) => { b.textContent = l.num ? n[i] : '–'; }); $('#nonum').classList.toggle('on', !l.num); $('#nonum').setAttribute('aria-pressed', !l.num);
 }
 function wearIt(change) { Object.assign(wear[mine], change); store.set('paint-' + GARAGE[mine].kind, pack(wear[mine])); repaint(mine, wear[mine]); dress(me, mine); showPaint(); }
 for (const [q, list, key] of [['#paints', PAINTS, 'paint'], ['#stripes', STRIPES, 'stripe']]) for (const [c, name] of list) {
   const b = document.createElement('button'); b.dataset.c = String(c); b.dataset.l = name; if (c === null) b.className = 'none'; else b.style.setProperty('--c', '#' + c.toString(16).padStart(6, '0'));
   b.addEventListener('click', () => { wearIt({ [key]: c }); b.blur(); }); $(q).append(b);
 }
+/* номер: каждая кнопка крутит свою цифру, 00 - без номера */
+document.querySelectorAll('#number .digit').forEach((b, i) => b.addEventListener('click', () => { const n = wear[mine].num, d = [n / 10 | 0, n % 10]; d[i] = (d[i] + 1) % 10; wearIt({ num: d[0] * 10 + d[1] }); b.blur(); }));
+$('#nonum').addEventListener('click', e => { wearIt({ num: 0 }); e.currentTarget.blur(); });
 /* весь текст в разметке: русский оригинал запоминается при первом проходе */
 function speak(lang) {
   if (lang) { text.lang = lang; store.set('lang', lang); } document.documentElement.lang = text.lang;

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { KINDS } from './config.js';
 import { buildBuggy } from './buggy.js';
+import { drawNumber } from './number.js';
 import { abs, min, max, sqrt, sin, cos, sat, mix, smooth, add, mul } from './math.js';
 
 export const LOOK = {
@@ -13,9 +14,9 @@ export const LOOK = {
   loaf: { hood: [2.10, 1.20], cowl: [1.93, 1.36], rf: [1.68, 2.08], rr: [-2.02, 2.10], rg: [-2.11, 1.36], deck: [-2.13, 1.28], doors: [[.72, 1.60], [-.98, -.06]], cw: .05, motor: 1.30, roof: .86, crown: .1, sit: .17, loaf: true },
   buggy: { cowl: [.74, .95], rg: [-.95, .95], sit: -.05, sitZ: -.25, frame: true },                              // рисует buggy.js, здесь только петли деталей и место водителя
 };
-/* stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
-export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false) {
-  if (LOOK[kind].frame) return buildBuggy(paint, stripe, spikes);
+/* num - гоночный номер, 0 - без него. stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
+export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false, num = 0) {
+  if (LOOK[kind].frame) return buildBuggy(paint, stripe, spikes, num);
   const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], R = W * (L.roof ?? .67), hex = c => new THREE.Color(c).toArray();
   const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
@@ -93,6 +94,12 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
   quad('body', [L.cowl[0], lo + .1, -.82], [L.cowl[0], lo + .1, .82], [L.cowl[0], L.cowl[1], .82], [L.cowl[0], L.cowl[1], -.82], 4, 3, IN);
   box('body', L.cowl[0] - .16, L.cowl[1] - .14, 0, .14, .09, .72, IN); quad('body', [L.rg[0], .5, -.72], [L.rg[0], .5, .72], [L.rg[0], L.rg[1] - .02, .72], [L.rg[0], L.rg[1] - .02, -.72], 3, 2, IN);
   const mx = L.motor ?? 1.55; box('body', mx, .56, 0, .38, .17, .24, MET, 3); box('body', mx, .75, 0, .2, .035, .3, RED, 2); box('body', mx + .57, .56, 0, .03, .18, .42, DK, 3);
+  if (num) {                                     // номер на дверях и на крыше: крышу видно из-за руля
+    const DISC = hex(0xf3ead6), i = L.loaf ? 1 : 0, [a, b] = L.doors[i], x = (a + b) / 2, y0 = Math.max(...[-.2, 0, .2].map(q => under(x + q))), y1 = edge(x) - .13, r = min((b - a) / 2 - .06, (y1 - y0) / 2 - .02, .27), y = (y0 + y1) / 2;
+    for (const k of [-1, 1]) drawNumber(patch, 'p' + (4 + i * 2 + (k > 0 ? 1 : 0)), num, r, (u, v, h) => [x + k * u, y + v, k * (side(x + k * u, y + v) + h + .004)], DISC, DK);
+    const X = L.loaf ? -.65 : (L.rf[0] + L.rr[0]) / 2, W2 = R - .05, crown = L.crown ?? .035, R2 = min((L.rf[0] - L.rr[0]) / 2 - .08, L.loaf ? .31 : .42);
+    drawNumber(patch, 'body', num, R2, (u, v, h) => [X + v, mix(L.rr[1], L.rf[1], (X + v - L.rr[0]) / (L.rf[0] - L.rr[0])) + crown * (1 - (u / W2) ** 2) + h, u], DISC, DK);
+  }
   if (L.wing) box('body', L.rr[0] - .10, L.rr[1] + .02, 0, .14, .022, W * .62, P, 3);                          // козырёк над задним стеклом
   const out = {}; for (const [n, b] of Object.entries(parts)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.computeVertexNormals(); g.computeBoundingBox(); out[n] = g; } return out;
 }

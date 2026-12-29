@@ -10,13 +10,13 @@ import { fits } from './nav.js';
 import { race } from './rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
-/* имя, характер, кузов, краска, полоса, шипы, водитель. Порядок - места на решётке, пропуская место игрока */
+/* имя, характер, кузов, краска, номер, полоса, шипы, водитель. Порядок - места на решётке, пропуская место игрока */
 export const ROSTER = [
-  { name: 'Кирпич', pers: 'brawler', kind: 'sedan', paint: 0xb8451b, man: { skin: 0xd09a74, suit: 0x3b4a5c, helmet: 0xe3b53a, stripe: 0x231a16, visor: 0x182329 } },
-  { name: 'Пижон', pers: 'dandy', kind: 'sedan', paint: 0xe2d9c6, man: { skin: 0xe8b590, suit: 0xb8356e, helmet: 0xf6ecd6, stripe: 0xb8356e, visor: 0x2b6f8f } },
-  { name: 'Рогач', pers: 'devil', kind: 'muscle', paint: 0x1f1b1c, stripe: 0xc6281c, spikes: true, man: { skin: 0xc9b9a0, suit: 0x4a1512, helmet: 0xa81d14, stripe: 0x15110f, visor: 0xf2c230, horns: true } },
-  { name: 'Мамонт', pers: 'heavy', kind: 'suv', paint: 0x59643a, man: { skin: 0xb98a68, suit: 0x6b5a3a, helmet: 0x4d5a2e, stripe: 0xd8cdb8, visor: 0x182329, horns: true } },
-  { name: 'Упырь', pers: 'ghoul', kind: 'muscle', paint: 0x5c3a78, stripe: 0x9fd02e, spikes: true, man: { skin: 0x8fb35a, suit: 0x2c2338, helmet: 0x9fd02e, stripe: 0x5c3a78, visor: 0xc6281c } },
+  { name: 'Кирпич', pers: 'brawler', kind: 'sedan', paint: 0xb8451b, num: 5, man: { skin: 0xd09a74, suit: 0x3b4a5c, helmet: 0xe3b53a, stripe: 0x231a16, visor: 0x182329 } },
+  { name: 'Пижон', pers: 'dandy', kind: 'sedan', paint: 0xe2d9c6, num: 1, man: { skin: 0xe8b590, suit: 0xb8356e, helmet: 0xf6ecd6, stripe: 0xb8356e, visor: 0x2b6f8f } },
+  { name: 'Рогач', pers: 'devil', kind: 'muscle', paint: 0x1f1b1c, num: 66, stripe: 0xc6281c, spikes: true, man: { skin: 0xc9b9a0, suit: 0x4a1512, helmet: 0xa81d14, stripe: 0x15110f, visor: 0xf2c230, horns: true } },
+  { name: 'Мамонт', pers: 'heavy', kind: 'suv', paint: 0x59643a, num: 77, man: { skin: 0xb98a68, suit: 0x6b5a3a, helmet: 0x4d5a2e, stripe: 0xd8cdb8, visor: 0x182329, horns: true } },
+  { name: 'Упырь', pers: 'ghoul', kind: 'muscle', paint: 0x5c3a78, num: 13, stripe: 0x9fd02e, spikes: true, man: { skin: 0x8fb35a, suit: 0x2c2338, helmet: 0x9fd02e, stripe: 0x5c3a78, visor: 0xc6281c } },
 ];
 const SLOTS = GRID.filter(g => g !== START);
 export const makeRivals = id => ROSTER.map((r, k) => { const c = makeCar(r.kind, id + k, [SLOTS[k][0], 0, SLOTS[k][1]], 0); c.name = r.name; c.pers = r.pers; c.sim = c.driver = c.sturdy = true; c.ai = makeAI(k); c.down = false; return c; });

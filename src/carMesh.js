@@ -9,15 +9,15 @@ import { PART } from './parts.js';
 import { drawDriver } from './driver.js';
 import { putWheel } from './wheels.js';
 
-export function addCarMesh(scene, c, paint, stripe, spikes) {
+export function addCarMesh(scene, c, paint, stripe, spikes, num) {
   c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.g = new THREE.Group();
   c.skin = [false, true].map(gl => { const m = new THREE.Mesh(undefined, gl ? c.mats.glass : c.mats.body); m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; c.g.add(m); return m; });
-  paintCar(c, paint, stripe, spikes); c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
+  paintCar(c, paint, stripe, spikes, num); c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
 }
 /* построить кузов заново в других цветах; оторванные детали старого к этому времени должны быть убраны */
-export function paintCar(c, paint, stripe, spikes) {
+export function paintCar(c, paint, stripe, spikes, num) {
   if (c.geo) for (const g of Object.values(c.geo)) g.dispose();
-  c.paint = paint; c.geo = buildCar(c.kind, paint, stripe, spikes);
+  c.paint = paint; c.geo = buildCar(c.kind, paint, stripe, spikes, num);
   const parts = Object.entries(c.geo).map(([n, g]) => [n === 'body' ? BODY : +n.slice(1), g]), L = LOOK[c.kind], hinge = c.mats.u.uHinge.value;
   for (const [p, g] of parts) if (p < 8) {     // петля: вокруг неё болтается оторванное наполовину
     const b = g.boundingBox;

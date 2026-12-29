@@ -1,9 +1,10 @@
 /* Багги «Блоха»: трубчатый каркас, мотор снаружи, вместо кузова четыре листа. Детали с теми же номерами, что у обычных машин (parts.js), поэтому так же мнётся и теряет их.
    Оси машины: x вперёд, y вверх от земли, z вправо. Строится из лоскутов, как carModels.js */
 import * as THREE from 'three';
+import { drawNumber } from './number.js';
 
 const { PI, sin, cos, hypot, abs } = Math, mix = (a, b, t) => a + (b - a) * t, lerp = (A, B, t) => A.map((v, i) => mix(v, B[i], t));
-export function buildBuggy(paint, stripe, spikes) {
+export function buildBuggy(paint, stripe, spikes, num) {
   const hex = c => new THREE.Color(c).toArray(), P = hex(paint), CR = hex(stripe ?? paint), TUBE = hex(0x34302d), DK = hex(0x15110f), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x2f2a2c), SPRING = hex(0xe8b21c), CAN = hex(0x4f6b3a), WHITE = hex(0xf3ead6);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
   const patch = (name, f, nu, nv, col) => { const b = buf(name); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, A = f(u0, v0), B = f(u1, v0), C = f(u1, v1), D = f(u0, v1), c = typeof col === 'function' ? col((u0 + u1) / 2, (v0 + v1) / 2) : col; for (const q of [A, B, C, A, C, D]) { b.p.push(...q); b.c.push(...c); } } };
@@ -53,9 +54,8 @@ export function buildBuggy(paint, stripe, spikes) {
   drum('p3', [-1.20, 1.16, 0], .36, .11, 0, DK, DK, 14); for (const s of [-1, 1]) drum('p3', [-1.20 + s * .10, 1.16, 0], .17, .03, 0, CHR, CHR, 6);                                                       // запаска
   box('p3', -.86, 1.12, .30, .07, .16, .12, CAN, 2); box('p3', -.86, 1.30, .30, .03, .025, .05, DK);              // канистра
   both(k => {                                    // борта с номером
-    const n = k > 0 ? 'p5' : 'p4', z = (x, y) => k * (mix(.50, .56, (.5 - x) / 1.08) + .035 + (y - .4) * .01), D = 14; quad(n, [.50, .44, z(.5, .44)], [-.56, .44, z(-.56, .44)], [-.56, .90, z(-.56, .9)], [.48, .92, z(.48, .92)], 7, 4, (u, v) => stripe !== null && v > .74 ? CR : P);
-    patch(n, (u, v) => { const a = u * 2 * PI, x = -.04 + cos(a) * .17 * v, y = .66 + sin(a) * .17 * v; return [x, y, z(x, y) + k * .012]; }, D, 1, WHITE); const bar = (x0, y0, x1, y1, w) => quad(n, [x0 - w, y0, z(x0, y0) + k * .022], [x0 + w, y0, z(x0, y0) + k * .022], [x1 + w, y1, z(x1, y1) + k * .022], [x1 - w, y1, z(x1, y1) + k * .022], 1, 1, DK), m = k;
-    bar(-.04, .745, -.04, .775, .08); bar(-.04 - m * .02, .56, -.04 + m * .058, .75, .022);                      // семёрка читается с обеих сторон
+    const n = k > 0 ? 'p5' : 'p4', z = (x, y) => k * (mix(.50, .56, (.5 - x) / 1.08) + .035 + (y - .4) * .01); quad(n, [.50, .44, z(.5, .44)], [-.56, .44, z(-.56, .44)], [-.56, .90, z(-.56, .9)], [.48, .92, z(.48, .92)], 7, 4, (u, v) => stripe !== null && v > .74 ? CR : P);
+    drawNumber(patch, n, num, .185, (u, v, h) => [-.04 + k * u, .66 + v, z(-.04 + k * u, .66 + v) + k * h], WHITE, DK);
     const L = k > 0 ? 'p17' : 'p16'; drum(L, [1.42, .90, k * .25], .105, .045, 0, CHR, LMP); pipe(L, [[1.40, .70, k * .24], [1.40, .82, k * .25]], .018, TUBE);
     quad(k > 0 ? 'p11' : 'p10', [.52, 1.0, k * .50], [.12, 1.0, k * .52], [.26, 1.20, k * .47], [.38, 1.20, k * .455], 2, 2, P);
   });

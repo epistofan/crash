@@ -55,8 +55,9 @@ test('у каждой надписи есть английский вариан�
   assert.equal(T('Круг {0} из {1}', 1, 3), 'Lap 1 of 3'); text.lang = 'ru'; assert.equal(T('Круг {0} из {1}', 1, 3), 'Круг 1 из 3');
 });
 test('раскраска помнится, а мусор в памяти браузера даёт заводскую', () => {
-  const g = { paint: 0x0c6a80, stripe: 0xf6ecd6 }, own = { paint: 0x0c6a80, stripe: 0xf6ecd6, spikes: false };
-  for (const [paint] of PAINTS) for (const [stripe] of STRIPES) for (const spikes of [true, false]) assert.deepEqual(unpack(pack({ paint, stripe, spikes }), g), { paint, stripe, spikes });
+  const g = { paint: 0x0c6a80, stripe: 0xf6ecd6 }, own = { paint: 0x0c6a80, stripe: 0xf6ecd6, spikes: false, num: 0 };
+  for (const [paint] of PAINTS) for (const [stripe] of STRIPES) for (const spikes of [true, false]) for (const num of [0, 1, 10, 99]) assert.deepEqual(unpack(pack({ paint, stripe, spikes, num }), g), { paint, stripe, spikes, num });
+  const old = unpack('816768,-,1', { paint: 0x0c6a80, num: 7 }); assert.equal(old.num, 7, 'раскраска до номеров'); for (const n of ['0', '100', '-5', 'x', '1.5', '']) assert.equal(unpack('816768,-,1,' + n, { paint: 0x0c6a80, num: 7 }).num, 7, n);
   for (const s of [null, '', 'x', '1,2,3', ',,', 'null,null,null']) assert.deepEqual(unpack(s, g), own, String(s));
   assert.equal(unpack(null, { paint: 0x2f5f9c }).stripe, null);
 });
