@@ -1,5 +1,5 @@
 /* Из map.json собирает город: граф дорог, твёрдые тела и всё, что рисует cityMesh.js. Ничего не меняет снаружи, поэтому редактор считает им черновик. Без three.js.
-   map.style 'village' - село: земляные улицы с колеями, сараи вместо пятиэтажек у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы вместо пятиэтажек.
+   map.style 'village' - село: земляные улицы с колеями, колосья и трактор вместо арки у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы.
    x вправо, z на зрителя, метры. Стартовая улица, решётка, краш-тест и граница закреплены: от них зависят старт, толпа и повтор */
 import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
 import { KINDS, full, inside } from './kinds.js';
@@ -38,7 +38,7 @@ export function compose(map) {
       solid, decor, part(t, u, v, hx, hz, h, y0 = 0) { solid(t, x(u, v), z(u, v), hx, hz, A, y0, h, h, null); },
       box(u, v, hx, hz, y0, y1, mat, a = 0, to = solid, t = 'box') { to(t, x(u, v), z(u, v), hx, hz, A + a, y0, y1, y1, mat); },
       ramp(u, v, hx, hz, a, ya, yb, mat, y0 = 0) { solid('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); },
-      slope(u, v, hx, hz, a, y0, ya, yb, mat) { decor('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); }, prop(name, u = 0, v = 0, a = 0, k = 1, y = 0) { PROPS.push([name, x(u, v), z(u, v), A + a, k, y]); }, thing(kind, par) { THINGS.push([kind, X, Z, A, par]); }, flat(u, hx, hz, o) { HOUSES.push({ x: x(u, 0), z: z(u, 0), hx, hz, a: A, seed: HOUSES.length + 1, ...o }); },
+      slope(u, v, hx, hz, a, y0, ya, yb, mat) { decor('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); }, prop(name, u = 0, v = 0, a = 0, k = 1, y = 0) { PROPS.push([name, x(u, v), z(u, v), A + a, k, y]); }, thing(kind, par) { THINGS.push([kind, X, Z, A, par]); }, flat(u, hx, hz, o) { HOUSES.push({ x: x(u, 0), z: z(u, 0), hx, hz, a: A, seed: HOUSES.length + 3, ...o }); },
       sign(text, u, y, v, a, ...o) { SIGNS.push([text, x(u, v), y, z(u, v), A + a, ...o]); }, tree(u, v, kind, s) { tree(x(u, v), z(u, v), kind, s); }, arrow(dir, hx) { arrow(X, Z, A, dir, hx); }, ground(mat, hx, hz) { PATCHES.push([mat, X, Z, hx, hz, A]); },
     };
   }
@@ -46,8 +46,8 @@ export function compose(map) {
 
   /* ---- закреплено: граница, сужение стартовой улицы, стена краш-теста ---- */
   for (const s of [-1, 1]) { solid('box', 0, s * (EDGE + 6), EDGE + 12, 6, 0, 0, 40, 40, null); solid('box', s * (EDGE + 6), 0, 6, EDGE + 12, 0, 0, 40, 40, null); }
-  for (const s of [-1, 1]) {                     // дома выходят к перекрёстку, полосатые отбойники сводят улицу
-    const home = brush(-77, s * 14.3, s > 0 ? 0 : PI), block = village ? 'wood' : 'concrete'; if (village) KINDS.barn.build(home, full({ k: 'barn', w: 16, d: 3.4, h: 3.2 })); else if (map.style === 'plant') KINDS.stela.build(brush(-77, s * 14.3, s > 0 ? PI : 0), full({ k: 'stela', kind: s > 0 ? 1 : 0, side: s })); else KINDS.panel.build(home, full({ k: 'panel', w: 16, d: 3.4, wall: s > 0 ? 2 : 0 }));
+  for (const s of [-1, 1]) {                     // подножия арки или стел закрывают щель за отбойниками, отбойники сводят улицу
+    const block = village ? 'wood' : 'concrete', put = (k, kind) => KINDS[k].build(brush(-77, s * 14.3, s > 0 ? PI : 0), full({ k, kind, side: s })); if (village) put('welcome', s > 0 ? 1 : 0); else if (map.style === 'plant') put('stela', s > 0 ? 1 : 0); else if (s > 0) KINDS.arch.build(brush(-77, 0, HALF), full({ k: 'arch' }));
     box(-70, -69, s < 0 ? -12.6 : 7.6, s < 0 ? -7.6 : 12.6, 0, 1.15, block); box(-76, -70, s < 0 ? -12.6 : 10, s < 0 ? -10 : 12.6, 0, 1.15, block);
     const { wide, narrow, from, to } = START_ROAD, z0 = wide + 3.2, z1 = narrow + 1.7;             // концы утоплены в дома, чтобы за отбойник нельзя было заехать
     solid('box', (from + to) / 2, s * (z0 + z1) / 2, hypot(to - from, z0 - z1) / 2, .4, -s * atan2(z0 - z1, to - from), 0, 1.15, 1.15, 'hazard');
@@ -56,9 +56,11 @@ export function compose(map) {
 
   const PINNED = BLOCKS.filter(b => b[8] < 40);  // закреплённое без границы: редактор показывает, но двигать не даёт
 
+  const gate = THINGS.splice(0);                 // рисуются последними: от номера вещи зависит её вид
+
   /* ---- вещи ---- */
   const items = map.items.map(full), late = k => items.filter(o => o.k === k), rad = o => (o.a || 0) * PI / 180;
-  for (const o of items) if (KINDS[o.k].build) KINDS[o.k].build(brush(o.x, o.z, rad(o)), o);
+  for (const o of items) if (KINDS[o.k].build) KINDS[o.k].build(brush(o.x, o.z, rad(o)), o); THINGS.push(...gate);
 
   /* ---- бетонные блоки со стрелками, как в Carmageddon 2: поперёк пути там, где круг сворачивает. Стрелки смотрят в сторону поворота ---- */
   {

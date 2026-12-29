@@ -1,19 +1,25 @@
 /* Завод: цех с пилообразной крышей, трубы, градирня, козловой кран, силосы, эстакада, бетонный забор. Только рисунок, твёрдые тела - в kinds.js. Без three.js.
    Оси вещи: u вдоль, y вверх, v вперёд. Слои: 0 даёт тень; 1 - стёкла и мелочь без тени, поэтому сквозь фонари крыши в цех падает солнце; 2 - видно только вблизи */
 const { PI, sin, cos, round, hypot } = Math, rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255], tone = (c, k) => c.map(v => Math.min(1, v * k));
+export { rgb, tone };
 const BRICK = rgb(0x9a5140), PIER = rgb(0x7d4032), CONC = rgb(0xa9a294), DARK = rgb(0x2f3236), STEEL = rgb(0x6a7279), ROOF = rgb(0x55565c), FRAME = rgb(0xc9c6b8), YELLOW = rgb(0xdba02a), RED = rgb(0xb32b22), WHITE = rgb(0xe6e0d2), GREEN = rgb(0x4d6b58), RUST = rgb(0x7f4c35), TIN = rgb(0xb0b4b2), PANE = [0x54707e, 0x486270, 0x6a8791, 0x3b515d].map(rgb), HOT = rgb(0xffa53a);
 export const HALL = { h: 9, door: 6.5, gate: 8, side: 6, tooth: 12, col: 9.6 };                                  // высота стен и ворот, полуширина торцевых и боковых ворот, шаг крыши, ряд колонн от оси, м
 export const COOLER = { r: 23, n: 9, y: 6 };                                                                     // градирня: радиус по опорам, сколько опор, где начинается оболочка
 
 const mid = p => p.reduce((s, q) => s.map((v, i) => v + q[i] / p.length), [0, 0, 0]);
 /* грань, которая смотрит в сторону out (в осях вещи) */
-function face(b, p, out, c, l = 0) { const [A, B, C] = p, e = B.map((q, i) => q - A[i]), f = C.map((q, i) => q - A[i]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) p = [...p].reverse(); b.put(p.map(q => b.at(...q)), c, l); }
-const both = (b, p, out, c, l) => { face(b, p, out, c, l); face(b, p, out.map(v => -v), c, l); };
+export function face(b, p, out, c, l = 0) { const [A, B, C] = p, e = B.map((q, i) => q - A[i]), f = C.map((q, i) => q - A[i]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) p = [...p].reverse(); b.put(p.map(q => b.at(...q)), c, l); }
+export const both = (b, p, out, c, l) => { face(b, p, out, c, l); face(b, p, out.map(v => -v), c, l); };
 /* балка между двумя точками */
-function beam(b, P, Q, w, c, l = 0) {
+export function beam(b, P, Q, w, c, l = 0) {
   const d = Q.map((q, i) => q - P[i]), L = hypot(...d), t = d.map(v => v / L), up = Math.abs(t[1]) > .95 ? [1, 0, 0] : [0, 1, 0], cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
   let s = cr(t, up); const k = hypot(...s); s = s.map(v => v / k * w / 2); const r = cr(t, s), at = (p, i, j) => p.map((v, n) => v + s[n] * i + r[n] * j);
   for (const [i, j, m, n] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) face(b, [at(P, i, j), at(P, m, n), at(Q, m, n), at(Q, i, j)], s.map((v, q) => v * (i + m) + r[q] * (j + n)), c, l);
+}
+/* выпуклая звезда с двух сторон: axis - куда смотрит, at - место по этой оси, c - центр по второй */
+export function star(b, at, y, c, R, thick, axis, col = RED) {
+  const p = (d, h, e) => axis === 'u' ? [at + e, y + h, d] : [c + d, y + h, at + e], pt = k => { const q = PI / 2 + k * PI / 5, r = k & 1 ? R * .39 : R; return p(cos(q) * r + (axis === 'u' ? c : 0), sin(q) * r, 0); };
+  for (let i = 0; i < 10; i++) for (const s of [-1, 1]) face(b, [pt(i), pt(i + 1), p(axis === 'u' ? c : 0, 0, s * thick)], axis === 'u' ? [s, 0, 0] : [0, 0, s], tone(col, i & 1 ? 1.3 : .95));
 }
 /* окно из стёкол, видно с обеих сторон: at(вдоль, вверх) - точка стены */
 function glass(b, at, out, a0, a1, y0, y1, nx, ny, rnd) {
@@ -117,7 +123,7 @@ export const PLANT = {
     } else {                                     // труд: два пилона, между ними шестерня со звездой
       const u = f * 4.2; for (const [s, h] of [[-1, 20.5], [1, 17.5]]) { b.box(u, 1.4 + (h - 1.4) / 2, s * 1.05, 1.7, h - 1.4, .8, tone(CONC, 1.12)); b.box(u + f * .87, 1.4 + (h - 1.4) / 2, s * 1.05, .06, h - 2.4, .3, RED, 1); b.box(u, h + .12, s * 1.05, 1.9, .24, 1, WHITE); } for (let y = 4.5; y < 12; y += 2.4) b.box(u, y, 0, 1, .3, 1.5, STEEL);
       const cy = 15.2, w = u + f * 1.05, K = 12; for (let i = 0; i < K * 2; i++) { const a = i / K * PI, e = (i + 1) / K * PI, R = i & 1 ? 2.7 : 3.15, r = 2.15, P = (q, d, x) => [x, cy + sin(q) * d, cos(q) * d], m = [0, sin((a + e) / 2), cos((a + e) / 2)]; for (const s of [-1, 1]) face(b, [P(a, r, w + s * .22), P(e, r, w + s * .22), P(e, R, w + s * .22), P(a, R, w + s * .22)], [s, 0, 0], GOLD); for (const [d, k] of [[R, 1], [r, -1]]) face(b, [P(a, d, w - .22), P(e, d, w - .22), P(e, d, w + .22), P(a, d, w + .22)], m.map(v => v * k), tone(GOLD, .8)); for (const [q, k] of [[a, -1], [e, 1]]) if (i % 2 === 0) face(b, [P(q, 2.7, w - .22), P(q, R, w - .22), P(q, R, w + .22), P(q, 2.7, w + .22)], [0, cos(q) * k, -sin(q) * k], tone(GOLD, .8)); }
-      for (let i = 0; i < 10; i++) { const pt = k => { const q = PI / 2 + k * PI / 5, d = k & 1 ? .8 : 2.05; return [w, cy + sin(q) * d, cos(q) * d]; }; for (const s of [-1, 1]) face(b, [pt(i), pt(i + 1), [w + s * .6, cy, 0]], [s, 0, 0], tone(RED, i & 1 ? 1.3 : .95)); }
+      star(b, w, cy, 0, 2.05, .6, 'u');
       const z = .25, W = 5; for (let i = 0; i < W; i++) { const at = k => u - f * (1 + k * 1.75), yy = k => 8.2 + sin(k * 1.35) * .55, a = i, e = i + 1, v = k => sin(k * 1.9) * z; both(b, [[at(a), yy(a), v(a)], [at(e), yy(e), v(e)], [at(e), yy(e) + 4.2 - e * .28, v(e)], [at(a), yy(a) + 4.2 - a * .28, v(a)]], [0, 0, 1], tone(RED, i & 1 ? 1.2 : 1), 0); }    // знамя
       beam(b, [u - f * .9, 7.6, 0], [u - f * .9, 13.2, 0], .2, GOLD); b.box(u - f * 5.4, 6.6, -.8, .25, 3.6, .25, STEEL);
     }
