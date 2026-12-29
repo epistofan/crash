@@ -80,11 +80,11 @@ const PALETTE = new Map(), linear = c => { const k = typeof c === 'number' ? c :
 /* есть ли у стены столб, сосед или что-то высокое: там балкон и козырёк не ставим */
 const busy = (x, z) => BLOCKS.some(([t, cx, cz, hx, hz, a, , , yb]) => t === 'cyl' ? hx < .5 && hypot(x - cx, z - cz) < 1.1 : yb > 2.4 && abs(x - cx) < hx + hz && abs(z - cz) < hx + hz && abs((x - cx) * cos(a) + (z - cz) * sin(a)) < hx && abs((z - cz) * cos(a) - (x - cx) * sin(a)) < hz);
 function drawHouse(P, h) { panelHouse(h, (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), busy); }
-/* модель целиком: поворот a, растяжение k вдоль фасада */
-function drawModel(P, [name, x, z, a, k]) {
+/* модель целиком: поворот a, растяжение k вдоль фасада, up - насколько поднять, меньше нуля - утопить в землю */
+function drawModel(P, [name, x, z, a, k, up]) {
   const m = MODELS[name], cs = cos(a), sn = sin(a), cols = m.colors.map(linear), N = new THREE.Vector3(); let first = 0;
   for (let i = 0; i < m.v; i++) {
-    const u = m.pos[i * 3] / 1000 * k, y = m.pos[i * 3 + 1] / 1000, v = m.pos[i * 3 + 2] / 1000; N.set(m.nor[i * 3] / k, m.nor[i * 3 + 1], m.nor[i * 3 + 2]).normalize();
+    const u = m.pos[i * 3] / 1000 * k, y = m.pos[i * 3 + 1] / 1000 + up, v = m.pos[i * 3 + 2] / 1000; N.set(m.nor[i * 3] / k, m.nor[i * 3 + 1], m.nor[i * 3 + 2]).normalize();
     const id = P.vertex([x + u * cs - v * sn, y, z + u * sn + v * cs], N.x * cs - N.z * sn, N.y, N.x * sn + N.z * cs, cols[m.col[i]], [0, 0, PLAIN, y]); if (!i) first = id;
   }
   const side = (p, q) => hypot(m.pos[p * 3] - m.pos[q * 3], m.pos[p * 3 + 1] - m.pos[q * 3 + 1], m.pos[p * 3 + 2] - m.pos[q * 3 + 2]) / 1000;

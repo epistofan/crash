@@ -21,7 +21,7 @@ export function compose(map) {
   const village = map.style === 'village', NODES = {}, LINKS = {}, ROADS = map.roads.map(([a, b, w, kind]) => kind ? [a, b, w, kind] : [a, b, w]);
   /* запись: вид, cx, cz, hx, hz, поворот, y0, ya, yb, материал. BLOCKS - твёрдые, DECOR - только картинка; материал null не рисуется */
   const BLOCKS = [], DECOR = [];
-  /* HOUSES рисует houses.js, PROPS - [модель, x, z, поворот, растяжение вдоль], THINGS - [вид, x, z, поворот, параметр] из things.js. TREES - [x, z, рост, вид, в глубине]: 0 ель, 1 берёза, 2 круглое, 3 куст.
+  /* HOUSES рисует houses.js, PROPS - [модель, x, z, поворот, растяжение вдоль, высота], THINGS - [вид, x, z, поворот, параметр] из things.js. TREES - [x, z, рост, вид, в глубине]: 0 ель, 1 берёза, 2 круглое, 3 куст.
      SIGNS - надписи: текст, x, y, z, поворот, ширина, высота, фон, буквы. ARROWS - блоки со стрелками. PATCHES - покрытия: вид, x, z, hx, hz, поворот */
   const HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [];
   for (const k in map.nodes) { NODES[k] = [...map.nodes[k]]; LINKS[k] = []; } Object.assign(NODES, structuredClone(FIXED));
@@ -38,7 +38,7 @@ export function compose(map) {
       solid, decor, part(t, u, v, hx, hz, h, y0 = 0) { solid(t, x(u, v), z(u, v), hx, hz, A, y0, h, h, null); },
       box(u, v, hx, hz, y0, y1, mat, a = 0, to = solid, t = 'box') { to(t, x(u, v), z(u, v), hx, hz, A + a, y0, y1, y1, mat); },
       ramp(u, v, hx, hz, a, ya, yb, mat, y0 = 0) { solid('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); },
-      slope(u, v, hx, hz, a, y0, ya, yb, mat) { decor('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); }, prop(name, u = 0, v = 0, a = 0, k = 1) { PROPS.push([name, x(u, v), z(u, v), A + a, k]); }, thing(kind, par) { THINGS.push([kind, X, Z, A, par]); }, flat(u, hx, hz, o) { HOUSES.push({ x: x(u, 0), z: z(u, 0), hx, hz, a: A, seed: HOUSES.length + 1, ...o }); },
+      slope(u, v, hx, hz, a, y0, ya, yb, mat) { decor('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); }, prop(name, u = 0, v = 0, a = 0, k = 1, y = 0) { PROPS.push([name, x(u, v), z(u, v), A + a, k, y]); }, thing(kind, par) { THINGS.push([kind, X, Z, A, par]); }, flat(u, hx, hz, o) { HOUSES.push({ x: x(u, 0), z: z(u, 0), hx, hz, a: A, seed: HOUSES.length + 1, ...o }); },
       sign(text, u, y, v, a, ...o) { SIGNS.push([text, x(u, v), y, z(u, v), A + a, ...o]); }, tree(u, v, kind, s) { tree(x(u, v), z(u, v), kind, s); }, arrow(dir, hx) { arrow(X, Z, A, dir, hx); }, ground(mat, hx, hz) { PATCHES.push([mat, X, Z, hx, hz, A]); },
     };
   }
