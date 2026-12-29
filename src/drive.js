@@ -17,7 +17,7 @@ export function driveCar(c, dt) {
   let thr = dead || c.flood > WATER.stall ? 0 : c.in.thr, brk = c.in.brk;
   if (thr < 0 && sp > 1.2) { brk = max(brk, -thr); thr = 0; }
   if (thr > 0 && sp < -1.2) { brk = max(brk, thr); thr = 0; }
-  c.thr = damp(c.thr, abs(thr), 12, dt); v[1] -= CAR_G * dt; c.shiftT = max(0, c.shiftT - dt);
+  c.thr = damp(c.thr, abs(thr), 12, dt); v[1] -= (s.glide && !(c.contact[0] || c.contact[1] || c.contact[2] || c.contact[3]) ? CAR_G * s.glide : CAR_G) * dt; c.shiftT = max(0, c.shiftT - dt);
   const wb = s.axF - s.axR, V = hypot(sp, side), beta = V > 3 && c.gear > 0 ? atan2(side, sp) * sat((V - 3) / 5) : 0, lock = min(s.steer, atan(wb * CAR_G * s.grip * 1.12 / max(a * a, 1)) + .055);
   let want = c.in.steer * lock;
   if (sp > 3) want = clamp(want + clamp(beta * .62, -.42, .42), -s.steer, s.steer);

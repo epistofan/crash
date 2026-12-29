@@ -28,7 +28,7 @@ test('дно плавно уходит вниз и под мостом есть 
   for (let x = -190; x < 190; x += 1) { let low = 0; for (let z = -170; z < -120; z += .25) low = Math.min(low, bed(x, z)); assert.ok(low < -2.2, `мель поперёк речки у x ${x}: ${low}`); }
 });
 test('машина с ходу влетает в пруд, проплывает и тонет, дно держит', () => {
-  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf']) {
+  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy']) {
     town(VILLAGE); const c = car(kind, -98, 126, -Math.PI / 2, 16); let low = 0, afloat = 0, t = 0, fast = 0;
     for (; t < 1400 && !(c.flood > 2.8); t++) { c.in.thr = 1; stepWorld([c], DT); low = Math.min(low, c.p[1]); if (c.wade > 0 && c.p[1] > -1.75) afloat += DT; fast = Math.max(fast, hypot(...c.v)); for (const v of [...c.p, ...c.v, ...c.w]) assert.ok(Number.isFinite(v)); }
     assert.ok(c.flood > 2.8, `${kind} не утонул: ${c.p.map(v => v.toFixed(1))} под водой ${c.under}`); assert.ok(low < -1 && low > -4, kind + ' глубина ' + low); assert.ok(fast < 25, kind + ' подбросило ' + fast);

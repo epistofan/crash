@@ -46,7 +46,7 @@ export function stepWorld(cars, dt) {
     const Y = qrot(c.q, UP);
     for (let i = 0; i < 3; i++) c.p[i] = c.G[i] + c.v[i] * dt + c.move[i] - Y[i] * c.s.cgY;
     if (c.soft) bendStep(c, turnIn(c, sub(c.v, c.v0)), dt);
-    if (c.work > .02) c.health = max(0, c.health - c.work / HEALTH.work);
+    if (c.work > .02) c.health = max(0, c.health - c.work / HEALTH.work * (c.s.frail ?? 1));
     if (c.bang > 0) copy(c.hitP, c.at);        // c.at живёт один шаг, а shed смотрит на последний удар и позже
     if (c.bang > 1.6) {
       if (c.bang > 2.4 && c.hitT > .3) EV.push({ t: 'crash', c, at: c.at, away: c.away, bang: c.bang, foe: c.foe });

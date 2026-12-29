@@ -8,7 +8,7 @@ import { qrot } from '../src/math.js';
 const DT = 1 / 120;
 function car(kind, x, z, yaw, v) { S.reset(); buildYard(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
 
-for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
   const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
   for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
     c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);
@@ -50,4 +50,13 @@ test('батон: валится только в долгом повороте �
   const drive = (v, steer, hand = () => false) => { S.reset(); const c = S.makeCar('loaf', 0, [0, 0, 0], 0, v); c.sim = c.driver = c.sturdy = true; let low = 1; for (let t = 0; t < 120 * 12; t++) { const s = t < 480 ? steer(t) : 0; Object.assign(c.in, { thr: t < 480 && low > .3 ? .6 : 0, steer: s, hand: hand(t) }); S.stepWorld([c], DT); low = Math.min(low, qrot(c.q, [0, 1, 0])[1]); } return [low, qrot(c.q, [0, 1, 0])[1], c.health]; };
   for (const v of [8, 12, 16, 20, 25, 30]) { assert.ok(drive(v, t => t < 120 ? 1 : 0)[0] > .8, 'короткий поворот ' + v); assert.ok(drive(v, t => t / 60 & 1 ? 1 : -1)[0] > .8, 'змейка ' + v); assert.ok(drive(v, t => t < 180 ? 1 : 0, t => t < 180)[0] > .8, 'ручник ' + v); }
   const fell = [12, 14, 16, 18, 20].map(v => drive(v, () => 1)).filter(r => r[0] < .3); assert.ok(fell.length >= 3, 'падал раз: ' + fell.length); for (const [, end, health] of fell) { assert.ok(end > .9, 'не встал: ' + end); assert.ok(health > .5, 'здоровье ' + health); }
+});
+
+/* «Блоха»: с того же трамплина летит дальше всех и приземляется на колёса, зато об стену бьётся сильнее всех */
+test('блоха: прыгает дальше остальных, брони меньше', () => {
+  const one = (kind, z, v) => { const c = S.makeCar(kind, 0, [z, 0, 0], 0, v); c.sim = c.driver = c.sturdy = true; return c; }, KIND = ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf'];
+  const jump = (kind, v) => { S.reset(); S.solid('wedge', 20, 0, 6, 4, 0, 0, 0, 2.2); const c = one(kind, 4, v); let far = 0, from = null, up = 1; for (let t = 0; t < 120 * 6; t++) { S.stepWorld([c], DT); if (c.contact.some(Boolean)) from = null; else { from ??= c.p[0]; far = Math.max(far, c.p[0] - from); } up = Math.min(up, qrot(c.q, [0, 1, 0])[1]); } return [far, up, c.health]; };
+  const wall = kind => { S.reset(); S.solid('box', 12, 0, 1, 8, 0, 0, 3, 3); const c = one(kind, 0, 16); for (let t = 0; t < 240; t++) S.stepWorld([c], DT); return c.health; };
+  for (const v of [18, 25]) { const [far, up, health] = jump('buggy', v); assert.ok(up > .75 && health > .95, `${v}: наклон ${up}, здоровье ${health}`); for (const k of KIND) assert.ok(far > jump(k, v)[0] * 1.1, `${v}: ${k} летит не хуже`); }
+  for (const k of KIND) assert.ok(wall('buggy') < wall(k) - .05, k + ' бьётся так же');
 });

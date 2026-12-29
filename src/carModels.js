@@ -1,6 +1,7 @@
 /* Процедурные кузова из лоскутов. Сетка частая, иначе на этапе 2 не видно складок. Перенесено из proto/index.html */
 import * as THREE from 'three';
 import { KINDS } from './config.js';
+import { buildBuggy } from './buggy.js';
 import { abs, min, max, sqrt, sin, cos, sat, mix, smooth, add, mul } from './math.js';
 
 export const LOOK = {
@@ -10,9 +11,11 @@ export const LOOK = {
   hatch: { hood: [1.92, .80], cowl: [.88, .98], rf: [.22, 1.33], rr: [-1.32, 1.33], rg: [-1.74, 1.0], deck: [-1.95, .93], doors: [[-.50, .76]], cw: .40, motor: 1.24, wing: true },
   van: { hood: [2.46, .97], cowl: [1.90, 1.15], rf: [.86, 1.73], rr: [-2.40, 1.74], rg: [-2.50, 1.14], deck: [-2.53, 1.04], doors: [[.16, 1.10], [-1.02, .14]], cw: .10, motor: 1.86, roof: .78, bus: true },
   loaf: { hood: [2.10, 1.20], cowl: [1.93, 1.36], rf: [1.68, 2.08], rr: [-2.02, 2.10], rg: [-2.11, 1.36], deck: [-2.13, 1.28], doors: [[.72, 1.60], [-.98, -.06]], cw: .05, motor: 1.30, roof: .86, crown: .1, sit: .17, loaf: true },
+  buggy: { cowl: [.74, .95], rg: [-.95, .95], sit: -.05, sitZ: -.25, frame: true },                              // рисует buggy.js, здесь только петли деталей и место водителя
 };
 /* stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
 export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false) {
+  if (LOOK[kind].frame) return buildBuggy(paint, stripe, spikes);
   const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], R = W * (L.roof ?? .67), hex = c => new THREE.Color(c).toArray();
   const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };

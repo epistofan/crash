@@ -24,7 +24,7 @@ test('ящики стоят на улицах, всех видов поровн�
   const b = boxes[2]; S.resetCar(g.me, b.x, b.z, 0); go(g, .02, 0); assert.equal(bonus.slot, b.kind); assert.ok(b.off > 0); bonus.slot = -1; go(g, 1, 0); assert.equal(bonus.slot, -1, 'подобран дважды'); S.resetCar(g.me, -165, 0, 0); go(g, BONUS.back, 0); assert.ok(b.off <= 0);
 });
 test('турбо разгоняет, прыжок поднимает и не убивает, заморозка держит время', () => {
-  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf']) {
+  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy']) {
     const speed = use => { const g = alone(kind); go(g, .5, 0); if (use) { bonus.slot = TURBO; assert.equal(useBonus(g.me), TURBO); } go(g, 3); return hypot(...g.me.v); };
     const a = speed(false), b = speed(true); assert.ok(b > a + 6, `${kind}: ${a.toFixed(1)} и ${b.toFixed(1)}`);
     const g = alone(kind); go(g, 1.5); bonus.slot = JUMP; assert.equal(useBonus(g.me), JUMP); let top = 0; ride(g, 3, g => { g.me.in.thr = 0; return false; }, g => { top = max(top, g.me.p[1]); }); assert.ok(top > 1.8 && top < 5, `${kind}: высота ${top}`); assert.ok(g.me.health > .85 && g.me.p[1] < .5, `${kind}: ${g.me.health}`);
