@@ -33,14 +33,15 @@ export const PLANT = {
       for (let i = 0; i < bays; i++) {
         const u = -W + i * 6 + 3, c = tone(BRICK, .95 + rnd() * .1); b.box(u, 8.2, v, 6, 1.6, .4, c);
         if (open && Math.abs(u) < side) { b.box(u, (door + 7.4) / 2, v, 6, 7.4 - door, .4, c); continue; }
-        b.box(u, 1.2, v, 6, 2.4, .4, c); if (!open) { b.box(u, 4.9, v - s * .1, 6, 5, .2, PIER); }
+        b.box(u, 1.2, v, 6, 2.4, .4, c); if (!open) b.box(u, 4.9, v - s * .35, 6, 5, .2, DARK);          // темнота за стеклом: отступ, чтобы не мерцала сквозь него
+       
         glass(b, at, [0, 0, s], u - 2.65, u + 2.65, 2.4, 7.4, 3, 3, rnd); for (const q of [-.88, .88]) b.box(u + q, 4.9, v, .1, 5, .12, FRAME, 1); for (const y of [4.07, 5.73]) b.box(u, y, v, 5.3, .1, .12, FRAME, 1);
       }
       for (let i = 0; i <= bays; i++) { const u = -W + i * 6; if (!(open && Math.abs(u) < side - .1)) b.box(u, H / 2, v, .75, H, .75, PIER); }
       b.box(0, H + .1, v + s * .1, w + .6, .3, .7, CONC);
     }
     for (const s of [-1, 1]) {                   // торцы с большими воротами
-      const u = s * (W - .2), L = D - gate; for (const e of [-1, 1]) { b.box(u, H / 2, e * (gate + L / 2), .4, H, L, BRICK); if (L > 5) { const at = (v, y) => [u + s * .23, y, v]; glass(b, at, [s, 0, 0], e * (gate + L / 2) - L * .3, e * (gate + L / 2) + L * .3, 2.4, 7, 4, 3, rnd); } b.box(u, H / 2, e * gate, .7, H, .7, PIER); }
+      const u = s * (W - .2), L = D - gate; for (const e of [-1, 1]) { b.box(u, H / 2, e * (gate + L / 2), .4, H, L, BRICK); if (L > 5) { const at = (v, y) => [u + s * .3, y, v]; glass(b, at, [s, 0, 0], e * (gate + L / 2) - L * .3, e * (gate + L / 2) + L * .3, 2.4, 7, 4, 3, rnd); } b.box(u, H / 2, e * gate, .7, H, .7, PIER); }
       b.box(u, (door + H) / 2, 0, .4, H - door, gate * 2, BRICK); b.box(u + s * .22, door + .2, 0, .1, .4, gate * 2, YELLOW, 1); b.box(u, H + .1, 0, .7, .3, d, CONC);
       if (!open) { b.box(u, door / 2, 0, .3, door, gate * 2, GREEN); for (const e of [-1, 1]) b.box(u + s * .17, door / 2, e * gate / 2, .06, door * .9, gate * .86, tone(GREEN, .82), 1); }
       else for (const e of [-1, 1]) b.box(u - s * .5, door / 2, e * (gate + 2.6), .15, door, 5, GREEN);          // створки откачены внутрь
