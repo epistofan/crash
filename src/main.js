@@ -44,7 +44,7 @@ import { music } from './music.js';
 import { initWheels, clearWheels, showWheels } from './wheels.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
 import { initInput, pollPad, drive, gas, clear } from './input.js';
-import { hud, say, pop, showRace, showEnd, showHit, countPhysics, toggleDebug } from './hud.js';
+import { hud, say, pop, showRace, showEnd, countPhysics, toggleDebug } from './hud.js';
 
 const store = { get(k) { try { return localStorage.getItem('crash-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('crash-' + k, v); } catch { } } };
 text.lang = store.get('lang') || ((navigator.languages || []).some(l => l.startsWith('ru')) ? 'ru' : 'en');
@@ -146,15 +146,15 @@ function use() {
 }
 function watch() { startReplay(); if (!replay.on) return; $('#end').hidden = true; $('#tape').hidden = false; document.body.classList.add('taping'); view.hold = true; view.orbit = .9; clearFx(); }
 function unwatch() { if (!replay.on) return; replay.on = false; document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; $('#end').hidden = false; }
-function reset() { leave(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); park(); setRivals(false); clearJunk(); clearSkids(); armed = false; showHit(0); resetCamera(START[2]); }
+function reset() { leave(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); park(); setRivals(false); clearJunk(); clearSkids(); armed = false; resetCamera(START[2]); }
 function fix() {
   if (atHome() || replay.on) return;
   if (me.fixing > 0 || !payRepair(me)) return;
   if (me.contact.reduce((a, b) => a + b) < 3 && len(me.v) < 2) { const [x, z, a] = nearestRoad(me.p[0], me.p[2]); put(me, x, z, a); resetCamera(a); }   // лежит на боку или висит: на ближайшую дорогу
-  armed = view.hold = false; view.auto = 0; showHit(0); startRepair(me);
+  armed = view.hold = false; view.auto = 0; startRepair(me);
 }
 function test(kmh) {                           // разгон в стену, камера сбоку
-  leave(); lobby(false); setRivals(false); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); showHit(0); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
+  leave(); lobby(false); setRivals(false); put(me, CRASH.wall - CRASH.run[kmh], CRASH.z, 0, kmh / 3.6); me.gear = 3; clearJunk(); resetCamera(); view.orbit = 1.15; view.idle = 0; view.hold = armed = true;
 }
 function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classList.toggle('on', view.slow); $('#slow').setAttribute('aria-pressed', view.slow); }
 function toggleSound() { sound.mute(!sound.on); store.set('mute', sound.on ? 0 : 1); labels(); }
@@ -178,7 +178,6 @@ function react(e) {
   if (bang > 4) { spray(at, v, 4 + bang * 1.6 | 0); for (let q = 0; q < bang / 5; q++) puff(at, v, .15, .9, .55, .35); }
   if (bang > 5.5) { burst(at, v, 4 + bang * .7 | 0, c.paint, 3, .035); burst(at, v, 4 + bang * .5 | 0, 0x1c1816, 3, .04); }
   if (c === me || dot(sub(at, me.p), sub(at, me.p)) < 40) view.shake = max(view.shake, sat(bang / 28));
-  if (c === me && bang > 3) showHit(bang);
   if (race.on && bang > 2.4) { noteHit({ at, v, bang, paint: c.paint }); if (c === me || e.foe === me) noteCrash(bang); }
   if (bang > 20 && noseHit(e)) tearOff(c, PART.GLASS_F, mul(e.away, 3));                                         // добавит событие в конец EV
   if (armed && c === me) { armed = view.hold = false; view.auto = 2.6; }

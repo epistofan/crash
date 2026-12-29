@@ -15,7 +15,7 @@ const EN = {
   'Район зачищен!': 'District cleared!', 'Все соперники в хлам!': 'All rivals wrecked!', 'Время вышло': 'Time is up', 'Все чекпоинты пройдены!': 'All checkpoints done!',
   'Очки: {0}, новый рекорд!': 'Score: {0}, new record!', 'Очки: {0}\nРекорд: {1}': 'Score: {0}\nRecord: {1}', 'Соперников разбито: {0}': 'Rivals wrecked: {0}', 'Кругов: {0} из {1}': 'Laps: {0} of {1}', 'Сбито зомби: {0} из {1}': 'Zombies hit: {0} of {1}', 'Лучшая серия: {0}': 'Best streak: {0}',
   '{0} очков, зомби: {1}\nкруг {2} из {3}, чекпоинт {4} из {5}': '{0} pts, zombies: {1}\nlap {2} of {3}, checkpoint {4} of {5}', '{0}, в строю {1}': '{0}, {1} left', 'Соперников нет': 'No rivals left',
-  'Выправляю кузов': 'Fixing the body', 'Мотор мёртв. Жми «Починить»': 'Engine dead. Hit Repair', 'Еле едет': 'Barely moving', 'Кузов помят': 'Dented', 'Кузов цел': 'No damage', 'Удар {0} км/ч': 'Hit at {0} km/h', 'Смятие до {0} см': 'Crushed by {0} cm',
+  'Выправляю кузов': 'Fixing the body', 'Мотор мёртв. Жми «Починить»': 'Engine dead. Hit Repair', 'Еле едет': 'Barely moving', 'Кузов помят': 'Dented', 'Кузов цел': 'No damage',
 };
 export const text = { lang: 'ru' };
 export function T(key, ...a) { const s = text.lang === 'en' ? EN[key] ?? key : key; return a.length ? s.replace(/\{(\d)\}/g, (_, n) => a[n]) : s; }
