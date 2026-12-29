@@ -97,5 +97,30 @@ export const PLANT = {
     b.box(0, .5, 0, 4.4, 1, 2.4, DARK); if (k === 1) { for (const s of [-1, 1]) b.box(s * 1.6, 2.6, 0, .8, 4, 1.8, c); b.box(0, 4.8, 0, 4.2, 1.3, 2, c); b.box(0, 3.2, 0, 1.6, 2.2, 1.4, TIN); b.box(0, 4.8, 1.02, 3, .3, .05, YELLOW, 1); }
     else { b.box(-1.5, 1.7, 0, 1.3, 1.6, 2, c); b.box(1.6, 1.4, 0, 1, .9, 1.6, c); b.tube('u', .1, 1.75, 0, 2.4, .3, .3, 8, TIN); b.box(-1.5, 1.9, 1.03, .7, .6, .05, WHITE, 1); }
   },
+  /* стелы у старта. f: каким концом (по u) стоят к едущему, туда смотрят звезда и орбиты, а +v - к улице. Подножие 16×3,4 м */
+  stela(b, { kind, side: f }, rnd) {
+    const GRAN = rgb(0x6d4a44), GRAN2 = rgb(0x86605a), TI = rgb(0xc3cacf), GOLD = rgb(0xe0b040), TILE = kind ? [0xb8342a, 0xd9742c, 0xe6b84a, 0xeadfc4, 0x8a2822] : [0x1f4f7c, 0x3b86ad, 0x86c2cc, 0xeadfc4, 0x173a5c], col = TILE.map(rgb);
+    b.box(0, .5, 0, 16, 1, 3.4, GRAN); b.box(0, 1.2, 0, 15.4, .4, 2.9, GRAN2);
+    /* мозаика к улице: лучи от солнца, плитка 0,5 м; с изнанки бетон */
+    const L0 = -7.3, L1 = 7.3, Y0 = 1.4, Y1 = 4.9; b.box(0, (Y0 + Y1) / 2, -.6, L1 - L0, Y1 - Y0, .5, CONC); b.box(0, Y1 + .12, -.6, L1 - L0 + .3, .24, .8, WHITE); b.box(-f * (kind ? 2 : 3.2), 5.7, -.55, kind ? 10.6 : 8.2, 1.15, .2, WHITE);
+    const n = 28, m = 6, su = f * -3.4, sy = Y0 + .4; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const u = L0 + .15 + (i + .5) * (L1 - L0 - .3) / n, y = Y0 + .1 + (j + .5) * (Y1 - Y0 - .2) / m, d = hypot(u - su, y - sy), q = Math.atan2(y - sy, u - su), w = (L1 - L0 - .3) / n / 2 - .02, h = (Y1 - Y0 - .2) / m / 2 - .02;
+      const c = d < 1.25 ? (kind ? GOLD : WHITE) : d < 1.8 ? col[4] : col[(Math.floor(q * 5.1 + (kind ? 0 : d * .55)) % 4 + 4) % 4]; face(b, [[u - w, y - h, -.33], [u + w, y - h, -.33], [u + w, y + h, -.33], [u - w, y + h, -.33]], [0, 0, 1], tone(c, .88 + rnd() * .24), 1);
+    }
+    const plate = (pts, u, c, l) => { for (const s of [-1, 1]) face(b, pts.map(([v, y]) => [u + s * .01, y, v]), [s, 0, 0], c, l); };
+    if (!kind) {                                 // космос: титановый шлейф изгибается вверх к ракете
+      const N = 9, H = 20, U = t => f * (5.2 - 7.4 * Math.pow(t, .62)), hw = t => 1.35 * (1 - t) + .22, th = t => 1.5 * (1 - t) + .25, Y = t => 1.4 + t * (H - 1.4);
+      for (let i = 0; i < N; i++) { const a = i / N, e = (i + 1) / N, P = (t, s, q) => [U(t) + s * th(t), Y(t), q * hw(t)], c = tone(TI, .92 + (i & 1) * .08); for (const s of [-1, 1]) { face(b, [P(a, s, -1), P(a, s, 1), P(e, s, 1), P(e, s, -1)], [s, .2, 0], c); face(b, [P(a, -1, s), P(a, 1, s), P(e, 1, s), P(e, -1, s)], [0, 0, s], tone(c, .86)); } }
+      const x = U(1), T = H; b.tube('y', x, T + 1.5, 0, 3, .62, .62, 9, WHITE); b.tube('y', x, T + 3.8, 0, 1.6, .62, .06, 9, RED); b.tube('y', x, T - .15, 0, .5, .75, .5, 9, DARK); b.tube('y', x, T + 2.1, 0, .3, .65, .65, 9, RED, RED, 1);
+      for (let k = 0; k < 4; k++) { const q = k * PI / 2 + PI / 4, C = cos(q), S = sin(q); both(b, [[x + C * .55, T + 1.6, S * .55], [x + C * 1.35, T + .1, S * 1.35], [x + C * 1.35, T - .7, S * 1.35], [x + C * .55, T + .2, S * .55]], [-S, 0, C], RED); }
+      const Q = .62, cu = U(Q), cy = Y(Q); for (const tilt of [-.95, 0, .95]) { const R = 3.5, r = 1.25, K = 18, P = i => { const q = i / K * 2 * PI, v = cos(q) * R, y = sin(q) * r; return [cu + f * sin(q) * 1.6, cy + v * sin(tilt) + y * cos(tilt), v * cos(tilt) - y * sin(tilt)]; }; for (let i = 0; i < K; i++) beam(b, P(i), P(i + 1), .17, GOLD); const s = P(3 + tilt * 5 | 0); b.box(s[0], s[1], s[2], .55, .55, .55, RED); }
+    } else {                                     // труд: два пилона, между ними шестерня со звездой
+      const u = f * 4.2; for (const [s, h] of [[-1, 20.5], [1, 17.5]]) { b.box(u, 1.4 + (h - 1.4) / 2, s * 1.05, 1.7, h - 1.4, .8, tone(CONC, 1.12)); b.box(u + f * .87, 1.4 + (h - 1.4) / 2, s * 1.05, .06, h - 2.4, .3, RED, 1); b.box(u, h + .12, s * 1.05, 1.9, .24, 1, WHITE); } for (let y = 4.5; y < 12; y += 2.4) b.box(u, y, 0, 1, .3, 1.5, STEEL);
+      const cy = 15.2, w = u + f * 1.05, K = 12; for (let i = 0; i < K * 2; i++) { const a = i / K * PI, e = (i + 1) / K * PI, R = i & 1 ? 2.7 : 3.15, r = 2.15, P = (q, d, x) => [x, cy + sin(q) * d, cos(q) * d], m = [0, sin((a + e) / 2), cos((a + e) / 2)]; for (const s of [-1, 1]) face(b, [P(a, r, w + s * .22), P(e, r, w + s * .22), P(e, R, w + s * .22), P(a, R, w + s * .22)], [s, 0, 0], GOLD); for (const [d, k] of [[R, 1], [r, -1]]) face(b, [P(a, d, w - .22), P(e, d, w - .22), P(e, d, w + .22), P(a, d, w + .22)], m.map(v => v * k), tone(GOLD, .8)); for (const [q, k] of [[a, -1], [e, 1]]) if (i % 2 === 0) face(b, [P(q, 2.7, w - .22), P(q, R, w - .22), P(q, R, w + .22), P(q, 2.7, w + .22)], [0, cos(q) * k, -sin(q) * k], tone(GOLD, .8)); }
+      for (let i = 0; i < 10; i++) { const pt = k => { const q = PI / 2 + k * PI / 5, d = k & 1 ? .8 : 2.05; return [w, cy + sin(q) * d, cos(q) * d]; }; for (const s of [-1, 1]) face(b, [pt(i), pt(i + 1), [w + s * .6, cy, 0]], [s, 0, 0], tone(RED, i & 1 ? 1.3 : .95)); }
+      const z = .25, W = 5; for (let i = 0; i < W; i++) { const at = k => u - f * (1 + k * 1.75), yy = k => 8.2 + sin(k * 1.35) * .55, a = i, e = i + 1, v = k => sin(k * 1.9) * z; both(b, [[at(a), yy(a), v(a)], [at(e), yy(e), v(e)], [at(e), yy(e) + 4.2 - e * .28, v(e)], [at(a), yy(a) + 4.2 - a * .28, v(a)]], [0, 0, 1], tone(RED, i & 1 ? 1.2 : 1), 0); }    // знамя
+      beam(b, [u - f * .9, 7.6, 0], [u - f * .9, 13.2, 0], .2, GOLD); b.box(u - f * 5.4, 6.6, -.8, .25, 3.6, .25, STEEL);
+    }
+  },
   office(b) { letters(b, 'ЗАВОД', 15.4, 4, .62); for (const y of [15.2, 19.9]) b.box(0, y, 3.75, 19, .14, .14, STEEL, 1); for (let u = -9; u <= 9; u += 4.5) { b.box(u, 17, 3.75, .16, 5.8, .16, STEEL, 1); beam(b, [u, 14.3, 1.6], [u, 18.5, 3.7], .14, STEEL, 1); } b.box(0, 3.7, 8.4, 9, .3, 3.2, CONC); for (const s of [-4, 4]) b.box(s, 1.8, 9.6, .4, 3.6, .4, WHITE); b.box(0, 1.5, 7.02, 4, 3, .1, PANE[3], 1); },
 };

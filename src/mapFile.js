@@ -21,7 +21,7 @@ export function readMap(raw) {
     return q;
   });
   const gates = m.gates.filter(g => Array.isArray(g) && ok(g[0]) && ok(g[1])).slice(0, 60).map(g => [g[0], g[1]]); if (!gates.length) no('На карте нет ни одного чекпоинта');
-  return { name: String(m.name || 'Без имени').slice(0, 40), laps: Math.min(9, Math.max(1, m.laps | 0 || 3)), ...(m.style === 'village' && { style: 'village' }), nodes, roads, route: m.route.filter(has).slice(0, 200), gates, items };
+  return { name: String(m.name || 'Без имени').slice(0, 40), laps: Math.min(9, Math.max(1, m.laps | 0 || 3)), ...(['village', 'plant'].includes(m.style) && { style: m.style }), nodes, roads, route: m.route.filter(has).slice(0, 200), gates, items };
 }
 const clampTo = v => Math.min(EDGE - 6, Math.max(6 - EDGE, v));
 export { GROUND };

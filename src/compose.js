@@ -1,5 +1,5 @@
 /* Из map.json собирает город: граф дорог, твёрдые тела и всё, что рисует cityMesh.js. Ничего не меняет снаружи, поэтому редактор считает им черновик. Без three.js.
-   map.style 'village' - село: земляные улицы с колеями, сараи вместо пятиэтажек у старта, телеграфные столбы вместо фонарей.
+   map.style 'village' - село: земляные улицы с колеями, сараи вместо пятиэтажек у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы вместо пятиэтажек.
    x вправо, z на зрителя, метры. Стартовая улица, решётка, краш-тест и граница закреплены: от них зависят старт, толпа и повтор */
 import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
 import { KINDS, full, inside } from './kinds.js';
@@ -47,7 +47,7 @@ export function compose(map) {
   /* ---- закреплено: граница, сужение стартовой улицы, стена краш-теста ---- */
   for (const s of [-1, 1]) { solid('box', 0, s * (EDGE + 6), EDGE + 12, 6, 0, 0, 40, 40, null); solid('box', s * (EDGE + 6), 0, 6, EDGE + 12, 0, 0, 40, 40, null); }
   for (const s of [-1, 1]) {                     // дома выходят к перекрёстку, полосатые отбойники сводят улицу
-    const home = brush(-77, s * 14.3, s > 0 ? 0 : PI), block = village ? 'wood' : 'concrete'; if (village) KINDS.barn.build(home, full({ k: 'barn', w: 16, d: 3.4, h: 3.2 })); else KINDS.panel.build(home, full({ k: 'panel', w: 16, d: 3.4, wall: s > 0 ? 2 : 0 }));
+    const home = brush(-77, s * 14.3, s > 0 ? 0 : PI), block = village ? 'wood' : 'concrete'; if (village) KINDS.barn.build(home, full({ k: 'barn', w: 16, d: 3.4, h: 3.2 })); else if (map.style === 'plant') KINDS.stela.build(brush(-77, s * 14.3, s > 0 ? PI : 0), full({ k: 'stela', kind: s > 0 ? 1 : 0, side: s })); else KINDS.panel.build(home, full({ k: 'panel', w: 16, d: 3.4, wall: s > 0 ? 2 : 0 }));
     box(-70, -69, s < 0 ? -12.6 : 7.6, s < 0 ? -7.6 : 12.6, 0, 1.15, block); box(-76, -70, s < 0 ? -12.6 : 10, s < 0 ? -10 : 12.6, 0, 1.15, block);
     const { wide, narrow, from, to } = START_ROAD, z0 = wide + 3.2, z1 = narrow + 1.7;             // концы утоплены в дома, чтобы за отбойник нельзя было заехать
     solid('box', (from + to) / 2, s * (z0 + z1) / 2, hypot(to - from, z0 - z1) / 2, .4, -s * atan2(z0 - z1, to - from), 0, 1.15, 1.15, 'hazard');
