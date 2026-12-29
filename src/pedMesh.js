@@ -56,7 +56,7 @@ function lay(ped, f, row, k) {
   const { p, q } = ped.doll, { J } = f, size = max(.01, min(1, ped.t)); for (let i = 0; i < DP; i++) { const m = i * 3; at[i] = vec(mix(q[m], p[m], k), mix(q[m + 1], p[m + 1], k), mix(q[m + 2], p[m + 2], k)); }
   const sh = mid(at[3], at[4]), hp = mid(at[13], at[14]), side = norm(sub(at[4], at[3])), c = mid(sh, hp), by = (J.UpperArm_L.y + J.Thigh_L.y) / 2; frame(sub(sh, hp), side); const X = F.X, Y = F.Y, Z = F.Z; piece(row, 0, c, { x: 0, y: by, z: 0 }, size);
   const joint = j => add(c, add(mul(Y, (j.y - by) * size), mul(Z, j.z * size)));                                 // плечо и бедро берём с туловища, чтобы рука не отрывалась
-  frame(sub(at[0], at[1]), side); piece(row, 1, at[0], { x: 0, y: J.Head.y + .068 * f.H, z: 0 }, size);
+  frame(sub(at[0], at[1]), side); piece(row, 1, at[0], { x: 0, y: J.Head.y + .066 * f.H * f.s.headS, z: 0 }, size);
   const bone = (n, a, b, from, len0) => { const d = sub(a, b); frame(d, Z); piece(row, n, a, from, size, size < 1 ? 1 : max(.8, min(1.25, len(d) / len0))); };
   for (let e = 0; e < 2; e++) { const L = e ? '_R' : '_L', A = J['UpperArm' + L], B = J['LowerArm' + L], H = J['Hand' + L], T = J['Thigh' + L], S = J['Shin' + L]; bone(2 + e, joint(A), at[5 + e], A, A.y - B.y); bone(4 + e, at[5 + e], at[7 + e], B, B.y - H.y + .03 * f.H); bone(6 + e, joint(T), at[9 + e], T, T.y - S.y); bone(8 + e, at[9 + e], at[11 + e], S, S.y - J['Foot' + L].y); }
 }
