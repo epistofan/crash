@@ -80,7 +80,7 @@ export const BONUS = { turbo: 4, push: 15, top: 55, jump: 8, heavy: 10, mass: 2.
 export const REPLAY = { before: 1.8, after: 2.4, every: 2, least: 5, wreck: 25, barrel: [9, 16], slow: .22, rest: .6, around: .5 };
 /* ---- взрыв разбитого соперника: size - поперечник главного клуба, м; balls - сколько клубов; life - сколько секунд горит; near - на сколько метров картинка выступает вперёд; clear - ближе скольких метров от камеры огонь исчезает и с какого расстояния виден целиком; px - точек на кадр ---- */
 export const BLAST = { size: 6.2, balls: 7, life: 1.3, near: 2.6, clear: [2.5, 6], px: 256 };
-/* ---- музыка: gain - громкость; rise и fade - секунд на вход и на затухание; from и length - где в mp3 петля, секунды: целое число тактов, по краям запас (tools/metal.py, tools/metal_menu.py) ---- */
-export const MUSIC = { race: { gain: .4, rise: 0, fade: .8, from: .1, length: 102.4 }, menu: { gain: .7, rise: 1.2, fade: .8, from: .1, length: 76.8 } };
+/* ---- музыка: gain - громкость; rise и fade - секунд на вход и на затухание; from и length - где в mp3 петля, секунды: целое число тактов, по краям запас (tools/metal.py, metal_village.py, metal_menu.py) ---- */
+export const MUSIC = { race: { gain: .4, rise: 0, fade: .8, from: .1, length: 102.4 }, village: { gain: .38, rise: 0, fade: .8, from: .1, length: 96 }, menu: { gain: .7, rise: 1.2, fade: .8, from: .1, length: 76.8 } };
 /* пиксельный режим: сколько точек по короткой стороне экрана */
 export const PIXEL_ART = 216;
