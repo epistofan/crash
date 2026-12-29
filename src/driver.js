@@ -17,7 +17,7 @@ export function makeDriver(c, { skin, suit, helmet, stripe, visor, horns }) {
   for (const i of [0, 1]) { B(ARM + i, 0, 0, 0, 1, .085, .085, suit); B(HAND + i, 0, 0, 0, .09, .09, .08, 0x1b1816); }
   // скелет в сцену не входит, нужны только его матрицы
   const L = LOOK[c.kind], G = (par, x, y, z) => { const g = new THREE.Object3D(); g.position.set(x, y, z); par?.add(g); return g; };
-  const root = G(null, L.cowl[0] - 1.02, L.cowl[1] - .36, -.36), body = G(root, 0, 0, 0), head = G(body, .02, .38, 0), wheel = G(root, .58, .27, 0), spin = G(wheel, 0, 0, 0); wheel.rotation.z = .42;
+  const root = G(null, L.cowl[0] - 1.02, L.cowl[1] - .36 + (L.sit ?? 0), -.36), body = G(root, 0, 0, 0), head = G(body, .02, .38, 0), wheel = G(root, .58, .27, 0), spin = G(wheel, 0, 0, 0); wheel.rotation.z = .42;
   const arms = [-1, 1].map(k => ({ k, m: G(root, 0, 0, 0), h: G(root, 0, 0, 0) })), bones = [root, body, head, spin, arms[0].m, arms[1].m, arms[0].h, arms[1].h], u = { value: bones.map(b => b.matrixWorld) };
   const mesh = new THREE.Mesh(mergeGeo(geo, tags), hook(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .6 }), u));
   mesh.customDepthMaterial = hook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), u); mesh.castShadow = true; mesh.frustumCulled = false; c.g.add(mesh);

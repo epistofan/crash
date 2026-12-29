@@ -17,6 +17,9 @@ export const KINDS = {
   // минивэн на основе suv: ниже, легче и быстрее, но таранит слабее. Тоже не из пробника
   van: { half: [2.58, .77, .99], cy: 1.01, wheelR: .35, wheelW: .23, axF: 1.62, axR: -1.50, track: .83, mass: 2050, power: 205, vmax: 53, grip: 1, brake: .92, steer: .58, cgY: .63, drive: .5, susp: .25, doorX: .45, rear: true,
     top: [.98, 1, 1, 1, 1, .68, .50], feel: { front: 1, rear: 1.08, lean: .95, turn: .93, hand: .95, spin: .94, gears: 5, red: 5600, pull: 1 } },
+  // фургон-«буханка»: короткая база, высокая и валкая - ложится на бок, если с газом держать руль до упора около двух секунд; короткий поворот, змейку и ручник держит. Валкость - это cgY и lean вместе, грань тонкая: см. test/yard.test.js
+  loaf: { half: [2.20, .92, .98], cy: 1.24, wheelR: .39, wheelW: .22, axF: 1.20, axR: -1.16, track: .78, mass: 1850, power: 150, vmax: 45, grip: .98, brake: .9, steer: .62, cgY: .90, drive: .5, susp: .30, doorX: .40, rear: true,
+    top: [.98, 1, 1, 1, 1, .99, .62], feel: { front: 1.02, rear: 1.06, lean: .87, turn: 1.05, hand: 1.05, spin: .94, gears: 4, red: 4800, pull: 1.05 } },
 };
 
 /* ---- что отваливается: loose - болтается, off - отрывается (смятие, м), bang - с какой силы удара (м/с) ---- */

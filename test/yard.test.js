@@ -8,7 +8,7 @@ import { qrot } from '../src/math.js';
 const DT = 1 / 120;
 function car(kind, x, z, yaw, v) { S.reset(); buildYard(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
 
-for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
   const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
   for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
     c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);
@@ -43,4 +43,11 @@ for (const seed of [1, 2, 3, 4]) test('пять минут езды ' + seed, ()
     assert.ok(air < 120 * 6, `шаг ${t}: шесть секунд без опоры, ${c.p.map(v => v.toFixed(1))}`);
   }
   assert.ok(high < 6, 'взлетела на ' + high.toFixed(1)); assert.ok(km > 2, 'проехала всего ' + km.toFixed(2));
+});
+
+/* «Батон» высокий: короткий поворот, змейку и ручник держит, от долгого поворота до упора ложится на бок и потом сам встаёт на колёса */
+test('батон: валится только в долгом повороте до упора и поднимается', () => {
+  const drive = (v, steer, hand = () => false) => { S.reset(); const c = S.makeCar('loaf', 0, [0, 0, 0], 0, v); c.sim = c.driver = c.sturdy = true; let low = 1; for (let t = 0; t < 120 * 12; t++) { const s = t < 480 ? steer(t) : 0; Object.assign(c.in, { thr: t < 480 && low > .3 ? .6 : 0, steer: s, hand: hand(t) }); S.stepWorld([c], DT); low = Math.min(low, qrot(c.q, [0, 1, 0])[1]); } return [low, qrot(c.q, [0, 1, 0])[1], c.health]; };
+  for (const v of [8, 12, 16, 20, 25, 30]) { assert.ok(drive(v, t => t < 120 ? 1 : 0)[0] > .8, 'короткий поворот ' + v); assert.ok(drive(v, t => t / 60 & 1 ? 1 : -1)[0] > .8, 'змейка ' + v); assert.ok(drive(v, t => t < 180 ? 1 : 0, t => t < 180)[0] > .8, 'ручник ' + v); }
+  const fell = [12, 14, 16, 18, 20].map(v => drive(v, () => 1)).filter(r => r[0] < .3); assert.ok(fell.length >= 3, 'падал раз: ' + fell.length); for (const [, end, health] of fell) { assert.ok(end > .9, 'не встал: ' + end); assert.ok(health > .5, 'здоровье ' + health); }
 });

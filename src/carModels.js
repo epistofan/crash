@@ -9,6 +9,7 @@ export const LOOK = {
   sedan: { hood: [2.54, .86], cowl: [1.15, 1.03], rf: [.42, 1.39], rr: [-.85, 1.40], rg: [-1.62, 1.07], deck: [-2.56, .98], doors: [[.05, 1.0], [-.92, .03]], cw: .16 },
   hatch: { hood: [1.92, .80], cowl: [.88, .98], rf: [.22, 1.33], rr: [-1.32, 1.33], rg: [-1.74, 1.0], deck: [-1.95, .93], doors: [[-.50, .76]], cw: .40, motor: 1.24, wing: true },
   van: { hood: [2.46, .97], cowl: [1.90, 1.15], rf: [.86, 1.73], rr: [-2.40, 1.74], rg: [-2.50, 1.14], deck: [-2.53, 1.04], doors: [[.16, 1.10], [-1.02, .14]], cw: .10, motor: 1.86, roof: .78, bus: true },
+  loaf: { hood: [2.10, 1.20], cowl: [1.93, 1.36], rf: [1.68, 2.08], rr: [-2.02, 2.10], rg: [-2.11, 1.36], deck: [-2.13, 1.28], doors: [[.72, 1.60], [-.98, -.06]], cw: .05, motor: 1.30, roof: .86, crown: .1, sit: .17, loaf: true },
 };
 /* stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
 export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false) {
@@ -25,9 +26,9 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
   const mid = lo + .42, hh = (L.cowl[1] - lo) / 2.2, side = (x, y) => plan(x) - .055 * ((y - mid) / hh) ** 2 + (y > mid + .1 && y < mid + .15 ? .012 : 0);
   const under = x => { let y = sill; for (const a of [s.axF, s.axR]) { const d = abs(x - a); if (d < ra) y = max(y, s.wheelR + sqrt(ra * ra - d * d)); } return y; };
   const wall = (name, x0, x1, k, nu) => patch(name, (u, v) => { const x = mix(x0, x1, u), b = under(x), t = edge(x), y = mix(b, t, v); return [x, y, k * (side(x, y) + (v < .12 && b > sill + .02 ? .02 : 0))]; }, nu, 7, (u, v) => v < .15 && under(mix(x0, x1, u)) < sill + .01 ? DK : P);
-  const dF = L.doors[0][1], dR = L.doors.at(-1)[0];
+  const dF = L.doors[0][1], dR = L.doors.at(-1)[0], gap = L.doors.length > 1 && L.doors[0][0] - L.doors[1][1];
   for (const k of [-1, 1]) {
-    wall('body', dF + .012, L.hood[0], k, 24); wall('body', L.deck[0], dR - .012, k, 26);
+    wall('body', dF + .012, L.hood[0], k, 24); wall('body', L.deck[0], dR - .012, k, 26); if (gap > .1) wall('body', L.doors[1][1] + .012, L.doors[0][0] - .012, k, 12);
     L.doors.forEach(([a, b], i) => { const n = 'p' + (4 + i * 2 + (k > 0 ? 1 : 0)); wall(n, a, b, k, 9); const hx = a + .17; quad(n, [hx - .1, edge(hx) - .12, k * (W + .005)], [hx + .1, edge(hx) - .12, k * (W + .005)], [hx + .1, edge(hx) - .08, k * W], [hx - .1, edge(hx) - .08, k * W], 1, 1, CHR); });
     const z0 = side(0, edge(0)) - .02, z1 = R, g = 'p' + (k > 0 ? 11 : 10), b = (x, z) => [x, edge(x) + .02, k * z];
     const fb = L.cowl[0] - .12, rb = L.rg[0] + L.cw + .12, ft = L.rf[0] - .10, rt = L.rr[0] + L.cw * .5 + .05;
@@ -35,11 +36,11 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     quad('body', b(L.cowl[0] + .02, z0 - .06), b(fb, z0), [ft, L.rf[1] - .03, k * z1], [L.rf[0], L.rf[1], k * (z1 - .05)], 1, 4, P);
     quad('body', b(L.rg[0] - .02, z0 - .08), b(rb, z0), [rt, L.rr[1] - .03, k * z1], [L.rr[0], L.rr[1], k * (z1 - .05)], 4, 5, P);
     quad('body', [L.rr[0], L.rr[1] + .0, k * (z1 - .05)], [L.rf[0], L.rf[1], k * (z1 - .05)], [ft, L.rf[1] - .03, k * z1], [rt, L.rr[1] - .03, k * z1], 6, 1, P);
-    if (L.doors.length > 1) quad('body', b(.0, z0 + .012), b(.08, z0 + .012), [.02, L.rf[1] - .03, k * (z1 + .012)], [-.05, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
+    if (L.doors.length > 1 && !L.loaf) quad('body', b(.0, z0 + .012), b(.08, z0 + .012), [.02, L.rf[1] - .03, k * (z1 + .012)], [-.05, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
     quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78, k * .6], [-bx + .2, .78, k * .6], 14, 3, DK);         // колёсные ниши
-    box('p' + (k > 0 ? 17 : 16), L.hood[0] + .035, L.hood[1] - .13, k * W * .70, .035, .065, .15, LMP);
-    quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, RED);
-    const sy = L.cowl[1] - .46; box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
+    if (!L.loaf) box('p' + (k > 0 ? 17 : 16), L.hood[0] + .035, L.hood[1] - .13, k * W * .70, .035, .065, .15, LMP);
+    if (!L.loaf) quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, RED);
+    const sy = L.cowl[1] - .46 + (L.sit ?? 0); box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
   }
   if (L.bus) for (const k of [-1, 1]) {          // минивэн: стойки, рельс сдвижной двери, рейлинги, высокие фонари и ещё два ряда сидений
     const z0 = side(0, edge(0)) - .02, z1 = R, x = L.doors[1][0], yr = edge(x) - .1, g = (a, h) => [a, h, k * (side(a, h) + .012)];
@@ -50,16 +51,35 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     quad('body', [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .17)], [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .055)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .035)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .13)], 1, 4, RED);
     for (const sx of [-.25, -1.35]) { const sy = L.cowl[1] - .46; box('body', sx, sy, k * .36, .24, .1, .26, SEAT); quad('body', [sx - .24, sy, k * .1], [sx - .24, sy, k * .62], [sx - .4, sy + .58, k * .58], [sx - .4, sy + .58, k * .14], 2, 3, SEAT); }
   }
+  if (L.loaf) {                                  // «буханка»: перемычки между окнами, круглые фары в ободках, поясок, водосток, лючки
+    const z0 = side(0, edge(0)) - .02, yT = L.rf[1] - .03, disc = (name, x, y, z, r, col, d = 0) => patch(name, (u, v) => { const a = u * 6.2832; return [x + d * (1 - v), y + sin(a) * r * v, z + cos(a) * r * v]; }, 12, 2, col);
+    for (const k of [-1, 1]) {
+      const h = x => edge(x) + .02, w = y => k * (mix(z0, R, (y - h(0)) / (yT - h(0))) + .014), slat = (a, e, y0, y1) => quad('body', [a, y0, w(y0)], [e, y0, w(y0)], [e, y1, w(y1)], [a, y1, w(y1)], 2, 3, P);
+      const y0 = h(0), lo2 = y0 + .07, hi2 = yT - .17; for (const [a, e] of [[-2.04, -1.86], [-1.10, -.94], [-.18, -.02], [.56, .76]]) slat(a, e, y0, yT); slat(-2.04, .74, hi2, yT); slat(-2.04, .74, y0, lo2); slat(.74, 1.56, yT - .1, yT);                       // окна меньше проёма
+      slat(1.22, 1.26, y0, yT - .1);             // форточка
+      box('body', -.18, yT + .02, k * (R + .015), 1.84, .018, .03, MET, 8);                                    // водосток
+      quad('body', [-2.1, y0 - .10, k * (side(0, y0 - .1) + .012)], [1.86, y0 - .10, k * (side(0, y0 - .1) + .012)], [1.86, y0 - .055, k * (side(0, y0 - .06) + .012)], [-2.1, y0 - .055, k * (side(0, y0 - .06) + .012)], 14, 1, CR);
+      const n = 'p' + (k > 0 ? 17 : 16), zl = k * W * .70, x = L.hood[0] + .045, y = L.hood[1] - .25; disc('body', x, y, zl, .165, CHR); disc(n, x + .012, y, zl, .13, LMP, .035); disc('body', x - .005, y + .235, zl, .055, hex(0xe0741a), .02); disc('body', x - .005, y - .24, k * W * .5, .05, LMP, .02);
+      box('body', 1.72, y0 + .22, k * (W + .13), .03, .13, .07, DK, 1); box('body', 1.72, y0 + .10, k * (W + .03), .015, .015, .09, DK, 1);                                                              // зеркала
+      quad('body', [L.deck[0] - .035, .72, k * W * .72], [L.deck[0] - .035, .72, k * W * .88], [L.deck[0] - .035, 1.08, k * W * .88], [L.deck[0] - .035, 1.08, k * W * .72], 1, 3, RED);
+      for (const sx of [-.35, -1.3]) { const sy = L.cowl[1] - .46; box('body', sx, sy, k * .4, .22, .08, .3, SEAT); quad('body', [sx - .22, sy, k * .1], [sx - .22, sy, k * .7], [sx - .32, sy + .5, k * .66], [sx - .32, sy + .5, k * .12], 2, 3, SEAT); }
+    }
+    { const back = (z0, z1, t0, t1) => { const P3 = (z, t) => [mix(L.rg[0], L.rr[0], t) - .035 - .03 * (1 - z * z), mix(L.rg[1], L.rr[1], t) + .01, z * mix(zt0, zt1, t)]; quad('body', P3(z0, t0), P3(z1, t0), P3(z1, t1), P3(z0, t1), 4, 3, P); }, zt0 = side(L.rg[0], edge(L.rg[0])) - .02, zt1 = R - .03; for (const k of [-1, 1]) back(k, k * .72, 0, 1); back(-.07, .07, 0, 1); back(-1, 1, 0, .14); back(-1, 1, .8, 1.06); }      // рамка задних окон
+    for (let i = 0; i < 5; i++) box('body', L.hood[0] + .03, L.hood[1] - .10 - i * .055, 0, .012, .014, .30, DK, 2);                                                                          // жабры
+    box('body', L.deck[0] - .03, .85, 0, .012, .40, .012, DK, 2);                                       // распашные задние двери
+    box('body', .55, L.rf[1] + .13, 0, .24, .03, .2, P, 2); for (const x of [-.3, -1.0, -1.7]) box('body', x, L.rf[1] + .08, 0, .025, .012, R * .72, P, 6);                                           // люк и рёбра крыши
+    box('body', L.cowl[0] - .10, (L.cowl[1] + L.rf[1]) / 2, 0, .02, (L.rf[1] - L.cowl[1]) / 2, .025, P, 2);                                                                                       // лобовое из двух половин
+  }
   const str = z => stripe !== null && abs(z) > .09 && abs(z) < .27 ? CR : P;
   const top = (name, x0, x1, ny, crown, zw, nu, bump) => { const nz = 18; patch(name, (u, v) => { const x = mix(x0[0], x1[0], u), k = v * 2 - 1, zz = k * (typeof zw === 'function' ? zw(x) : zw); return [x, mix(x0[1], x1[1], u) + crown * (1 - k * k) + (bump ? bump(x, zz) : 0), zz]; }, nu, nz, (u, v) => { const x = mix(x0[0], x1[0], u); return str((v * 2 - 1) * (typeof zw === 'function' ? zw(x) : zw)); }); };
   const zt = x => side(x, edge(x)) - .012;
   const scoop = L.stripe ? (x, z) => .055 * smooth(1.15, 1.25, x) * (1 - smooth(1.8, 2.1, x)) * (1 - smooth(.22, .34, abs(z))) : null;
-  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, .05, zt, 18, scoop); top('p3', L.deck, L.rg, 0, .035, zt, 11); top('body', L.rr, L.rf, 0, .035, R - .05, 9);
+  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, .05, zt, 18, scoop); top('p3', L.deck, L.rg, 0, .035, zt, 11); top('body', L.rr, L.rf, 0, L.crown ?? .035, R - .05, 9);
   const zc = side(L.cowl[0], edge(L.cowl[0])) - .09, zr = side(L.rg[0], edge(L.rg[0])) - .1, zq = R - .05;
   quad('p8', [L.cowl[0], L.cowl[1] + .02, -zc], [L.cowl[0], L.cowl[1] + .02, zc], [L.rf[0], L.rf[1], zq], [L.rf[0], L.rf[1], -zq], 8, 4, P, [.09, .05, 0]);
   quad('p9', [L.rg[0], L.rg[1] + .01, -zr], [L.rg[0], L.rg[1] + .01, zr], [L.rr[0], L.rr[1], zq], [L.rr[0], L.rr[1], -zq], 8, 4, P, [-.05, .05, 0]);
   const fz = plan(L.hood[0]) - .02, rz = plan(L.deck[0]) - .02;
-  patch('body', (u, v) => { const k = u * 2 - 1; return [L.hood[0] + .03 * (1 - k * k), mix(lo + .1, L.hood[1] - .02, v), k * fz]; }, 14, 6, (u, v) => abs(u * 2 - 1) < .56 && v > .45 && v < .92 ? (Math.floor(v * 12) & 1 ? MET : DK) : P);
+  patch('body', (u, v) => { const k = u * 2 - 1; return [L.hood[0] + .03 * (1 - k * k), mix(lo + .1, L.hood[1] - .02, v), k * fz]; }, 14, 6, (u, v) => !L.loaf && abs(u * 2 - 1) < .56 && v > .45 && v < .92 ? (Math.floor(v * 12) & 1 ? MET : DK) : P);
   patch('body', (u, v) => { const k = u * 2 - 1; return [L.deck[0] - .02 * (1 - k * k), mix(lo + .12, L.deck[1] - .02, v), k * rz]; }, 14, 6, P);
   for (const [n, x, d] of [['p0', L.hood[0], 1], ['p1', L.deck[0], -1]]) {   // бамперы загибаются за углы
     const prof = [[.0, .15], [.085, .17], [.1, .27], [.085, .37], [.0, .39]];
