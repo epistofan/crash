@@ -12,7 +12,8 @@ export { EDGE, GRID, START, TARGET, CRASH, START_ROAD } from './compose.js';
 export const NODES = {}, LINKS = {}, ROADS = [], ROUTE = [], BLOCKS = [], DECOR = [], HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [], LOOK = {};
 export const FACTORY = MAP;                    // карта из репозитория
 /* трассы в меню: key - под каким именем браузер помнит правки игрока, file - откуда карта */
-export const TRACKS = [{ name: 'Глушково', key: 'map', file: 'map.json', map: MAP, song: 'race' }, { name: 'Село', key: 'map-village', file: 'village.json', map: VILLAGE, song: 'village' }, { name: 'Завод', key: 'map-zavod', file: 'zavod.json', map: PLANT, song: 'plant' }];
+/* shot - кадр для карточки трассы: откуда камера, куда приплывёт, на что смотрит */
+export const TRACKS = [{ name: 'Глушково', key: 'map', file: 'map.json', map: MAP, song: 'race', about: 'Дворы, рынок и вечная стройка', shot: [[-50, 17, -24], [-38, 9, -8], [2, 7, 48]] }, { name: 'Село', key: 'map-village', file: 'village.json', map: VILLAGE, song: 'village', about: 'Избы, грунтовка и пруд', shot: [[-50, 14, 62], [-62, 8, 72], [-100, 2, 100]] }, { name: 'Завод', key: 'map-zavod', file: 'zavod.json', map: PLANT, song: 'plant', about: 'Сквозь цех, под кран и через градирню', shot: [[-8, 15, 162], [-28, 7, 158], [-92, 16, 108]] }];
 const live = { NODES, LINKS, ROADS, ROUTE, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, GATES: COURSE.gates };
 export function useMap(map) {
   const c = compose(map);                      // упадёт - старый город останется целым

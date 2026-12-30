@@ -41,6 +41,7 @@ import { stepRound } from './round.js';
 import { PARKED, parkedSpots } from './parked.js';
 import { initMarks, drawMarks } from './marks.js';
 import { music } from './music.js';
+import { translateSplash, endSplash, intro, startIntro, stepIntro, stopIntro, aimIntro } from './intro.js';
 import { initWheels, clearWheels, showWheels } from './wheels.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
 import { initInput, pollPad, drive, gas, clear } from './input.js';
@@ -49,8 +50,9 @@ import { hud, say, pop, showRace, showEnd, countPhysics, toggleDebug } from './h
 const store = { get(k) { try { return localStorage.getItem('crash-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('crash-' + k, v); } catch { } } };
 text.lang = store.get('lang') || ((navigator.languages || []).some(l => l.startsWith('ru')) ? 'ru' : 'en');
 const $ = q => document.querySelector(q), phone = matchMedia('(pointer:coarse)').matches;
+translateSplash(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 200); });      // дать экрану показать заставку: дальше поток занят стройкой
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#msg').textContent = text.lang === 'ru' ? 'Браузер не дал WebGL 2.' : 'This browser has no WebGL 2.'; throw e; }
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#splash').classList.add('ready'); delete $('#msg').dataset.i; $('#msg').removeAttribute('data-i'); $('#msg').textContent = text.lang === 'ru' ? 'Браузер не дал WebGL 2.' : 'This browser has no WebGL 2.'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = phone ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.info.autoReset = false;               // иначе в draw calls не попадают тени
@@ -87,11 +89,12 @@ const START_P = [START[0], 0, START[1]], round = { me, rivals, fighters, cars, p
 function setRivals(on) {                       // вне заезда соперников на улицах нет
   cars.length = 0; cars.push(me); if (on) cars.push(...rivals); cars.push(dummy); for (const c of parked) if (!c.out) cars.push(c); for (const c of rivals) c.g.visible = on;
 }
-function leave() { stopRace(); resetBonus(me); clearReplay(); document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; showRace(false); $('#end').hidden = true; }
+function leave() { stopIntro(); stopRace(); resetBonus(me); clearReplay(); document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; showRace(false); $('#end').hidden = true; }
 function run() {                               // начать заезд или бросить его
   if (building) return; if (race.on) { home(); return; }
-  reset(); lobby(false); setRivals(true); gridRivals(rivals, put); startRace(me); showRace(true);
+  const again = !$('#end').hidden; reset(); lobby(false); setRivals(true); gridRivals(rivals, put); startRace(me); showRace(true); if (!again) startIntro(TRACKS[track], rivals.length);      // после «Ещё раз» трассу уже видели
 }
+function skipIntro() { if (stopIntro()) { bank = 0; resetCamera(START[2]); } }
 function put(c, x, z, yaw, v) { resetCar(c, x, z, yaw, v); savePose(c); if (c.man) { c.man.sp = v || 0; c.man.nod = c.man.lean = 0; } c.mk?.fill(null); }
 /* меню: машина на решётке, камера кружит */
 const atHome = () => document.body.classList.contains('lobby');
@@ -164,7 +167,7 @@ function toggleSlow() { view.slow = !view.slow; view.auto = 0; $('#slow').classL
 function toggleSound() { sound.mute(!sound.on); store.set('mute', sound.on ? 0 : 1); labels(); }
 const steerMenu = d => { if (!atHome()) return false; pickCar(d); };
 initInput({ Enter: () => { if (document.activeElement?.tagName === 'BUTTON' || race.on) return false; run(); }, KeyT: ride, KeyE: use, Escape: () => { if (replay.on) unwatch(); else if ($('#home').classList.contains('painting')) painting(false); else home(); }, KeyP: togglePixels,
-  ArrowLeft: () => steerMenu(-1), ArrowRight: () => steerMenu(1), PadLeft: () => steerMenu(-1), PadRight: () => steerMenu(1), PadA: () => { if (replay.on) unwatch(); else if (atHome() || !$('#end').hidden) run(); }, Start: () => atHome() || !$('#end').hidden ? run() : home(),
+  ArrowLeft: () => steerMenu(-1), ArrowRight: () => steerMenu(1), PadLeft: () => steerMenu(-1), PadRight: () => steerMenu(1), PadA: () => { if (intro.on) skipIntro(); else if (replay.on) unwatch(); else if (atHome() || !$('#end').hidden) run(); }, Start: () => atHome() || !$('#end').hidden ? run() : home(),
   F2: edit, KeyR: fix, KeyQ: toggleSlow, KeyM: toggleSound, Digit1: () => test(60), Digit2: () => test(110), Digit3: () => test(160), F3: toggleDebug });
 const closeMenu = () => { $('#menu').hidden = true; $('#more').setAttribute('aria-expanded', false); };
 const click = (q, f) => document.querySelectorAll(q).forEach(b => b.addEventListener('click', () => { f(b); b.blur(); }));
@@ -172,7 +175,7 @@ click('#reset', () => { closeMenu(); ride(); }); click('.home', home); click('#g
 click('.edit', () => { closeMenu(); edit(); }); click('#more', b => b.setAttribute('aria-expanded', !($('#menu').hidden = !$('#menu').hidden))); click('[data-t]', b => { closeMenu(); test(+b.dataset.t); });
 for (const t of ['pointerdown', 'pointerup', 'keydown']) addEventListener(t, () => sound.start(), true);
 document.addEventListener('visibilitychange', () => sound.sleep(document.hidden));
-watchPointer(renderer.domElement);
+watchPointer(renderer.domElement); $('#intro').addEventListener('pointerdown', skipIntro); addEventListener('keydown', e => { if (intro.on && !e.repeat && e.code !== 'Escape') skipIntro(); }, true);
 
 /* ---- что видно и слышно от удара ---- */
 function react(e) {
@@ -276,17 +279,18 @@ function watchSpeed(ms) {                      // не успеваем - рис
 function draw(dt, k) {
   resetPool(); clearWheels();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawWood(); drawBarrels(); drawBonus(); follow(me, dt); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawWood(); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
   if (editing) { requestAnimationFrame(frame); return; }
   const dt = min(.05, (t - prev) / 1000 || 0); watchSpeed(min(100, t - prev)); prev = t; if (view.auto > 0) view.auto -= dt;
   pollPad(); if (atHome()) { view.orbit += dt * .3; view.idle = 0; }
-  let k = 1; if (replay.on) k = tape(dt); else if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
-  if (!replay.on && $('#end').hidden) k = bank / DT;
+  if (stepIntro(dt)) { bank = 0; resetCamera(START[2]); }
+  let k = 1; if (intro.on) stepFx(dt); else if (replay.on) k = tape(dt); else if ($('#end').hidden) bank += dt * rate(); while (bank >= DT) { tick(); bank -= DT; } countPhysics(phys); phys = 0;                 // после долгой паузы не навёрстываем больше 0,05 с
+  if (!intro.on && !replay.on && $('#end').hidden) k = bank / DT;
   draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? TRACKS[track].song : atHome() ? 'menu' : null, TRACKS[track].song);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
-if (store.get('mute') === '1') sound.mute(false); speak(); home(); $('#msg').remove(); requestAnimationFrame(frame);
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { intro, edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (store.get('mute') === '1') sound.mute(false); speak(); home(); requestAnimationFrame(frame); endSplash();
