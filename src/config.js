@@ -20,9 +20,9 @@ export const KINDS = {
   // фургон-«буханка»: короткая база, высокая и валкая - ложится на бок, если с газом держать руль до упора около двух секунд; короткий поворот, змейку и ручник держит. Валкость - это cgY и lean вместе, грань тонкая: см. test/yard.test.js
   loaf: { half: [2.20, .92, .98], cy: 1.24, wheelR: .39, wheelW: .22, axF: 1.20, axR: -1.16, track: .78, mass: 1850, power: 150, vmax: 45, grip: .98, brake: .9, steer: .62, cgY: .90, drive: .5, susp: .30, doorX: .40, rear: true,
     top: [.98, 1, 1, 1, 1, .99, .62], feel: { front: 1.02, rear: 1.06, lean: .87, turn: 1.05, hand: 1.05, spin: .94, gears: 4, red: 4800, pull: 1.05 } },
-  // пикап на раме suv: колёса больше, кузов поднят, ход подвески длиннее. Легче Зубра и таранит слабее; mud - зубастые шины
-  pickup: { half: [2.52, .81, 1.02], cy: 1.23, wheelR: .50, wheelW: .33, axF: 1.62, axR: -1.50, track: .90, mass: 2250, power: 225, vmax: 51, grip: .98, brake: .88, steer: .57, cgY: .80, drive: .5, susp: .36, doorX: .35, rear: false, mud: true,
-    top: [.73, .73, .84, 1, .92, .64, .57], feel: { front: .99, rear: 1.07, lean: .97, turn: .9, hand: .95, spin: .96, gears: 5, red: 5200, pull: 1 } },
+  // пикап на раме suv: колёса больше, кузов высоко поднят (лифт), ход подвески длиннее. Легче Зубра и таранит слабее; mud - зубастые шины
+  pickup: { half: [2.52, .81, 1.02], cy: 1.45, wheelR: .50, wheelW: .33, axF: 1.62, axR: -1.50, track: .95, mass: 2250, power: 225, vmax: 51, grip: .98, brake: .88, steer: .57, cgY: .80, drive: .5, susp: .38, doorX: .35, rear: false, mud: true,
+    top: [.73, .73, .84, 1, .92, .64, .57], feel: { front: .99, rear: 1.07, lean: .85, turn: .9, hand: .95, spin: .96, gears: 5, red: 5200, pull: 1 } },
   // большой седан 50-х: мягкий и неторопливый, зато железо толстое (frail меньше единицы)
   retro: { half: [2.42, .67, .95], cy: .93, wheelR: .35, wheelW: .21, axF: 1.40, axR: -1.30, track: .79, mass: 1820, power: 150, vmax: 48, grip: .98, brake: .88, steer: .58, cgY: .56, drive: 0, susp: .28, doorX: .20, rear: true, frail: .7, cap: true,
     top: [.52, .66, .97, 1, .82, .66, .58], feel: { front: 1.02, rear: 1.05, lean: .95, turn: .85, hand: 1.05, spin: .94, gears: 3, red: 4600, pull: 1 } },

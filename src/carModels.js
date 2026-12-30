@@ -16,7 +16,7 @@ export const LOOK = {
   hatch: { hood: [1.92, .80], cowl: [.88, .98], rf: [.22, 1.33], rr: [-1.32, 1.33], rg: [-1.74, 1.0], deck: [-1.95, .93], doors: [[-.50, .76]], cw: .40, motor: 1.24, wing: true },
   van: { hood: [2.46, .97], cowl: [1.90, 1.15], rf: [.86, 1.73], rr: [-2.40, 1.74], rg: [-2.50, 1.14], deck: [-2.53, 1.04], doors: [[.16, 1.10], [-1.02, .14]], cw: .10, motor: 1.86, roof: .78, bus: true },
   loaf: { hood: [2.10, 1.20], cowl: [1.93, 1.36], rf: [1.68, 2.08], rr: [-2.02, 2.10], rg: [-2.11, 1.36], deck: [-2.13, 1.28], doors: [[.72, 1.60], [-.98, -.06]], cw: .05, motor: 1.30, roof: .86, crown: .1, sit: .17, loaf: true },
-  pickup: { hood: [2.42, 1.34], cowl: [1.30, 1.47], rf: [.74, 2.0], rr: [-.36, 2.02], rg: [-.50, 1.45], deck: [-2.44, 1.60], doors: [[-.10, .94]], cw: .08, roof: .74, lift: .17, bed: -.62, stripe: true },          // bed - где начинается открытый кузов, его рисует pickup.js
+  pickup: { hood: [2.42, 1.56], cowl: [1.30, 1.69], rf: [.74, 2.22], rr: [-.36, 2.24], rg: [-.50, 1.67], deck: [-2.44, 1.82], doors: [[-.10, .94]], cw: .08, roof: .74, lift: .39, arch: .22, bed: -.62, stripe: true },          // arch - насколько арки выше колёс, bed - где начинается открытый кузов, его рисует pickup.js
   retro: { hood: [2.24, .99], cowl: [.96, 1.09], rf: [.50, 1.54], rr: [-.74, 1.55], rg: [-1.32, 1.08], deck: [-2.26, .93], doors: [[.02, .90], [-.90, 0]], cw: .12, motor: 1.42, roof: .72, crown: .085, bulge: .13, retro: true },
   buggy: { cowl: [.74, .95], rg: [-.95, .95], sit: -.05, sitZ: -.25, own: buildBuggy },                          // own - кузов рисует свой файл, здесь только петли деталей и место водителя
   wedge: { cowl: [.80, .82], rg: [-.62, .90], sit: .02, own: buildWedge },
@@ -36,7 +36,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
   const ra = s.wheelR + .075, sill = lo + .07;
   const plan = x => W - .13 * sat((abs(x) - bx * .66) / (bx * .34)) ** 2;
   const mid = lo + .42, hh = (L.cowl[1] - lo) / 2.2, side = (x, y) => plan(x) - (L.bed ? .03 : .055) * ((y - mid) / hh) ** 2 + (y > mid + .1 && y < mid + .15 ? .012 : 0);
-  const under = x => { let y = sill; for (const a of [s.axF, s.axR]) { const d = abs(x - a); if (d < ra) y = max(y, s.wheelR + sqrt(ra * ra - d * d)); } return y; };
+  const under = x => { let y = sill; for (const a of [s.axF, s.axR]) { const d = abs(x - a); if (d < ra) y = max(y, s.wheelR + (L.arch ?? 0) + sqrt(ra * ra - d * d)); } return y; };
   const wall = (name, x0, x1, k, nu) => patch(name, (u, v) => { const x = mix(x0, x1, u), b = under(x), t = edge(x), y = mix(b, t, v); return [x, y, k * (side(x, y) + (v < .12 && b > sill + .02 ? .02 : 0))]; }, nu, 7, (u, v) => v < .15 && under(mix(x0, x1, u)) < sill + .01 ? DK : P);
   const dF = L.doors[0][1], dR = L.doors.at(-1)[0], gap = L.doors.length > 1 && L.doors[0][0] - L.doors[1][1];
   for (const k of [-1, 1]) {
@@ -49,7 +49,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     quad('body', b(L.rg[0] - .02, z0 - .08), b(rb, z0), [rt, L.rr[1] - .03, k * z1], [L.rr[0], L.rr[1], k * (z1 - .05)], 4, 5, P);
     quad('body', [L.rr[0], L.rr[1] + .0, k * (z1 - .05)], [L.rf[0], L.rf[1], k * (z1 - .05)], [ft, L.rf[1] - .03, k * z1], [rt, L.rr[1] - .03, k * z1], 6, 1, P);
     if (L.doors.length > 1 && !L.loaf) quad('body', b(.0, z0 + .012), b(.08, z0 + .012), [.02, L.rf[1] - .03, k * (z1 + .012)], [-.05, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
-    quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78 + up, k * .6], [-bx + .2, .78 + up, k * .6], 14, 3, DK);         // колёсные ниши
+    quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78 + up + (L.arch ?? 0) / 2, k * .6], [-bx + .2, .78 + up + (L.arch ?? 0) / 2, k * .6], 14, 3, DK);         // колёсные ниши
     if (!L.loaf && !L.retro) box('p' + (k > 0 ? 17 : 16), L.hood[0] + .035, L.hood[1] - .13, k * W * .70, .035, .065, .15, LMP);
     if (!L.loaf && !L.retro && !L.bed) quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, STOP);
     const sy = L.cowl[1] - .46 + (L.sit ?? 0); box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
