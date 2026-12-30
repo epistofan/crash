@@ -206,6 +206,11 @@ function snapped(p, c, v) {                    // снесли фонарь, б�
     if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 8, paint: 0xb3362c }); return;
   }
   if (p.bench) { const at = breakWood(scene, p, c), g = min(1, 12 / heard(at[0], at[2])); sound.wood(g); if (c === me) view.shake = max(view.shake, min(.4, v / 45)); return; }
+  if (p.pole !== 'lamp') {                      // светофор и знак отлетают
+    const at = [p.a[0], .6, p.a[2]], head = [p.b[0], p.b[1] - .7, p.b[2]], g = min(1, 10 / heard(at[0], at[2])), light = p.pole === 'lights'; spray(at, c.v, light ? 14 : 9); burst(at, mul(c.v, .5), 4, 0x6d7072, 2.2, .04); sound.clank(g);
+    if (light) { spray(head, mul(c.v, .5), 26, 1, 4, .7); for (const col of [0xff2412, 0xffab10, 0x1cf06a]) burst(head, mul(c.v, .5), 5, col, 2.4, .07, .3); sound.post(g * .8); sound.glass(g * .6); } else sound.post(g * .45);
+    if (c === me) view.shake = max(view.shake, min(light ? .35 : .2, v / 60)); return;
+  }
   const at = [p.a[0], .5, p.a[2]], top = [p.b[0], p.b[1] - .2, p.b[2]]; spray(at, c.v, 14); burst(at, mul(c.v, .5), 7, 0x4c4a48, 2.4, .05); burst(top, mul(c.v, .1), 10, 0xfff3d0, 1.6, .05); puff(at, c.v, .2, 1, .5, .4);
   const g = min(1, 10 / heard(at[0], at[2])); sound.post(g); sound.glass(g * .5); if (c === me) view.shake = max(view.shake, min(.5, v / 40));
 }

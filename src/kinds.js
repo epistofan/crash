@@ -21,6 +21,8 @@ export const GROUND = { yard: 'двор с газонами', grass: 'трава
 
 /* двускатная крыша: скаты поднимаются от свесов к коньку вдоль фасада */
 const gable = (L, w, d, h, up, mat) => { for (const s of [-1, 1]) L.slope(0, s * d / 4, d / 4, w / 2, -s * PI / 2, h, h + .12, h + up, mat); };
+/* номер - поле kind у знака и клетка картинки в signMesh.js */
+export const ROAD_SIGNS = ['главная дорога', 'уступи дорогу', 'стоп', 'въезд запрещён', 'не быстрее 60', 'поворот направо', 'поворот налево', 'переход', 'лось', 'переезд', 'зомби'];
 const HUTS = ['голубая', 'жёлтая', 'зелёная', 'бурая', 'серая', 'рыжая'], ROOFS = ['шифер', 'красная', 'синяя', 'бурая'];
 /* n - имя, g - раздел, w и d - размер новой вещи; rect - прямоугольник, его тянут за углы (fix: 'd' - глубина не меняется); c - цвет в редакторе, p - остальные поля */
 export const KINDS = {
@@ -114,6 +116,8 @@ export const KINDS = {
   container: { n: 'Контейнер', g: 'thing', w: 6, d: 2.5, c: '#9c3f2c', p: [list('mat', 'Цвет', 'boxRed', [['boxRed', 'красный'], ['boxBlue', 'синий'], ['boxGreen', 'зелёный']])], build(L, o) { L.box(0, 0, 3, 1.25, 0, 2.6, o.mat); } },
   booth: { n: 'Телефон', g: 'thing', w: 1.02, d: 1.02, c: '#b3362c', late: true, p: [] },
   lamp: { n: 'Фонарь', g: 'thing', w: .9, d: .9, c: '#f2d58a', p: [], build(L) { L.box(0, 0, .13, .13, 0, 6.4, 'lamp', PI / 2, L.solid, 'cyl'); } },
+  lights: { n: 'Светофор', g: 'thing', w: .9, d: .9, c: '#3f9a52', late: true, p: [] },
+  sign: { n: 'Дорожный знак', g: 'thing', w: .9, d: .9, c: '#2f5fae', late: true, p: [list('kind', 'Какой', 0, ROAD_SIGNS.map((n, i) => [i, n]))] },
   logs: { n: 'Брёвна', g: 'thing', w: 6.2, d: 3, c: '#8a6a44', p: [num('n', 'Рядов', 4, 2, 6)], build(L, o) { L.thing('logs', o.n); L.part('box', 0, 0, 3.1, (o.n + 1) * .3, .5 + o.n * .45); } },
   boards: { n: 'Доски', g: 'thing', w: 4.4, d: 1.9, c: '#d9b98a', p: [], build: thing('boards', '', ['box', 0, 0, 2.2, .95, 1.5]) },
   lorry: { n: 'Лесовоз', g: 'thing', w: 2.4, d: 9.8, c: '#3d5f7a', p: [], build: thing('lorry', '', ['box', 0, -.3, 1.2, 4.9, 2.7]) },
