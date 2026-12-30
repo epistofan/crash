@@ -30,6 +30,7 @@ import { blast } from './blast.js';
 import { sound } from './audio.js';
 import { posts, booths, benches, barrels, initPosts, standPosts } from './posts.js';
 import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
+import { initToiletMesh, drawToilets, breakToilet } from './toiletMesh.js';
 import { initBoothMesh, drawBooths, breakBooth } from './boothMesh.js';
 import { initWoodMesh, drawWood, breakWood } from './woodMesh.js';
 import { initBarrelMesh, drawBarrels, burstBarrel } from './barrelMesh.js';
@@ -72,7 +73,7 @@ initWheels(scene); initFx(scene, renderer); initFlares(scene); initGarage(scene,
 let town = null, editing = false, track = 0;     // track - номер трассы; own у трассы - правки игрока из редактора, null - карта из репозитория
 function setTown() {
   if (town) { scene.remove(town); town.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); }
-  scene.add(town = new THREE.Group()); clearWorld(); buildTown(town); buildCity(); buildNav(); initMarks(town); initPosts(); initBonus(); initBonusMesh(town); initPostMesh(town); initBoothMesh(town); initWoodMesh(town); initBarrelMesh(town);
+  scene.add(town = new THREE.Group()); clearWorld(); buildTown(town); buildCity(); buildNav(); initMarks(town); initPosts(); initBonus(); initBonusMesh(town); initPostMesh(town); initBoothMesh(town); initWoodMesh(town); initToiletMesh(town); initBarrelMesh(town);
 }
 for (const t of TRACKS) { t.own = null; try { const s = store.get(t.key); if (s) t.own = readMap(s); } catch { } }
 function loadTrack(n) { const t = TRACKS[n]; track = n; try { useMap(t.own || t.map); } catch { t.own = null; useMap(t.map); } }
@@ -205,6 +206,10 @@ function snapped(p, c, v) {                    // снесли фонарь, б�
     const at = breakBooth(scene, p, c), g = min(1, 14 / heard(at[0], at[2])); sound.post(g); sound.glass(g); sound.crash(8 * g); if (c === me) view.shake = max(view.shake, min(.6, v / 30));
     if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 8, paint: 0xb3362c }); return;
   }
+  if (p.toilet) {                               // доски, газетки и то, что было внизу
+    const at = breakToilet(scene, p, c), g = min(1, 14 / heard(at[0], at[2])); sound.wood(g); sound.flop(g); if (c === me) view.shake = max(view.shake, min(.5, v / 35));
+    if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 7, paint: 0x7a5a3a }); return;
+  }
   if (p.bench) { const at = breakWood(scene, p, c), g = min(1, 12 / heard(at[0], at[2])); sound.wood(g); if (c === me) view.shake = max(view.shake, min(.4, v / 45)); return; }
   if (p.pole !== 'lamp') {                      // светофор и знак отлетают
     const at = [p.a[0], .6, p.a[2]], head = [p.b[0], p.b[1] - .7, p.b[2]], g = min(1, 10 / heard(at[0], at[2])), light = p.pole === 'lights'; spray(at, c.v, light ? 14 : 9); burst(at, mul(c.v, .5), 4, 0x6d7072, 2.2, .04); sound.clank(g);
@@ -286,7 +291,7 @@ function watchSpeed(ms) {                      // не успеваем - рис
 function draw(dt, k) {
   resetPool(); clearWheels(); clearFlares();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(); drawWood(); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(); drawWood(); drawToilets(cam); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {

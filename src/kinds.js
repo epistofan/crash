@@ -25,6 +25,8 @@ const gable = (L, w, d, h, up, mat) => { for (const s of [-1, 1]) L.slope(0, s *
 export const ROAD_SIGNS = ['главная дорога', 'уступи дорогу', 'стоп', 'въезд запрещён', 'не быстрее 60', 'поворот направо', 'поворот налево', 'переход', 'лось', 'переезд', 'зомби'];
 const HUTS = ['голубая', 'жёлтая', 'зелёная', 'бурая', 'серая', 'рыжая'], ROOFS = ['шифер', 'красная', 'синяя', 'бурая'];
 /* n - имя, g - раздел, w и d - размер новой вещи; rect - прямоугольник, его тянут за углы (fix: 'd' - глубина не меняется); c - цвет в редакторе, p - остальные поля */
+/* сортиры: вид, полуширина и полуглубина; рисует toiletMesh.js в том же порядке */
+export const TOILETS = [['скворечник', .62, .66], ['шалаш', .92, .66], ['домик', .7, .72]];
 export const KINDS = {
   panel: { n: 'Пятиэтажка', g: 'home', rect: true, w: 45, d: 12, min: 6, c: '#8d8a85', p: [list('floors', 'Этажей', 5, [[5, '5'], [9, '9']]), list('wall', 'Цвет', 0, WALLS.map((_, i) => [i, ['бежевый', 'голубой', 'жёлтый', 'розовый'][i]])), list('arch', 'Арка внизу', 0, [[0, 'нет'], [1, 'да']])],
     build(L, o) {
@@ -128,6 +130,7 @@ export const KINDS = {
   marketgate: { n: 'Вывеска рынка', g: 'thing', w: 14.4, d: .8, c: '#2f5a6e', p: [], build(L) { for (const u of [-7, 7]) L.box(u, 0, .16, .16, 0, 5, 'steel', 0, L.solid, 'cyl'); for (const s of [-1, 1]) L.sign('РЫНОК', 0, 4.4, s * .2, s < 0 ? PI : 0, 13.6, 1.5, '#2f5a6e', '#f6ecd6'); } },
   monument: { n: 'Памятник', g: 'thing', w: 10, d: 10, round: true, c: '#8e8a80', p: [], build(L) { L.box(0, 0, 5, 5, 0, .8, 'concrete', 0, L.solid, 'cyl'); L.thing('monument', 0); L.part('box', 0, 0, 1.4, 1.4, 8); } },
   bench: { n: 'Скамейка', g: 'thing', w: 1.8, d: .6, c: '#7a5a3a', p: [], build(L) { L.box(0, 0, .9, .3, 0, .5, 'bench'); } },
+  toilet: { n: 'Сортир', g: 'thing', w: 1.9, d: 1.6, c: '#8c6a44', late: true, p: [list('kind', 'Какой', 0, TOILETS.map(([n], i) => [i, n]))] },
   flowers: { n: 'Клумба', g: 'thing', w: 4.6, d: 4.6, round: true, c: '#c84a7a', p: [], build(L) { L.thing('flowers', 2.2); L.part('cyl', 0, 0, 2.3, 2.3, .25); } },
   garden: { n: 'Огород', g: 'thing', w: 8.4, d: 6.4, c: '#5f7a36', soft: true, p: [], build: thing('garden', '') },
   hay: { n: 'Стог', g: 'thing', w: 3, d: 3, round: true, c: '#c9a852', p: [], build(L) { L.thing('hay', 1); L.part('cyl', 0, 0, 1.1, 1.1, 2.2); } }, // твёрдое уже сена: машина задевает край и мнёт его, а не бьётся о воздух

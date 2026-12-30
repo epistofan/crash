@@ -33,4 +33,4 @@ export function nearestRoad(x, z) {
 }
 /* вода под точкой: мост над речкой не в счёт. Работает после buildCity() */
 export const inWater = (x, z) => soaked(x, z, -LEVEL);
-export function buildCity() { setWater(PATCHES); for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat, kind] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.light = mat === 'lights' || mat === 'sign'; s.lamp = mat === 'lamp' || s.light; s.pole = s.lamp ? mat : null; s.sign = kind; s.booth = mat === 'booth'; s.picket = mat === 'picket'; s.bench = mat === 'bench' || s.picket; s.barrel = mat === 'barrel'; s.deck = yb < .1; } }
+export function buildCity() { setWater(PATCHES); for (const [t, cx, cz, hx, hz, a, y0, ya, yb, mat, kind] of BLOCKS) { const s = solid(t, cx, cz, hx, hz, a, y0, ya, yb); s.light = mat === 'lights' || mat === 'sign'; s.lamp = mat === 'lamp' || s.light; s.pole = s.lamp ? mat : null; s.sign = s.light ? kind : undefined; s.kind = kind; s.booth = mat === 'booth'; s.picket = mat === 'picket'; s.toilet = mat === 'toilet'; s.bench = mat === 'bench' || s.picket || s.toilet; s.barrel = mat === 'barrel'; s.deck = yb < .1; } }

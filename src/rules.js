@@ -60,7 +60,7 @@ export function killed(p, c) {
   NEWS.push({ t: 'pop', text: `${T(how)}${race.combo > 1 ? 'x' + race.combo + ' ' : ''}+${pts}${race.on ? ` +${sec(t)} ${T('с')}` : ''}` });
 }
 /* игрок снёс столб, будку, скамейку или бочку; kind - ключ в SMASH. Снесённое подряд показываем одной суммой, надпись про зомби важнее и не затирается */
-const SMASHED = { post: 'Столб: ', lights: 'Светофор: ', sign: 'Знак: ', booth: 'Будка: ', bench: 'Скамейка: ', fence: 'Забор: ', barrel: 'Бочка: ' };
+const SMASHED = { post: 'Столб: ', lights: 'Светофор: ', sign: 'Знак: ', booth: 'Будка: ', bench: 'Скамейка: ', fence: 'Забор: ', toilet: 'Сортир: ', barrel: 'Бочка: ' };
 export function smashed(kind) {
   if (!race.on || race.held) return;
   const { time, pts } = SMASH[kind]; race.t += time; race.pts += pts;

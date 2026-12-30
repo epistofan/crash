@@ -156,7 +156,7 @@ function freeCells() {
   const free = new Uint8Array(SIDE * SIDE).fill(1), R = 1.5;
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
     const x = i - SIDE / 2, z = j - SIDE / 2; if (abs(x) > EDGE - R || abs(z) > EDGE - R || soaked(x, z) || soaked(x + 1, z) || soaked(x - 1, z) || soaked(x, z + 1) || soaked(x, z - 1)) { free[i * SIDE + j] = 0; continue; }
-    for (const s of solids) if (s.y0 < 2 && !s.picket && !s.light && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
+    for (const s of solids) if (s.y0 < 2 && !s.picket && !s.toilet && !s.light && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
   }
   return free;
 }

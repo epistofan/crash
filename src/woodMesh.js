@@ -20,7 +20,7 @@ let sets, mat;                                 // [вид, вещи, сетка,
 export function initWoodMesh(scene) {
   mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   sets = Object.entries(KINDS).flatMap(([name, K]) => {
-    const list = benches.filter(b => (name === 'picket') === !!b.picket); if (!list.length) return [];
+    const list = benches.filter(b => !b.toilet && (name === 'picket') === !!b.picket); if (!list.length) return [];
     const mesh = new THREE.InstancedMesh(geoOf(K.pieces.flatMap(p => p.boxes)), mat, list.length); mesh.castShadow = mesh.receiveShadow = true;
     const parts = K.pieces.map(({ out, boxes }) => { const geo = geoOf(boxes); geo.computeBoundingBox(); const mid = geo.boundingBox.getCenter(new V3()), half = geo.boundingBox.getSize(new V3()).multiplyScalar(.5).toArray(); geo.translate(-mid.x, -mid.y, -mid.z); return { geo, mid, half, out }; });
     const set = { K, list, mesh, parts }; list.forEach((b, i) => { const s = solids[b.id]; b.at = new THREE.Matrix4().makeRotationY(-s.a).setPosition(s.cx, 0, s.cz); b.parts = []; b.shown = null; b.set = set; mesh.setMatrixAt(i, b.at); });
