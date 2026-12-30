@@ -13,7 +13,7 @@ function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElemen
 const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,240,215,${a})`; g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4)); } };
 
 /* ---- материалы: цвет в вершинах, рисунок стен считает шейдер, текстур нет ---- */
-const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4;              // MASONRY - окна, а между ними кладка
+const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4;              // MASONRY - окна в светлых рамах, а между ними кладка
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
   lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], brickwork: [0x9c3d2a, MASONRY], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
@@ -33,6 +33,9 @@ function paintWalls(mat) {
   else if(k>1.5&&k<2.5){float d=fract((vF.x+vF.y)*.55);float e=min(.3,(w.x+w.y)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.022,.012),band(d,.25,.75,e));}
   else if(k>.5&&vF.w<900.){float h=rnd2(i),lo=step(vF.y,1.);float a=band(c.x,mix(.27,.14,lo),mix(.73,.86,lo),w.x)*band(c.y,mix(.3,.12,lo),mix(.8,.74,lo),w.y);
     vec3 g=h>.93?vec3(.34,.2,.1):h>.86?vec3(.55,.42,.2):mix(vec3(.03,.036,.042),vec3(.09,.11,.12),h);
+    if(k>3.5){vec2 A=vec2(mix(.27,.14,lo),mix(.3,.12,lo)),B=vec2(mix(.73,.86,lo),mix(.8,.74,lo)),M=vec2(.5,mix(A.y,B.y,.68));      // светлая рама: коробка, стойка и форточки
+      float pane=(band(c.x,A.x+.035,M.x-.015,w.x)+band(c.x,M.x+.015,B.x-.035,w.x))*(band(c.y,A.y+.035,M.y-.015,w.y)+band(c.y,M.y+.015,B.y-.035,w.y));
+      g=mix(vec3(.72,.69,.61),g,mix(pane,.72,smoothstep(.04,.16,max(w.x,w.y))));}
     a=mix(a,.24,smoothstep(.35,.9,max(w.x,w.y)));diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.06*step(.5,rnd2(i.yy))),g,a);}
   diffuseColor.rgb*=mix(.66,1.,smoothstep(0.,2.2,vF.w)); }`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(.17,.155,.135),vec3(.30,.32,.33),vUpN.y*.5+.5);');
   };
