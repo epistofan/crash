@@ -110,7 +110,7 @@ function buildBlocks(scene) {
 }
 /* ---- земля: один меш, слои с шагом 1 см ---- */
 function buildGround(scene) {
-  const { village } = LOOK, P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
+  const { village } = LOOK, P = pen(), Z = [0, 0, 0, 0], F = [Z, Z, Z, Z], Y = { lot: -.05, kerb: -.04, road: -.03, rut: -.025, square: -.02, mark: -.008 }, C = h => new THREE.Color(h);
   const poly = (y, col, a, b, c, d) => P.quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], F, col);                     // вершины против часовой, если смотреть сверху
   const rect = (x, z, hx, hz, a, y, col) => { const q = (u, v) => [x + u * cos(a) - v * sin(a), z + u * sin(a) + v * cos(a)]; poly(y, col, q(-hx, hz), q(hx, hz), q(hx, -hz), q(-hx, -hz)); };
   const PAVE = C(0x91887a), ROAD = C(0x5a5854), KERB = C(0xb3a996), WHITE = C(0xd9cfba), YELLOW = C(0xcf9f34), INK = C(0x2a221e), DIRT = C(0x857762), TILE = C(0xa79c88), TILE2 = C(0x8d8073), YARD = C(0x7b7568);
@@ -130,11 +130,13 @@ function buildGround(scene) {
   });
   const { wide, narrow, from, to } = START_ROAD;
   for (const g of [.35, 0]) { const y = g ? Y.kerb : Y.road, col = village ? g ? MUD : SOIL : g ? KERB : ROAD; poly(y, col, [-174, wide + g], [from, wide + g], [from, -wide - g], [-174, -wide - g]); poly(y, col, [from, wide + g], [to, narrow + g], [to, -narrow - g], [from, -wide - g]); }
+  const paved = village ? [] : ROADS.filter(r => r[3] !== 'dirt' && r[3] !== 'square').map(([a, b, w]) => [...NODES[a], ...NODES[b], w / 2 + 1.2]), onRoad = (x, z) => paved.some(([ax, az, bx, bz, r]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return hypot(x - ax - dx * t, z - az - dz * t) < r; });
   for (const [a, b, width, kind] of ROADS) {
     const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, yaw = atan2(uz, ux), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = width / 2, p = t => [ax + ux * t, az + uz * t];
     if (kind === 'square') { rect(mx, mz, l / 2, 2.6, yaw, Y.square, TILE2); continue; }
     if (kind === 'dirt' || village) {
-      if (kind === 'start') { for (const s of [-3.7, -1.5, 1.5, 3.7]) for (let t = 32; t < l; t += 3) rect(ax + t, s, 1.6, .4, 0, Y.square, RUT); continue; } rect(mx, mz, l / 2, h - .4, yaw, Y.kerb - .004, SOIL); for (const q of [NODES[a], NODES[b]]) if (village || LINKS[q === NODES[a] ? a : b].every(k => k.width < 12)) disc(...q, h - .4, Y.kerb - .004, SOIL); for (const s of kind ? [-1.1, 1.1] : [-3.6, -1.4, 1.4, 3.6]) for (let t = 0; t < l; t += 3) rect(...p(t + 1.5).map((v, i) => v + (i ? ux : -uz) * s * (1 + sin(t + s) * .1)), 1.6, .42, yaw, Y.road, RUT); if (kind) for (let t = 2; t < l; t += 2.3) rect(...p(t).map((v, i) => v + (i ? ux : -uz) * rnd(-.3, .3)), rnd(.5, 1.2), rnd(.15, .4), yaw, Y.road, VERGE); continue; }
+      if (kind === 'start') { for (const s of [-3.7, -1.5, 1.5, 3.7]) for (let t = 32; t < l; t += 3) rect(ax + t, s, 1.6, .4, 0, Y.square, RUT); continue; } rect(mx, mz, l / 2, h - .4, yaw, Y.kerb - .004, SOIL); for (const q of [NODES[a], NODES[b]]) if (village || LINKS[q === NODES[a] ? a : b].every(k => k.width < 12)) disc(...q, h - .4, Y.kerb - .004, SOIL); for (const s of kind ? [-1.1, 1.1] : [-3.6, -1.4, 1.4, 3.6]) for (let t = 0; t < l; t += 3) rect(...p(t + 1.5).map((v, i) => v + (i ? ux : -uz) * s * (1 + sin(t + s) * .1)), 1.6, .42, yaw, Y.rut, RUT); if (kind) for (let t = 2; t < l; t += 2.3) { const c = p(t).map((v, i) => v + (i ? ux : -uz) * rnd(-.3, .3)), hx = rnd(.5, 1.2), hz = rnd(.15, .4); if (!onRoad(...c)) rect(...c, hx, hz, yaw, Y.rut, VERGE); }      // колеи с грунтовки тянутся поверх асфальта, трава на нём не растёт
+      continue; }
     // асфальт
     rect(mx, mz, l / 2, h + .35, yaw, Y.kerb, KERB); rect(mx, mz, l / 2, h, yaw, Y.road, ROAD); for (const [x, z] of [NODES[a], NODES[b]]) { disc(x, z, h + .35, Y.kerb, KERB); disc(x, z, h, Y.road, ROAD); }
     for (let t = kind ? 30 : 15; t < l - 14; t += 7) rect(...p(t), 1.5, .09, yaw, Y.mark, kind ? YELLOW : WHITE);
