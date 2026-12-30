@@ -4,6 +4,7 @@ import { KINDS } from './config.js';
 import { buildBuggy } from './buggy.js';
 import { buildHotrod } from './hotrod.js';
 import { buildWedge } from './wedge.js';
+import { buildBed, FLOOR } from './pickup.js';
 import { drawNumber } from './number.js';
 import { TAIL } from './tail.js';
 import { abs, min, max, sqrt, sin, cos, sat, mix, smooth, add, mul } from './math.js';
@@ -15,6 +16,7 @@ export const LOOK = {
   hatch: { hood: [1.92, .80], cowl: [.88, .98], rf: [.22, 1.33], rr: [-1.32, 1.33], rg: [-1.74, 1.0], deck: [-1.95, .93], doors: [[-.50, .76]], cw: .40, motor: 1.24, wing: true },
   van: { hood: [2.46, .97], cowl: [1.90, 1.15], rf: [.86, 1.73], rr: [-2.40, 1.74], rg: [-2.50, 1.14], deck: [-2.53, 1.04], doors: [[.16, 1.10], [-1.02, .14]], cw: .10, motor: 1.86, roof: .78, bus: true },
   loaf: { hood: [2.10, 1.20], cowl: [1.93, 1.36], rf: [1.68, 2.08], rr: [-2.02, 2.10], rg: [-2.11, 1.36], deck: [-2.13, 1.28], doors: [[.72, 1.60], [-.98, -.06]], cw: .05, motor: 1.30, roof: .86, crown: .1, sit: .17, loaf: true },
+  pickup: { hood: [2.42, 1.34], cowl: [1.30, 1.47], rf: [.74, 2.0], rr: [-.36, 2.02], rg: [-.50, 1.45], deck: [-2.44, 1.60], doors: [[-.10, .94]], cw: .08, roof: .74, lift: .17, bed: -.62, stripe: true },          // bed - где начинается открытый кузов, его рисует pickup.js
   retro: { hood: [2.24, .99], cowl: [.96, 1.09], rf: [.50, 1.54], rr: [-.74, 1.55], rg: [-1.32, 1.08], deck: [-2.26, .93], doors: [[.02, .90], [-.90, 0]], cw: .12, motor: 1.42, roof: .72, crown: .085, bulge: .13, retro: true },
   buggy: { cowl: [.74, .95], rg: [-.95, .95], sit: -.05, sitZ: -.25, own: buildBuggy },                          // own - кузов рисует свой файл, здесь только петли деталей и место водителя
   wedge: { cowl: [.80, .82], rg: [-.62, .90], sit: .02, own: buildWedge },
@@ -23,17 +25,17 @@ export const LOOK = {
 /* num - гоночный номер, 0 - без него. stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */
 export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false, num = 0) {
   if (LOOK[kind].own) return LOOK[kind].own(paint, stripe, spikes, num);
-  const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], R = W * (L.roof ?? .67), hex = c => new THREE.Color(c).toArray();
+  const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], R = W * (L.roof ?? .67), up = L.lift ?? 0, hex = c => new THREE.Color(c).toArray();
   const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), STOP = hex(TAIL), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
   const patch = (name, f, nu, nv, col) => { const b = buf(name); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, A = f(u0, v0), B = f(u1, v0), C = f(u1, v1), D = f(u0, v1), c = typeof col === 'function' ? col((u0 + u1) / 2, (v0 + v1) / 2) : col; for (const q of [A, B, C, A, C, D]) { b.p.push(...q); b.c.push(...c); } } };
   const quad = (name, A, B, C, D, nu, nv, col, puff) => patch(name, (u, v) => { const r = [0, 1, 2].map(i => mix(mix(A[i], B[i], u), mix(D[i], C[i], u), v)); if (puff) { const k = 4 * u * (1 - u) * 4 * v * (1 - v); for (let i = 0; i < 3; i++) r[i] += puff[i] * k; } return r; }, nu, nv, col);
   const box = (name, x, y, z, a, b, c, col, n = 2) => { const f = (o, U, V) => quad(name, o, add(o, U), add(add(o, U), V), add(o, V), n, n, col); const X = [2 * a, 0, 0], Y = [0, 2 * b, 0], Z = [0, 0, 2 * c], m = [x - a, y - b, z - c], M = [x + a, y + b, z + c], N = v => mul(v, -1); f(m, X, Y); f(m, X, Z); f(m, Y, Z); f(M, N(X), N(Y)); f(M, N(X), N(Z)); f(M, N(Y), N(Z)); };
-  const line = [[-bx, L.deck[1]], [L.deck[0], L.deck[1]], L.rg, L.cowl, [L.hood[0], L.hood[1]], [bx, L.hood[1]]];
+  const line = [[-bx, L.deck[1]], [L.deck[0], L.deck[1]], ...L.bed ? [[L.bed, L.deck[1]], [L.bed + .05, L.rg[1]]] : [], L.rg, L.cowl, [L.hood[0], L.hood[1]], [bx, L.hood[1]]];
   const edge = x => { for (let i = 1; i < line.length; i++) if (x <= line[i][0]) { const [a, b] = [line[i - 1], line[i]]; return mix(a[1], b[1], (x - a[0]) / (b[0] - a[0] || 1)) - .022; } return line.at(-1)[1] - .022; };
   const ra = s.wheelR + .075, sill = lo + .07;
   const plan = x => W - .13 * sat((abs(x) - bx * .66) / (bx * .34)) ** 2;
-  const mid = lo + .42, hh = (L.cowl[1] - lo) / 2.2, side = (x, y) => plan(x) - .055 * ((y - mid) / hh) ** 2 + (y > mid + .1 && y < mid + .15 ? .012 : 0);
+  const mid = lo + .42, hh = (L.cowl[1] - lo) / 2.2, side = (x, y) => plan(x) - (L.bed ? .03 : .055) * ((y - mid) / hh) ** 2 + (y > mid + .1 && y < mid + .15 ? .012 : 0);
   const under = x => { let y = sill; for (const a of [s.axF, s.axR]) { const d = abs(x - a); if (d < ra) y = max(y, s.wheelR + sqrt(ra * ra - d * d)); } return y; };
   const wall = (name, x0, x1, k, nu) => patch(name, (u, v) => { const x = mix(x0, x1, u), b = under(x), t = edge(x), y = mix(b, t, v); return [x, y, k * (side(x, y) + (v < .12 && b > sill + .02 ? .02 : 0))]; }, nu, 7, (u, v) => v < .15 && under(mix(x0, x1, u)) < sill + .01 ? DK : P);
   const dF = L.doors[0][1], dR = L.doors.at(-1)[0], gap = L.doors.length > 1 && L.doors[0][0] - L.doors[1][1];
@@ -47,9 +49,9 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     quad('body', b(L.rg[0] - .02, z0 - .08), b(rb, z0), [rt, L.rr[1] - .03, k * z1], [L.rr[0], L.rr[1], k * (z1 - .05)], 4, 5, P);
     quad('body', [L.rr[0], L.rr[1] + .0, k * (z1 - .05)], [L.rf[0], L.rf[1], k * (z1 - .05)], [ft, L.rf[1] - .03, k * z1], [rt, L.rr[1] - .03, k * z1], 6, 1, P);
     if (L.doors.length > 1 && !L.loaf) quad('body', b(.0, z0 + .012), b(.08, z0 + .012), [.02, L.rf[1] - .03, k * (z1 + .012)], [-.05, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
-    quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78, k * .6], [-bx + .2, .78, k * .6], 14, 3, DK);         // колёсные ниши
+    quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78 + up, k * .6], [-bx + .2, .78 + up, k * .6], 14, 3, DK);         // колёсные ниши
     if (!L.loaf && !L.retro) box('p' + (k > 0 ? 17 : 16), L.hood[0] + .035, L.hood[1] - .13, k * W * .70, .035, .065, .15, LMP);
-    if (!L.loaf && !L.retro) quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, STOP);
+    if (!L.loaf && !L.retro && !L.bed) quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, STOP);
     const sy = L.cowl[1] - .46 + (L.sit ?? 0); box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
   }
   if (L.bus) for (const k of [-1, 1]) {          // минивэн: стойки, рельс сдвижной двери, рейлинги, высокие фонари и ещё два ряда сидений
@@ -105,13 +107,13 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
   const top = (name, x0, x1, ny, crown, zw, nu, bump, one) => { const nz = 18; patch(name, (u, v) => { const x = mix(x0[0], x1[0], u), k = v * 2 - 1, zz = k * (typeof zw === 'function' ? zw(x) : zw); return [x, mix(x0[1], x1[1], u) + crown * (1 - k * k) + (bump ? bump(x, zz) : 0), zz]; }, nu, nz, (u, v) => { if (one) return one; const x = mix(x0[0], x1[0], u); return str((v * 2 - 1) * (typeof zw === 'function' ? zw(x) : zw)); }); };
   const zt = x => side(x, edge(x)) - .012;
   const scoop = L.stripe ? (x, z) => .055 * smooth(1.15, 1.25, x) * (1 - smooth(1.8, 2.1, x)) * (1 - smooth(.22, .34, abs(z))) : null;
-  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, L.bulge ?? .05, zt, 18, scoop); top('p3', L.deck, L.rg, 0, L.bulge ? .09 : .035, zt, 11); top('body', L.rr, L.rf, 0, L.crown ?? .035, R - .05, 9, null, L.retro && stripe !== null ? CR : null);
+  top('p2', L.cowl, [L.hood[0], L.hood[1]], 0, L.bulge ?? .05, zt, 18, scoop); if (!L.bed) top('p3', L.deck, L.rg, 0, L.bulge ? .09 : .035, zt, 11); top('body', L.rr, L.rf, 0, L.crown ?? .035, R - .05, 9, null, L.retro && stripe !== null ? CR : null);
   const zc = side(L.cowl[0], edge(L.cowl[0])) - .09, zr = side(L.rg[0], edge(L.rg[0])) - .1, zq = R - .05;
   quad('p8', [L.cowl[0], L.cowl[1] + .02, -zc], [L.cowl[0], L.cowl[1] + .02, zc], [L.rf[0], L.rf[1], zq], [L.rf[0], L.rf[1], -zq], 8, 4, P, [.09, .05, 0]);
   quad('p9', [L.rg[0], L.rg[1] + .01, -zr], [L.rg[0], L.rg[1] + .01, zr], [L.rr[0], L.rr[1], zq], [L.rr[0], L.rr[1], -zq], 8, 4, P, [-.05, .05, 0]);
   const fz = plan(L.hood[0]) - .02, rz = plan(L.deck[0]) - .02;
   patch('body', (u, v) => { const k = u * 2 - 1; return [L.hood[0] + .03 * (1 - k * k), mix(lo + .1, L.hood[1] - .02, v), k * fz]; }, 14, 6, (u, v) => !L.loaf && !L.retro && abs(u * 2 - 1) < .56 && v > .45 && v < .92 ? (Math.floor(v * 12) & 1 ? MET : DK) : P);
-  patch('body', (u, v) => { const k = u * 2 - 1; return [L.deck[0] - .02 * (1 - k * k), mix(lo + .12, L.deck[1] - .02, v), k * rz]; }, 14, 6, P);
+  patch('body', (u, v) => { const k = u * 2 - 1; return [L.deck[0] - .02 * (1 - k * k), mix(lo + .12, (L.bed ? FLOOR : L.deck[1]) - .02, v), k * rz]; }, 14, 6, P);
   for (const [n, x, d] of [['p0', L.hood[0], 1], ['p1', L.deck[0], -1]]) {   // бамперы загибаются за углы
     const prof = [[.0, .15], [.085, .17], [.1, .27], [.085, .37], [.0, .39]];
     patch(n, (u, v) => { const k = u * 2 - 1, q = v * 4, i = min(3, q | 0), t = q - i, a = mix(prof[i][0], prof[i + 1][0], t), y = lo + mix(prof[i][1], prof[i + 1][1], t), c = sat((abs(k) - .86) / .14); return [x + d * (.02 + a * (1 - c * .3) - c * c * .26), y, k * (W - .01 - .03 * (1 - c))]; }, 22, 8, CHR);
@@ -120,13 +122,14 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
   quad('body', [-bx + .1, lo + .1, -.6], [bx - .1, lo + .1, -.6], [bx - .1, lo + .1, .6], [-bx + .1, lo + .1, .6], 14, 4, DK);
   quad('body', [L.cowl[0], lo + .1, -.82], [L.cowl[0], lo + .1, .82], [L.cowl[0], L.cowl[1], .82], [L.cowl[0], L.cowl[1], -.82], 4, 3, IN);
   box('body', L.cowl[0] - .16, L.cowl[1] - .14, 0, .14, .09, .72, IN); quad('body', [L.rg[0], .5, -.72], [L.rg[0], .5, .72], [L.rg[0], L.rg[1] - .02, .72], [L.rg[0], L.rg[1] - .02, -.72], 3, 2, IN);
-  const mx = L.motor ?? 1.55; box('body', mx, .56, 0, .38, .17, .24, MET, 3); box('body', mx, .75, 0, .2, .035, .3, RED, 2); box('body', mx + .57, .56, 0, .03, .18, .42, DK, 3);
+  const mx = L.motor ?? 1.55; box('body', mx, .56 + up, 0, .38, .17, .24, MET, 3); box('body', mx, .75 + up, 0, .2, .035, .3, RED, 2); box('body', mx + .57, .56 + up, 0, .03, .18, .42, DK, 3);
   if (num) {                                     // номер на дверях и на крыше: крышу видно из-за руля
     const DISC = hex(0xf3ead6), i = L.loaf ? 1 : 0, [a, b] = L.doors[i], x = (a + b) / 2, y0 = Math.max(...[-.2, 0, .2].map(q => under(x + q))), y1 = edge(x) - .13, r = min((b - a) / 2 - .06, (y1 - y0) / 2 - .02, .27), y = (y0 + y1) / 2;
     for (const k of [-1, 1]) drawNumber(patch, 'p' + (4 + i * 2 + (k > 0 ? 1 : 0)), num, r, (u, v, h) => [x + k * u, y + v, k * (side(x + k * u, y + v) + h + .004)], DISC, DK);
     const X = L.loaf ? -.65 : (L.rf[0] + L.rr[0]) / 2, W2 = R - .05, crown = L.crown ?? .035, R2 = min((L.rf[0] - L.rr[0]) / 2 - .08, L.loaf ? .31 : .42);
     drawNumber(patch, 'body', num, R2, (u, v, h) => [X + v, mix(L.rr[1], L.rf[1], (X + v - L.rr[0]) / (L.rf[0] - L.rr[0])) + crown * (1 - (u / W2) ** 2) + h, u], DISC, DK);
   }
+  if (L.bed) buildBed(parts, { L, s, lo, side, edge, ra, P, stripe: stripe !== null, bar: str });
   if (L.wing) box('body', L.rr[0] - .10, L.rr[1] + .02, 0, .14, .022, W * .62, P, 3);                          // козырёк над задним стеклом
   const out = {}; for (const [n, b] of Object.entries(parts)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.computeVertexNormals(); g.computeBoundingBox(); out[n] = g; } return out;
 }
@@ -140,7 +143,7 @@ export function mergeGeo(list, tags) {         // tags: числа для атр
 export function tint(g, c) { g = g.toNonIndexed(); const C = new THREE.Color(c), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a.set([C.r, C.g, C.b], i); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 const sgn1 = v => v < 0 ? -1 : 1, wheelMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .7 }), wheelGeo = {};
 export function wheelParts(s) {
-  const r = s.wheelR, w = s.wheelW, key = r + '_' + w + (s.rim ? 'r' : ''), cyl = (a, b, h, n, k, z, c) => tint(new THREE.CylinderGeometry(a, b, h, n).rotateX(k * Math.PI / 2).translate(0, 0, k * z), c);
-  if (!wheelGeo[key]) { wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...s.cap ? [-1, 1].flatMap(k => [cyl(r * .80, r * .80, .02, 22, k, w / 2, 0xe9e3d4), cyl(r * .62, r * .62, .02, 22, k, w / 2 + .008, 0x1a1715), cyl(r * .30, r * .52, .055, 14, k, w / 2 + .03, 0xd5d3cc)]) : s.rim ? [-1, 1].flatMap(k => [cyl(r * .78, r * .78, .02, 22, k, w / 2, 0xb9b6ae), cyl(r * .68, r * .68, .02, 22, k, w / 2 + .006, 0x1a1715), cyl(r * .17, r * .20, .05, 10, k, w / 2 + .02, 0xd5d3cc), ...[0, 1, 2, 3, 4].map(i => tint(new THREE.BoxGeometry(r * .17, r * .66, .03).translate(0, r * .40, 0).rotateZ(i * Math.PI * .4).translate(0, 0, k * (w / 2 + .016)), 0xd5d3cc))]) : [-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
+  const r = s.wheelR, w = s.wheelW, key = r + '_' + w + (s.rim ? 'r' : s.mud ? 'm' : ''), cyl = (a, b, h, n, k, z, c) => tint(new THREE.CylinderGeometry(a, b, h, n).rotateX(k * Math.PI / 2).translate(0, 0, k * z), c);
+  if (!wheelGeo[key]) { wheelGeo[key] = mergeGeo([tint(new THREE.CylinderGeometry(r, r, w, 22).rotateX(Math.PI / 2), 0x1a1715), ...s.mud ? [-1, 1].flatMap(k => Array.from({ length: 16 }, (_, i) => tint(new THREE.BoxGeometry(r * .17, .05, w * .46).translate(0, r - .005, k * w * .29).rotateZ((i + (k > 0 ? .5 : 0)) * Math.PI / 8), 0x1a1715))) : [], ...s.cap ? [-1, 1].flatMap(k => [cyl(r * .80, r * .80, .02, 22, k, w / 2, 0xe9e3d4), cyl(r * .62, r * .62, .02, 22, k, w / 2 + .008, 0x1a1715), cyl(r * .30, r * .52, .055, 14, k, w / 2 + .03, 0xd5d3cc)]) : s.rim ? [-1, 1].flatMap(k => [cyl(r * .78, r * .78, .02, 22, k, w / 2, 0xb9b6ae), cyl(r * .68, r * .68, .02, 22, k, w / 2 + .006, 0x1a1715), cyl(r * .17, r * .20, .05, 10, k, w / 2 + .02, 0xd5d3cc), ...[0, 1, 2, 3, 4].map(i => tint(new THREE.BoxGeometry(r * .17, r * .66, .03).translate(0, r * .40, 0).rotateZ(i * Math.PI * .4).translate(0, 0, k * (w / 2 + .016)), 0xd5d3cc))]) : [-1, 1].map(k => tint(new THREE.CylinderGeometry(r * .3, r * .62, .05, 5).rotateX(k * Math.PI / 2).translate(0, 0, k * (w / 2 + .005)), 0xb9b6ae))]); }
   return { geo: wheelGeo[key], mat: wheelMat };
 }
