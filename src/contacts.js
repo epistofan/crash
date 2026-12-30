@@ -1,4 +1,5 @@
 /* Тело на время шага, поиск контактов и импульсы. Порт с GRIDLOCK '02 (Unlicense) */
+import { DT, TREE } from './config.js';
 import { latticeAt, dent, metal } from './lattice.js';
 import { solids, nearby, uOf, vOf, inFoot, topOf, upOf } from './world.js';
 import { wet, bed, bedUp } from './water.js';
@@ -28,7 +29,7 @@ export function push(c, p, J) { acc(c.v, J, c.im); acc(c.w, spinOf(c, cross(sub(
 export function roof(c, x) { const s = c.s, u = clamp((x / s.half[0] * .5 + .5) * 6, 0, 5.999), i = u | 0; return s.cy + s.half[1] * (2 * mix(s.top[i], s.top[i + 1], u - i) - 1); }
 export const FACE = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
 const D = [.5, .5, .5, .5, .5, .5], In = [.5, .5, .5, .5, .5, .5];
-export const exit = { n: UP, depth: .5 };
+export const exit = { n: UP, depth: .5, side: .5 };
 /* точка внутри смятого кузова? Если да, выход через ту сторону, откуда вошла, лежит в exit */
 export function inside(c, l, vl, rad, sides, over, under) {
   const s = c.s, h = c.h, hx = s.half[0], hy = s.half[1], hz0 = s.half[2], x = l[0], y = l[1], z = l[2];
@@ -96,6 +97,22 @@ export function wayOut(id, p, v, from) {
   }
   return way.n !== null;
 }
+/* Ствол у края бампера или вдоль борта не держит машину, а отводит её вбок. Возвращает нормаль контакта, глубина лежит в exit.depth;
+   null - удар серединой или машина не на колёсах, тогда ствол ведёт себя как любой столб */
+function glance(c, q) {
+  if (c.Y[1] < .6) return null;
+  const s = c.s, l = toLocal(c, vec(q.cx, c.G[1], q.cz)), [hx, , hz] = s.half, ex = l[0] < 0 ? -1 : 1, ez = l[2] < 0 ? -1 : 1, soft = c.bent || c.soft;
+  const end = hx + q.hx - ex * l[0] + (soft ? ex * latticeAt(s, c.d, ex * hx, s.cy, l[2])[0] : 0), side = hz + q.hx - ez * l[2] + (soft ? ez * latticeAt(s, c.d, l[0], s.cy, ez * hz)[2] : 0);
+  if (end <= 0 || side <= 0 || side > TREE.edge[1]) return null;
+  const k = 1 - smooth(TREE.edge[0], TREE.edge[1], side), flank = smooth(TREE.flank[0], TREE.flank[1], end);        // k - насколько это край, flank - ствол уже за углом, у борта
+  const a = mix(TREE.turn * k, Math.PI / 2, flank), nx = Math.cos(a), nz = Math.sin(a);
+  exit.side = side * k; exit.depth = min(nx > .01 ? end / nx : 1e9, nz > .01 ? side / nz : 1e9);
+  return comb(c.X, c.Y, c.Z, vec(-ex * nx, 0, -ez * nz));
+}
+/* пока ствол скребёт по краю, уходит скорость, и чем глубже он зашёл, тем больше (у самой середины не действует); потерянное идёт в урон */
+function scrub(c, side) {
+  const v = hypot(c.v[0], c.v[2]), k = 1 - min(.5, TREE.drag * side * v * DT); c.v[0] *= k; c.v[2] *= k; c.work += v * v * (1 - k * k) * .5 * TREE.harm;
+}
 export function touchWorld(c) {
   const { P, h, lo, hi } = c;
   if (lo[1] < .02) for (const n of h.skin) if (P[n * 3 + 1] < 0) {
@@ -106,6 +123,7 @@ export function touchWorld(c) {
   for (let i = 0, n = nearby(lo[0], hi[0], lo[2], hi[2], near.list); i < n; i++) { const id = near.list[i], q = solids[id]; if (!(q.y0 > hi[1] || max(q.ya, q.yb) < lo[1])) near.list[near.n++] = id; }
   for (let i = 0; i < near.n; i++) {
     const id = near.list[i], q = solids[id];
+    if (q.tree) { const n = glance(c, q); if (n) { scrub(c, exit.side); hit(c, null, vec(q.cx, c.G[1], q.cz), n, exit.depth, -1, -1, TREE.grip, 3.2); continue; } }
     for (const nd of h.skin) {
       const p = at3(P, nd * 3);
       if (abs(p[0] - q.cx) > q.rx || abs(p[2] - q.cz) > q.rz) continue;
