@@ -25,7 +25,7 @@ import { T, text } from './text.js';
 import { EV, tearOff, noseHit, startRepair } from './damage.js';
 import { PART } from './parts.js';
 import { junk, dropPart, stepJunk, drawJunk, clearJunk } from './debris.js';
-import { rnd, initFx, stepFx, drawFx, clearFx, burst, spray, puff, skidMark, clearSkids } from './fx.js';
+import { rnd, initFx, stepFx, drawFx, clearFx, burst, spray, hitFx, puff, skidMark, clearSkids } from './fx.js';
 import { blast } from './blast.js';
 import { sound } from './audio.js';
 import { posts, booths, benches, barrels, initPosts, standPosts } from './posts.js';
@@ -184,8 +184,7 @@ function react(e) {
   if (e.t === 'part') { dropPart(scene, e); return; }
   if (e.t === 'scrape') { scrape = max(scrape, sat(e.slide / 16)); if (Math.random() < .3) spray(e.at, e.v, 2, .7); return; }
   const { c, at, bang } = e, v = add(mul(c.v0, .5), mul(e.away, bang * .5)); sound.crash(bang);
-  if (bang > 4) { spray(at, v, 4 + bang * 1.6 | 0); for (let q = 0; q < bang / 5; q++) puff(at, v, .15, .9, .55, .35); }
-  if (bang > 5.5) { burst(at, v, 4 + bang * .7 | 0, c.paint, 3, .035); burst(at, v, 4 + bang * .5 | 0, 0x1c1816, 3, .04); }
+  hitFx(at, v, bang, c.paint); if (bang > 4) for (let q = 0; q < bang / 5; q++) puff(at, v, .15, .9, .55, .35);
   if (c === me || dot(sub(at, me.p), sub(at, me.p)) < 40) view.shake = max(view.shake, sat(bang / 28));
   if (race.on && bang > 2.4) { noteHit({ at, v, bang, paint: c.paint }); if (c === me || e.foe === me) noteCrash(bang); }
   if (bang > 20 && noseHit(e)) tearOff(c, PART.GLASS_F, mul(e.away, 3));                                         // добавит событие в конец EV
@@ -269,7 +268,7 @@ function tick() {
   stepJunk(cars, DT); stepFx(DT); if (race.on && !race.held) record(round, junk);
 }
 /* повтор: до удара обычный ход, сам удар медленно, потом чуть быстрее */
-function sparksAgain(h) { if (h.boom) { flare(h.at, h.v); return; } spray(h.at, h.v, 4 + h.bang * 1.6 | 0); if (h.bang > 5.5) { burst(h.at, h.v, 4 + h.bang * .7 | 0, h.paint, 3, .035); puff(h.at, h.v, .15, .9, .55, .35); } sound.crash(h.bang); }
+function sparksAgain(h) { if (h.boom) { flare(h.at, h.v); return; } hitFx(h.at, h.v, h.bang, h.paint); if (h.bang > 5.5) puff(h.at, h.v, .15, .9, .55, .35); sound.crash(h.bang); }
 function tape(dt) {
   const to = replay.t - hitTime(), slow = to < -.35 ? 1 : to < .5 ? REPLAY.slow : REPLAY.rest; replay.t += dt * slow; view.orbit += dt * REPLAY.around; view.idle = 0;
   if (replay.t >= replayLength()) { unwatch(); return 1; } const k = showReplay(round, junk, sparksAgain); stepFx(dt * slow); return k;

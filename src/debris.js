@@ -1,6 +1,6 @@
 /* Оторванные детали: летят, скачут и ложатся плашмя. Деталь сохраняет форму, в которой оторвалась */
 import * as THREE from 'three';
-import { CAR_G, SUSP_REST } from './config.js';
+import { CAR_G, SUSP_REST, HIT } from './config.js';
 import { abs, min, sgn, len, add, mul, hypot } from './math.js';
 import { latticeAt, wheelHub } from './lattice.js';
 import { toWorld, velAt } from './contacts.js';
@@ -19,7 +19,7 @@ export function dropPart(scene, { c, part, kick }) {
   const g = c.geo['p' + part], bent = m => add(m, latticeAt(c.s, c.d, ...m));
   if (part >= PART.GLASS_F && part <= PART.GLASS_RT || part >= PART.LAMP_L) {                                 // стекло разлетается осколками
     const lamp = part >= PART.LAMP_L, p = toWorld(c, bent(g.boundingBox.getCenter(new V3()).toArray()));
-    burst(p, add(c.v, mul(kick, lamp ? .4 : .5)), lamp ? 12 : 26, lamp ? 0xfff3d0 : 0xbfd6d4, lamp ? 2 : 2.6, lamp ? .035 : .05); sound.glass(lamp ? .3 : .8); return;
+    burst(p, add(c.v, mul(kick, lamp ? .4 : .5)), lamp ? 12 : 26, lamp ? 0xfff3d0 : 0xbfd6d4, lamp ? 2 : 2.6, lamp ? HIT.lamp : HIT.glass, HIT.flat); sound.glass(lamp ? .3 : .8); return;
   }
   const o = new THREE.Group(), j = { o, own: c, t: 0, rest: false }; let m;
   if (part >= PART.WHEEL) { m = wheelHub(c.s, part - PART.WHEEL, SUSP_REST, c.d); j.wheel = c.kind; j.half = [c.s.wheelR, c.s.wheelR, c.s.wheelW / 2]; }
