@@ -46,7 +46,7 @@ export const KINDS = {
         for (const e of [-4.5, 4.5]) { L.box(u + e * k, f * 5.7, 1.1 * k, .7, 0, .15, null); L.box(u + e * k, f * 5.7, 1.3 * k, .7, 2.79, 2.95, null); }
       }
     } },
-  brick: { n: 'Склад', g: 'home', rect: true, w: 24, d: 16, min: 5, c: '#8a5a48', p: [list('mat', 'Стены', 'brick', [['brick', 'кирпич'], ['plaster', 'штукатурка'], ['ochre', 'охра'], ['grey', 'серые'], ['green', 'зелёные'], ['rust', 'ржавые']]), num('h', 'Высота', 10, 4, 20, 1)],
+  brick: { n: 'Склад', g: 'home', rect: true, w: 24, d: 16, min: 5, c: '#8a5a48', p: [list('mat', 'Стены', 'brick', [['brick', 'кирпич'], ['plaster', 'штукатурка'], ['ochre', 'охра'], ['grey', 'серые'], ['green', 'зелёные'], ['rust', 'ржавые'], ['whitebrick', 'белый кирпич']]), num('h', 'Высота', 10, 4, 20, 1)],
     build(L, o) { const { w, d } = o, h = round(o.h / 3.2) * 3.2 + .8; L.box(0, 0, w / 2, d / 2, 0, h + .5, null); L.box(0, 0, w / 2, d / 2, 0, h, o.mat, 0, L.decor); L.box(0, 0, w / 2 + .25, d / 2 + .25, h, h + .5, 'trim', 0, L.decor); L.box(w / 6, 0, 1.5, 1.2, h + .5, h + 2.6, 'steel', 0, L.decor); } },
   privat: { n: 'Частный дом', g: 'home', w: 13, d: 11, c: '#b9b4a6', p: [], build: model('privat', ['box', 0, 0, 5.4, 3.7, 5.5], ['box', .1, 5.2, 6.5, 1.75, 1.2]) },
   grocery: { n: 'Магазин', g: 'home', w: 12.4, d: 8.4, c: '#4f8a94', p: [], build: model('grocery', ['box', 0, 0, 6.2, 4.2, 4.6], ['box', 0, 5, 1.9, .9, .5], ['box', 6.9, -1.8, .7, 1, 1.1]) },

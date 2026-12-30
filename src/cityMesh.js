@@ -16,7 +16,7 @@ const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Ma
 const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4;              // MASONRY - окна в светлых рамах, а между ними кладка
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
-  lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], brickwork: [0x9c3d2a, MASONRY], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
+  lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], brickwork: [0x9c3d2a, MASONRY], whitebrick: [0xf4f1ea, MASONRY], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
   trim: [0x5c5248, PLAIN], steel: [0x4c4a48, PLAIN], concrete: [0xa59b8b, PLAIN], stone: [0x8e8a80, PLAIN], sand: [0xa8875a, PLAIN], dust: [0xcfae74, PLAIN], earth: [0x6e5338, PLAIN], coal: [0x2e2c2c, PLAIN], slag: [0x6f665e, PLAIN], bark: [0x4d3a2a, PLAIN], leaf: [0x5d6b3a, PLAIN], leafDry: [0x8a7136, PLAIN], crane: [0xd29a2c, PLAIN],
   wood: [0x9c6b3f, RIBS], fence: [0x7d6a4a, RIBS], garage: [0x9a8f7e, RIBS], kiosk: [0x4f7a78, RIBS], boxRed: [0x9c3f2c, RIBS], boxBlue: [0x3f6272, RIBS], boxGreen: [0x5c6e47, RIBS], hazard: [0xefe4cb, HAZARD],
 };
@@ -28,7 +28,8 @@ function paintWalls(mat) {
 { vec2 w=max(fwidth(vF.xy),vec2(1e-4)),c=fract(vF.xy),i=floor(vF.xy);float k=vF.z;
   if(k>3.5&&vF.w<900.){vec2 q=vec2(vF.x*8.,vF.y*20.);float n=floor(q.y);q.x+=.5*mod(n,2.);vec2 e=max(fwidth(q),vec2(1e-4)),m=fract(q);
     float see=1.-smoothstep(.35,.9,max(e.x,e.y)),j=1.-band(m.x,.04,.96,min(.3,e.x))*band(m.y,.09,.91,min(.3,e.y));
-    diffuseColor.rgb*=mix(1.,.8+.4*rnd2(vec2(floor(q.x),n)),see);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.33,.27),j*.55*see+.06*(1.-see));}
+    float pale=smoothstep(.3,.7,diffuseColor.g);                                  // у белого кирпича разнобой слабее, а шов серый и светлее
+    diffuseColor.rgb*=mix(1.,mix(.8+.4*rnd2(vec2(floor(q.x),n)),.9+.14*rnd2(vec2(floor(q.x),n)),pale),see);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.4,.33,.27),vec3(.42,.41,.38),pale),j*.55*see+.06*(1.-see));}
   if(k>2.5&&k<3.5){float r=band(fract(vF.x*2.),.06,.94,min(.4,w.x*2.));diffuseColor.rgb*=mix(.74,1.,mix(r,.88,smoothstep(.2,.6,w.x*2.)));}
   else if(k>1.5&&k<2.5){float d=fract((vF.x+vF.y)*.55);float e=min(.3,(w.x+w.y)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.022,.012),band(d,.25,.75,e));}
   else if(k>.5&&vF.w<900.){float h=rnd2(i),lo=step(vF.y,1.);float a=band(c.x,mix(.27,.14,lo),mix(.73,.86,lo),w.x)*band(c.y,mix(.3,.12,lo),mix(.8,.74,lo),w.y);
