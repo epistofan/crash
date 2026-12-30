@@ -2,10 +2,11 @@
    Оси машины: x вперёд, y вверх от земли, z вправо. Строится из лоскутов: patches.js */
 import { kit, hex, mix, lerp } from './patches.js';
 import { drawNumber } from './number.js';
+import { TAIL } from './tail.js';
 import { abs } from './math.js';
 
 export function buildBuggy(paint, stripe, spikes, num) {
-  const P = hex(paint), CR = hex(stripe ?? paint), TUBE = hex(0x34302d), DK = hex(0x15110f), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x2f2a2c), SPRING = hex(0xe8b21c), CAN = hex(0x4f6b3a), WHITE = hex(0xf3ead6);
+  const P = hex(paint), CR = hex(stripe ?? paint), TUBE = hex(0x34302d), DK = hex(0x15110f), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), STOP = hex(TAIL), LMP = hex(0xfff6dc), SEAT = hex(0x2f2a2c), SPRING = hex(0xe8b21c), CAN = hex(0x4f6b3a), WHITE = hex(0xf3ead6);
   const { patch, quad, box, pipe, drum, done } = kit(TUBE), both = f => { for (const k of [-1, 1]) f(k); };
 
   /* ---- каркас ---- */
@@ -34,7 +35,7 @@ export function buildBuggy(paint, stripe, spikes, num) {
 
   /* ---- съёмное ---- */
   for (const y of [.40, .66]) pipe('p0', [[1.60, y, -.62], [1.76, y, -.44], [1.80, y, 0], [1.76, y, .44], [1.60, y, .62]], .036, CHR, 7); for (const z of [-.44, 0, .44]) pipe('p0', [[1.78, .40, z], [1.78, .66, z]], .026, CHR); if (spikes) for (let i = -2; i <= 2; i++) pipe('p0', [[1.80, .53, i * .2], [2.04, .55, i * .2]], .05, MET, 5, .004);
-  pipe('p1', [[-1.50, .50, -.60], [-1.72, .50, -.40], [-1.74, .50, .40], [-1.50, .50, .60]], .036, CHR, 7); for (const z of [-.3, .3]) { pipe('p1', [[-1.42, .50, z], [-1.73, .50, z]], .026, CHR); box('p1', -1.76, .58, z, .02, .045, .07, RED); }
+  pipe('p1', [[-1.50, .50, -.60], [-1.72, .50, -.40], [-1.74, .50, .40], [-1.50, .50, .60]], .036, CHR, 7); for (const z of [-.3, .3]) { pipe('p1', [[-1.42, .50, z], [-1.73, .50, z]], .026, CHR); box('p1', -1.76, .58, z, .02, .045, .07, STOP); }
   const band = k => stripe !== null && abs(k) > 1 / 7 && abs(k) < 3 / 7 ? CR : P;
   patch('p2', (u, v) => { const k = v * 2 - 1, w = mix(.47, .22, u); return [mix(.56, 1.58, u), mix(1.0, .70, u) + .05 * (1 - k * k) * (1 - u * .5), k * w]; }, 8, 14, (u, v) => band(v * 2 - 1)); both(k => patch('p2', (u, v) => [mix(.56, 1.58, u), mix(mix(1.0, .70, u), mix(.78, .54, u), v), k * (mix(.47, .22, u) + .012)], 7, 2, P)); quad('p2', [1.60, .54, -.22], [1.60, .54, .22], [1.58, .70, .22], [1.58, .70, -.22], 3, 1, P);        // нос
   drum('p3', [-1.20, 1.16, 0], .36, .11, 0, DK, DK, 14); for (const s of [-1, 1]) drum('p3', [-1.20 + s * .10, 1.16, 0], .17, .03, 0, CHR, CHR, 6);                                                       // запаска

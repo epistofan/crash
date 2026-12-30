@@ -2,6 +2,7 @@
    Оси машины: x вперёд, y вверх от земли, z вправо */
 import { kit, hex, mix } from './patches.js';
 import { drawNumber } from './number.js';
+import { TAIL as LAMP } from './tail.js';
 
 const { max, min, sqrt, abs } = Math;
 const AX = [1.36, -1.30], WY = .35, ARCH = .42, SILL = .20, CREASE = .56, DOOR = [-.42, .74], NOSE = 2.04, TAIL = -2.02;      // оси, ступица, арка, порог, ребро борта, дверь, концы кузова
@@ -11,7 +12,7 @@ const edge = along([[-2.02, .90], [-1.45, .95], [-.80, .92], [-.42, .84], [.74, 
 const lower = x => { let y = SILL; for (const a of AX) { const d = abs(x - a); if (d < ARCH) y = max(y, WY + sqrt(ARCH * ARCH - d * d)); } return y; };
 const side = (x, y) => wide(x) - (y > CREASE ? (y - CREASE) * .30 : (CREASE - y) * .20), top = x => side(x, edge(x));
 export function buildWedge(paint, stripe, spikes, num) {
-  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2526), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xc01a10), AMB = hex(0xe08a1c), LMP = hex(0xfff6dc), SEAT = hex(0xb9a27c), WHITE = hex(0xf3ead6), { patch, quad, box, pipe, drum, done } = kit(DK), both = f => { for (const k of [-1, 1]) f(k); };
+  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2526), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xc01a10), STOP = hex(LAMP), AMB = hex(0xe08a1c), LMP = hex(0xfff6dc), SEAT = hex(0xb9a27c), WHITE = hex(0xf3ead6), { patch, quad, box, pipe, drum, done } = kit(DK), both = f => { for (const k of [-1, 1]) f(k); };
   const mid = (a, b) => stripe !== null && abs(b) < a ? CR : P;
 
   /* ---- борта: каждая полоса от арки или порога до верха, с ребром посередине ---- */
@@ -58,7 +59,7 @@ export function buildWedge(paint, stripe, spikes, num) {
   const N = (z, y) => 2.18 - .10 * (z / .80) ** 2 - abs(y - .40) * .22; patch('p0', (u, v) => { const z = (u * 2 - 1) * .80; return [mix(NOSE - .01, N(z, .48), v), mix(hood(NOSE, min(.58, abs(z))), .48, v), z]; }, 12, 2, (u) => mid(.13, u * 2 - 1)); patch('p0', (u, v) => { const z = (u * 2 - 1) * .80, y = mix(.24, .48, v); return [N(z, y), y, z]; }, 12, 4, (u) => mid(.13, u * 2 - 1));
   both(k => { patch('p0', (u, v) => { const z = k * mix(.24, .68, u), y = mix(.27, .40, v); return [N(z, y) + .008, y, z + k * (v - .5) * .06]; }, 5, 2, DK); patch('p0', (u, v) => { const z = k * mix(.54, .72, u), y = mix(.425, .455, v); return [N(z, y) + .01, y, z]; }, 2, 1, AMB); patch('p0', (u, v) => { const y = mix(.24, .50, v); return [mix(NOSE - .1, N(.8, y), u), y, k * .80]; }, 2, 3, P); });
   patch('p0', (u, v) => { const z = (u * 2 - 1) * .86; return [mix(NOSE - .15, 2.23 - .10 * (z / .86) ** 2, v), .215, z]; }, 12, 2, DK); patch('p0', (u, v) => { const z = (u * 2 - 1) * .86; return [2.23 - .10 * (z / .86) ** 2, .215 + .03 * v, z]; }, 12, 1, stripe !== null ? CR : DK); if (spikes) for (let i = -2; i <= 2; i++) pipe('p0', [[2.10, .37, i * .26], [2.42, .39, i * .26]], .05, MET, 5, .004);
-  quad('body', [TAIL, .42, -.90], [TAIL, .42, .90], [TAIL, .90, .82], [TAIL, .90, -.82], 12, 4, P); quad('body', [TAIL - .008, .62, -.82], [TAIL - .008, .62, .82], [TAIL - .008, .83, .78], [TAIL - .008, .83, -.78], 10, 2, DK); both(k => { for (let i = 0; i < 3; i++) quad('body', [TAIL - .018, .665, k * (.30 + i * .165)], [TAIL - .018, .665, k * (.45 + i * .165)], [TAIL - .018, .785, k * (.45 + i * .16)], [TAIL - .018, .785, k * (.30 + i * .16)], 1, 1, i === 2 ? AMB : RED); }); box('body', TAIL - .016, .725, 0, .01, .055, .16, WHITE);
+  quad('body', [TAIL, .42, -.90], [TAIL, .42, .90], [TAIL, .90, .82], [TAIL, .90, -.82], 12, 4, P); quad('body', [TAIL - .008, .62, -.82], [TAIL - .008, .62, .82], [TAIL - .008, .83, .78], [TAIL - .008, .83, -.78], 10, 2, DK); both(k => { for (let i = 0; i < 3; i++) quad('body', [TAIL - .018, .665, k * (.30 + i * .165)], [TAIL - .018, .665, k * (.45 + i * .165)], [TAIL - .018, .785, k * (.45 + i * .16)], [TAIL - .018, .785, k * (.30 + i * .16)], 1, 1, i === 2 ? AMB : STOP); }); box('body', TAIL - .016, .725, 0, .01, .055, .16, WHITE);
   patch('p1', (u, v) => { const z = (u * 2 - 1) * .90, B = [[TAIL, .56], [-2.16, .54], [-2.18, .42], [-2.08, .24]], q = min(2.999, v * 3), i = q | 0; return [mix(B[i][0], B[i + 1][0], q - i) + .05 * (z / .9) ** 2, mix(B[i][1], B[i + 1][1], q - i), z]; }, 12, 3, (u, v) => v > .67 ? DK : P); both(k => quad('p1', [TAIL + .1, .24, k * .90], [-2.03, .24, k * .90], [-2.13, .54, k * .90], [TAIL + .1, .56, k * .90], 2, 2, P)); for (const z of [-.5, -.25, 0, .25, .5]) quad('p1', [-1.95, .20, z], [-2.17, .22, z], [-2.17, .37, z], [-1.95, .37, z], 1, 1, DK); for (const z of [-.24, -.10, .10, .24]) drum('p1', [-2.20, .43, z], .052, .06, 0, CHR, DK);
 
   /* ---- подъёмные фары, всегда подняты ---- */
