@@ -5,6 +5,7 @@ import { buildBuggy } from './buggy.js';
 import { buildHotrod } from './hotrod.js';
 import { buildWedge } from './wedge.js';
 import { drawNumber } from './number.js';
+import { TAIL } from './tail.js';
 import { abs, min, max, sqrt, sin, cos, sat, mix, smooth, add, mul } from './math.js';
 
 export const LOOK = {
@@ -23,7 +24,7 @@ export const LOOK = {
 export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : null, spikes = false, num = 0) {
   if (LOOK[kind].own) return LOOK[kind].own(paint, stripe, spikes, num);
   const s = KINDS[kind], L = LOOK[kind], lo = s.cy - s.half[1], W = s.half[2], bx = s.half[0], R = W * (L.roof ?? .67), hex = c => new THREE.Color(c).toArray();
-  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
+  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), IN = hex(0x2a2320), MET = hex(0x8c8a86), CHR = hex(0xc9c7c0), RED = hex(0xb01410), STOP = hex(TAIL), LMP = hex(0xfff6dc), SEAT = hex(0x5a3427);
   const parts = {}, buf = n => parts[n] ||= { p: [], c: [] };
   const patch = (name, f, nu, nv, col) => { const b = buf(name); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, A = f(u0, v0), B = f(u1, v0), C = f(u1, v1), D = f(u0, v1), c = typeof col === 'function' ? col((u0 + u1) / 2, (v0 + v1) / 2) : col; for (const q of [A, B, C, A, C, D]) { b.p.push(...q); b.c.push(...c); } } };
   const quad = (name, A, B, C, D, nu, nv, col, puff) => patch(name, (u, v) => { const r = [0, 1, 2].map(i => mix(mix(A[i], B[i], u), mix(D[i], C[i], u), v)); if (puff) { const k = 4 * u * (1 - u) * 4 * v * (1 - v); for (let i = 0; i < 3; i++) r[i] += puff[i] * k; } return r; }, nu, nv, col);
@@ -48,7 +49,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     if (L.doors.length > 1 && !L.loaf) quad('body', b(.0, z0 + .012), b(.08, z0 + .012), [.02, L.rf[1] - .03, k * (z1 + .012)], [-.05, L.rf[1] - .03, k * (z1 + .012)], 1, 3, P);
     quad('body', [-bx + .2, lo + .1, k * .6], [bx - .2, lo + .1, k * .6], [bx - .2, .78, k * .6], [-bx + .2, .78, k * .6], 14, 3, DK);         // колёсные ниши
     if (!L.loaf && !L.retro) box('p' + (k > 0 ? 17 : 16), L.hood[0] + .035, L.hood[1] - .13, k * W * .70, .035, .065, .15, LMP);
-    if (!L.loaf && !L.retro) quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, RED);
+    if (!L.loaf && !L.retro) quad('body', [L.deck[0] - .035, L.deck[1] - .22, k * W * .36], [L.deck[0] - .035, L.deck[1] - .22, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .86], [L.deck[0] - .035, L.deck[1] - .09, k * W * .36], 4, 2, STOP);
     const sy = L.cowl[1] - .46 + (L.sit ?? 0); box('body', L.cowl[0] - 1.0, sy, k * .36, .24, .1, .22, SEAT); quad('body', [L.cowl[0] - 1.24, sy, k * .15], [L.cowl[0] - 1.24, sy, k * .57], [L.cowl[0] - 1.42, sy + .58, k * .53], [L.cowl[0] - 1.42, sy + .58, k * .19], 2, 3, SEAT);
   }
   if (L.bus) for (const k of [-1, 1]) {          // минивэн: стойки, рельс сдвижной двери, рейлинги, высокие фонари и ещё два ряда сидений
@@ -57,7 +58,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
     box('body', (x + L.deck[0]) / 2 + .1, yr, k * (z0 + .045), (x - L.deck[0]) / 2 - .16, .014, .016, DK, 4);
     const h = x => edge(x) + .02, d = L.doors[0][1], w = q => mix(z0, z1, (q - h(d)) / (L.rf[1] - h(d))) + .012, slope = q => h(L.cowl[0]) + (L.cowl[0] - .12 - q) / (L.cowl[0] - .02 - L.rf[0]) * (L.rf[1] - .03 - h(L.cowl[0])); quad('body', [d - .03, h(d), k * w(h(d))], [d + .03, h(d), k * w(h(d))], [d - .01, slope(d - .01), k * w(slope(d - .01))], [d - .07, slope(d - .07), k * w(slope(d - .07))], 1, 3, P);      // стойка перед дверью, за ней форточка
     box('body', (L.rf[0] + L.rr[0]) / 2 - .1, L.rf[1] + .075, k * (z1 - .12), (L.rf[0] - L.rr[0]) / 2 - .35, .018, .022, MET, 4); for (const q of [-.62, 0, .62]) box('body', (L.rf[0] + L.rr[0]) / 2 - .1 + q * 1.8, L.rf[1] + .04, k * (z1 - .12), .05, .035, .022, MET, 1);
-    quad('body', [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .17)], [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .055)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .035)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .13)], 1, 4, RED);
+    quad('body', [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .17)], [L.rg[0] - .012, L.rg[1] + .02, k * (z0 - .055)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .035)], [L.rr[0] - .03, L.rr[1] - .06, k * (z1 - .13)], 1, 4, STOP);
     for (const sx of [-.25, -1.35]) { const sy = L.cowl[1] - .46; box('body', sx, sy, k * .36, .24, .1, .26, SEAT); quad('body', [sx - .24, sy, k * .1], [sx - .24, sy, k * .62], [sx - .4, sy + .58, k * .58], [sx - .4, sy + .58, k * .14], 2, 3, SEAT); }
   }
   if (L.loaf) {                                  // «буханка»: перемычки между окнами, круглые фары в ободках, поясок, водосток, лючки
@@ -70,7 +71,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
       quad('body', [-2.1, y0 - .10, k * (side(0, y0 - .1) + .012)], [1.86, y0 - .10, k * (side(0, y0 - .1) + .012)], [1.86, y0 - .055, k * (side(0, y0 - .06) + .012)], [-2.1, y0 - .055, k * (side(0, y0 - .06) + .012)], 14, 1, CR);
       const n = 'p' + (k > 0 ? 17 : 16), zl = k * W * .70, x = L.hood[0] + .045, y = L.hood[1] - .25; disc('body', x, y, zl, .165, CHR); disc(n, x + .012, y, zl, .13, LMP, .035); disc('body', x - .005, y + .235, zl, .055, hex(0xe0741a), .02); disc('body', x - .005, y - .24, k * W * .5, .05, LMP, .02);
       box('body', 1.72, y0 + .22, k * (W + .13), .03, .13, .07, DK, 1); box('body', 1.72, y0 + .10, k * (W + .03), .015, .015, .09, DK, 1);                                                              // зеркала
-      quad('body', [L.deck[0] - .035, .72, k * W * .72], [L.deck[0] - .035, .72, k * W * .88], [L.deck[0] - .035, 1.08, k * W * .88], [L.deck[0] - .035, 1.08, k * W * .72], 1, 3, RED);
+      quad('body', [L.deck[0] - .035, .72, k * W * .72], [L.deck[0] - .035, .72, k * W * .88], [L.deck[0] - .035, 1.08, k * W * .88], [L.deck[0] - .035, 1.08, k * W * .72], 1, 3, STOP);
       for (const sx of [-.35, -1.3]) { const sy = L.cowl[1] - .46; box('body', sx, sy, k * .4, .22, .08, .3, SEAT); quad('body', [sx - .22, sy, k * .1], [sx - .22, sy, k * .7], [sx - .32, sy + .5, k * .66], [sx - .32, sy + .5, k * .12], 2, 3, SEAT); }
     }
     { const back = (z0, z1, t0, t1) => { const P3 = (z, t) => [mix(L.rg[0], L.rr[0], t) - .035 - .03 * (1 - z * z), mix(L.rg[1], L.rr[1], t) + .01, z * mix(zt0, zt1, t)]; quad('body', P3(z0, t0), P3(z1, t0), P3(z1, t1), P3(z0, t1), 4, 3, P); }, zt0 = side(L.rg[0], edge(L.rg[0])) - .02, zt1 = R - .03; for (const k of [-1, 1]) back(k, k * .72, 0, 1); back(-.07, .07, 0, 1); back(-1, 1, 0, .14); back(-1, 1, .8, 1.06); }      // рамка задних окон
@@ -93,7 +94,7 @@ export function buildCar(kind, paint, stripe = LOOK[kind].stripe ? 0xf6ecd6 : nu
       for (const [a, e, nm] of [[.915, 2.20, 'body'], [.03, .89, d(0)], [-.89, -.01, d(1)], [-2.24, -.915, 'body']]) strip(a, e, ym, .028, CHR, nm, .02);
       if (stripe !== null) for (const [a, e, nm, m] of [[-.89, -.01, d(1), 4], [-2.24, -.915, 'body', 8], [.03, .89, d(0), 4]]) patch(nm, (u, v) => { const x = mix(a, e, u), low = max(under(x) + .035, ym - .19 * smooth(1, -.2, x) - .01), Y = mix(low, ym, v); return [x, Y, k * (side(x, Y) + .012)]; }, m * 2, 2, CR);
       strip(-1.0, 1.0, sill + .005, .03, CHR, 'body', .025);
-      ring('body', L.deck[0] - .02, L.deck[1] - .13, k * .70, .085, .07, CHR, .03); ring('body', L.deck[0] - .045, L.deck[1] - .13, k * .70, 0, .072, RED, -.02); ring('body', L.deck[0] - .035, L.deck[1] - .28, k * .70, 0, .045, LMP, -.015);
+      ring('body', L.deck[0] - .02, L.deck[1] - .13, k * .70, .085, .07, CHR, .03); ring('body', L.deck[0] - .045, L.deck[1] - .13, k * .70, 0, .072, STOP, -.02); ring('body', L.deck[0] - .035, L.deck[1] - .28, k * .70, 0, .045, LMP, -.015);
       const z0 = side(0, edge(0)) - .02, h = x => edge(x) + .025; patch('body', (u, v) => { const x = mix(L.cowl[0] - .1, L.rg[0] + .25, u); return [x, h(x) + v * .03, k * (z0 + .014)]; }, 12, 1, CHR); box('body', (L.rf[0] + L.rr[0]) / 2, L.rf[1] - .02, k * (R + .0), (L.rf[0] - L.rr[0]) / 2 - .02, .014, .018, CHR, 6);
       box('body', .78, h(.78) + .07, k * (W + .04), .03, .045, .05, CHR);
     }

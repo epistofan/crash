@@ -8,6 +8,7 @@ import { BODY, bendMats, latSet, latTex } from './bendMaterial.js';
 import { PART } from './parts.js';
 import { drawDriver } from './driver.js';
 import { putWheel } from './wheels.js';
+import { lightTail } from './flare.js';
 
 export function addCarMesh(scene, c, paint, stripe, spikes, num) {
   c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.g = new THREE.Group();
@@ -45,7 +46,7 @@ export function drawCar(c, k, dt) {
     if (p < 2) E.set(f * -.16, f * .05 * jig, 0); else if (p === PART.HOOD) E.set(0, 0, f * (.10 + .09 * jig + sat(sp / 40) * .25)); else if (p === PART.TRUNK) E.set(0, 0, f * -(.16 + .06 * jig)); else E.set(0, f * (p & 1 ? 1 : -1) * (.28 + .12 * jig), 0);
     u.uTurn.value[p].setFromMatrix4(M.makeRotationFromEuler(E));
   }
-  c.g.updateMatrix();
+  c.g.updateMatrix(); lightTail(c, dt);
   for (let w = 0; w < 4; w++) {
     if (c.broken >> (PART.WHEEL + w) & 1) continue;
     const h = wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null); E.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ');

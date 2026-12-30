@@ -97,6 +97,8 @@ export const INTRO = { splash: 2600, ready: 700, track: 2.9 };
 export const REPLAY = { before: 1.8, after: 2.4, every: 2, least: 5, wreck: 25, barrel: [9, 16], slow: .22, rest: .6, around: .5 };
 /* ---- взрыв разбитого соперника: size - поперечник главного клуба, м; balls - сколько клубов; life - сколько секунд горит; near - на сколько метров картинка выступает вперёд; clear - ближе скольких метров от камеры огонь исчезает и с какого расстояния виден целиком; px - точек на кадр ---- */
 export const BLAST = { size: 6.2, balls: 7, life: 1.3, near: 2.6, clear: [2.5, 6], px: 256 };
+/* ---- стоп-сигналы: glow - яркость самого фонаря; size - высота ореола вплотную, м, полоса вдвое шире; far - с какого расстояния ореол уменьшается медленнее машины, м; near - на сколько он выступает вперёд, м; rise и fall - как быстро загорается и гаснет; flash - насколько ярче в момент нажатия, calm - как быстро это проходит ---- */
+export const STOP = { glow: 2.6, size: 1.5, far: 9, near: .6, rise: 32, fall: 10, flash: .6, calm: 7 };
 /* ---- музыка: gain - громкость; rise и fade - секунд на вход и на затухание; from и length - где в mp3 петля, секунды: целое число тактов, по краям запас (tools/metal.py, metal_village.py, metal_plant.py, metal_menu.py) ---- */
 export const MUSIC = { race: { gain: .4, rise: 0, fade: .8, from: .1, length: 102.4 }, village: { gain: .38, rise: 0, fade: .8, from: .1, length: 96 }, plant: { gain: .42, rise: 0, fade: .8, from: .1, length: 92.16 }, menu: { gain: .7, rise: 1.2, fade: .8, from: .1, length: 76.8 } };
 /* пиксельный режим: сколько точек по короткой стороне экрана */

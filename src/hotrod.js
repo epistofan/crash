@@ -2,6 +2,7 @@
    Оси машины: x вперёд, y вверх от земли, z вправо */
 import { kit, hex, mix } from './patches.js';
 import { drawNumber } from './number.js';
+import { TAIL as LAMP } from './tail.js';
 
 const { sin, max, min, sqrt, abs } = Math;
 const FL = .36, BELT = 1.0, TAIL = -1.86, NOSE = .56, DOOR = [-.58, .24];                                       // пол, пояс, корма, перегородка мотора, дверь
@@ -10,7 +11,7 @@ const WIDE = [[-1.86, .30], [-1.60, .46], [-1.20, .53], [-.75, .60], [-.2, .62],
 const wide = x => { for (let i = 1; i < WIDE.length; i++) if (x <= WIDE[i][0]) { const [a, p] = WIDE[i - 1], [b, q] = WIDE[i]; return mix(p, q, (x - a) / (b - a)); } return WIDE.at(-1)[1]; };
 const belt = x => x < -.75 ? BELT - .16 * ((-.75 - x) / 1.11) ** 2 : BELT, side = (x, y) => wide(x) * (1 - .16 * ((y - .74) / .4) ** 2);
 export function buildHotrod(paint, stripe, spikes, num) {
-  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), MET = hex(0x8c8a86), CHR = hex(0xcfcdc6), RED = hex(0xb01410), LMP = hex(0xfff6dc), SEAT = hex(0x6a1f1a), WHITE = hex(0xf3ead6), { patch, quad, box, pipe, drum, done } = kit(CHR), both = f => { for (const k of [-1, 1]) f(k); };
+  const P = hex(paint), CR = hex(stripe ?? paint), DK = hex(0x15110f), MET = hex(0x8c8a86), CHR = hex(0xcfcdc6), RED = hex(0xb01410), STOP = hex(LAMP), LMP = hex(0xfff6dc), SEAT = hex(0x6a1f1a), WHITE = hex(0xf3ead6), { patch, quad, box, pipe, drum, done } = kit(CHR), both = f => { for (const k of [-1, 1]) f(k); };
 
   /* ---- рама и ходовая ---- */
   both(k => { box('body', 0, .40, k * .34, 1.88, .055, .04, P, 8); pipe('body', [[1.55, .36, k * .70], [.70, .46, k * .38]], .022); pipe('body', [[1.55, .30, k * .70], [.70, .40, k * .38]], .022); pipe('body', [[-1.25, .41, k * .62], [-.55, .42, k * .36]], .026); pipe('body', [[-1.36, .74, k * .34], [-1.27, .44, k * .50]], .045, MET, 7); });
@@ -53,6 +54,6 @@ export function buildHotrod(paint, stripe, spikes, num) {
   /* ---- съёмное ---- */
   pipe('p0', [[1.90, .40, -.30], [2.06, .46, -.42], [2.10, .46, 0], [2.06, .46, .42], [1.90, .40, .30]], .030, CHR, 7); if (spikes) for (let i = -2; i <= 2; i++) pipe('p0', [[2.10, .46, i * .18], [2.34, .48, i * .18]], .048, MET, 5, .004);
   pipe('p1', [[-1.86, .42, -.30], [-2.06, .50, -.44], [-2.10, .50, 0], [-2.06, .50, .44], [-1.86, .42, .30]], .030, CHR, 7);
-  both(k => { const n = k > 0 ? 'p17' : 'p16'; pipe(n, [[1.60, .52, k * .32], [1.64, .74, k * .46]], .018); drum(n, [1.60, .82, k * .46], .115, .07, 0, CHR, CHR); drum(n, [1.685, .82, k * .46], .10, .018, 0, LMP, LMP); drum('p1', [-2.0, .66, k * .36], .055, .05, 0, CHR, RED, 9); pipe('p1', [[-2.0, .50, k * .40], [-2.0, .64, k * .36]], .014); });
+  both(k => { const n = k > 0 ? 'p17' : 'p16'; pipe(n, [[1.60, .52, k * .32], [1.64, .74, k * .46]], .018); drum(n, [1.60, .82, k * .46], .115, .07, 0, CHR, CHR); drum(n, [1.685, .82, k * .46], .10, .018, 0, LMP, LMP); drum('p1', [-2.0, .66, k * .36], .055, .05, 0, CHR, STOP, 9); pipe('p1', [[-2.0, .50, k * .40], [-2.0, .64, k * .36]], .014); });
   return done();
 }

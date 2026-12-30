@@ -42,6 +42,8 @@ import { PARKED, parkedSpots } from './parked.js';
 import { initMarks, drawMarks } from './marks.js';
 import { music } from './music.js';
 import { translateSplash, endSplash, intro, startIntro, stepIntro, stopIntro, aimIntro } from './intro.js';
+import { braking } from './tail.js';
+import { initFlares, clearFlares, showFlares } from './flare.js';
 import { initWheels, clearWheels, showWheels } from './wheels.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
 import { initInput, pollPad, drive, gas, clear } from './input.js';
@@ -65,7 +67,7 @@ addEventListener('resize', size); size();
 await document.fonts.load('44px "Russo One"', 'м0').catch(() => { });      // разметка на асфальте рисуется этим шрифтом
 const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
 const wear = GARAGE.map(g => unpack(store.get('paint-' + g.kind), g));       // раскраска каждой машины игрока
-initWheels(scene); initFx(scene, renderer); initGarage(scene, wear); initPeds(scene);
+initWheels(scene); initFx(scene, renderer); initFlares(scene); initGarage(scene, wear); initPeds(scene);
 /* ---- город по карте; редактор зовёт это снова с новой картой ---- */
 let town = null, editing = false, track = 0;     // track - номер трассы; own у трассы - правки игрока из редактора, null - карта из репозитория
 function setTown() {
@@ -258,6 +260,7 @@ function tick() {
   drive(me.in); if (atHome()) { me.in.thr = me.in.steer = 0; me.in.hand = true; } me.look = view.yaw + view.orbit;
   const a = performance.now(); stepRound(round, gas(), on); phys += performance.now() - a;
   if (resetView) { resetView = false; resetCamera(Math.atan2(qrot(me.q, [1, 0, 0])[2], qrot(me.q, [1, 0, 0])[0])); }
+  for (const c of cars) c.braking = braking(c);
   news();
   scrape = max(0, scrape - DT * 8);
   for (let i = 0; i < EV.length; i++) react(EV[i]);
@@ -277,9 +280,9 @@ function watchSpeed(ms) {                      // не успеваем - рис
   if (!chunky && late / count > PIXELS.slow && sharp > PIXELS.min) { sharp = max(PIXELS.min, sharp - PIXELS.step); size(); } late = count = 0;
 }
 function draw(dt, k) {
-  resetPool(); clearWheels();
+  resetPool(); clearWheels(); clearFlares();
   for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); drawPosts(k); drawBooths(); drawWood(); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(); drawWood(); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
