@@ -139,7 +139,7 @@ export const KINDS = {
   wagon: { n: 'Вагон', g: 'thing', w: 3, d: 14, c: '#6b4a34', p: [list('n', 'Какой', 0, [[0, 'бурый'], [1, 'зелёный'], [2, 'цистерна'], [3, 'серый']])], build: thing('wagon', 'n', ['box', 0, 0, 1.5, 7, 4.2]) },
   loco: { n: 'Тепловоз', g: 'thing', w: 3.1, d: 16.6, c: '#a8322a', p: [], build: thing('loco', '', ['box', 0, 0, 1.55, 8.3, 4.3]) },
 
-  tree: { n: 'Дерево', g: 'nature', w: 3, d: 3, round: true, c: '#4f8040', p: [list('sort', 'Какое', 0, [[0, 'ель'], [1, 'берёза'], [2, 'липа'], [3, 'куст'], [4, 'сосна']]), num('s', 'Рост', 1, .5, 2, .1)], build(L, o) { L.tree(0, 0, o.sort, o.s); } },
+  tree: { n: 'Дерево', g: 'nature', w: 3, d: 3, round: true, c: '#4f8040', p: [list('sort', 'Какое', 0, [[0, 'ель'], [1, 'берёза'], [2, 'липа'], [3, 'куст']]), num('s', 'Рост', 1, .5, 2, .1)], build(L, o) { L.tree(0, 0, o.sort, o.s); } },
   forest: { n: 'Лес', g: 'nature', rect: true, w: 60, d: 40, min: 8, c: '#2f5a34', big: true, late: true, p: [num('gap', 'Шаг, м', 6.4, 5, 20, .2), num('birch', 'Берёз, %', 30, 0, 100, 5)] },
   glade: { n: 'Поляна', g: 'nature', rect: true, w: 40, d: 14, min: 4, c: '#a9b86a', big: true, late: true, p: [] },
 

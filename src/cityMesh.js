@@ -105,14 +105,13 @@ function drawModel(P, [name, x, z, a, k, up]) {
     P.index[thin < .13 ? 2 : 0].add(p + first, q + first, r + first);
   }
 }
-export const LOOKS = { trees: 1 };             // ближние деревья: 0 прежние, 1 из генератора, 2 они же подробнее
 const BARE = ['lamp', 'lights', 'sign', 'booth', 'bench', 'picket', 'toilet', 'barrel', 'arrow'];         // у них своя картинка
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
   [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && !BARE.includes(b[9])) shape(at(b[1], b[2]), b, id); });
   for (const h of HOUSES) drawHouse(at(h.x, h.z), h); for (const p of PROPS) drawModel(at(p[1], p[2]), p);
   const plain = P => (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), leafy = P => (v, col, layer, u) => P.flat(v, v.map((q, i) => u ? [u[i], q[1], BIRCH, 1 + q[1]] : [0, 0, PLAIN, q[1] * .6]), linear(col), layer);
-  THINGS.forEach((t, i) => drawThing(t, plain(at(t[1], t[2])), i + 1)); ARROWS.forEach(t => drawArrow(t, plain(at(t[0], t[1])))); TREES.forEach((t, i) => { const put = leafy(at(t[0], t[1])); if (LOOKS.trees && !t[4] && NEW[t[3]]) plantTree(t, put, i + 1, LOOKS.trees - 1); else drawTree(t[3] === 4 ? [t[0], t[1], t[2], 0, t[4]] : t, put, i + 1); });
+  THINGS.forEach((t, i) => drawThing(t, plain(at(t[1], t[2])), i + 1)); ARROWS.forEach(t => drawArrow(t, plain(at(t[0], t[1])))); TREES.forEach((t, i) => { const put = leafy(at(t[0], t[1])); if (!t[4] && NEW[t[3]]) plantTree(t, put, i + 1); else drawTree(t, put, i + 1); });
   for (const P of parts.values()) {
     const g = P.geo(), m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
     const box = new THREE.Box3().setFromBufferAttribute(g.attributes.position), FAR = 195, NEAR = 75;                       // дальше всё в тумане, остаются силуэты

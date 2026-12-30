@@ -9,7 +9,7 @@ import { bed, LEVEL } from './water.js';
 import { readMap } from './mapFile.js';
 import { openEditor } from './editor.js';
 import { buildNav } from './nav.js';
-import { buildScene, buildTown, LOOKS } from './cityMesh.js';
+import { buildScene, buildTown } from './cityMesh.js';
 import { makeCar, resetCar } from './car.js';
 import { id3, wheelHub } from './lattice.js';
 import { toWorld } from './contacts.js';
@@ -70,8 +70,6 @@ const scene = new THREE.Scene(), light = buildScene(scene, renderer, phone);
 const wear = GARAGE.map(g => unpack(store.get('paint-' + g.kind), g));       // раскраска каждой машины игрока
 initWheels(scene); initFx(scene, renderer); initFlares(scene); initGarage(scene, wear); initPeds(scene);
 /* ---- город по карте; редактор зовёт это снова с новой картой ---- */
-const LEAVES = ['прежние', 'новые', 'новые подробные'], leafName = () => { $('#leaves').textContent = 'Деревья: ' + LEAVES[LOOKS.trees]; };      // проба: сравнить деревья на телефоне
-LOOKS.trees = +(store.get('trees') ?? 1); leafName();
 let town = null, editing = false, track = 0;     // track - номер трассы; own у трассы - правки игрока из редактора, null - карта из репозитория
 function setTown() {
   if (town) { scene.remove(town); town.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); }
@@ -121,10 +119,6 @@ function pickTrack(n) {
   if (n === track || building || !atHome()) return; building = true; store.set('track', n); document.body.classList.add('building'); showTrack(n);
   setTimeout(() => { try { loadTrack(n); setTown(); spot = null; home(); } finally { building = false; document.body.classList.remove('building'); prev = performance.now(); labels(); } }, 60);
 }
-$('#leaves').addEventListener('click', e => {
-  e.currentTarget.blur(); if (building || !atHome()) return; building = true; document.body.classList.add('building'); LOOKS.trees = (LOOKS.trees + 1) % 3; store.set('trees', LOOKS.trees); leafName();
-  setTimeout(() => { try { setTown(); home(); } finally { building = false; document.body.classList.remove('building'); prev = performance.now(); } }, 60);
-});
 const showTrack = n => document.querySelectorAll('#tracks button').forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-pressed', i === n); });
 TRACKS.forEach((t, i) => { const b = document.createElement('button'); b.dataset.i = t.name; b.addEventListener('click', () => { pickTrack(i); b.blur(); }); $('#tracks').append(b); });
 function pickCar(step) {

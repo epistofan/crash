@@ -21,7 +21,7 @@ export function compose(map) {
   const village = map.style === 'village', NODES = {}, LINKS = {}, ROADS = map.roads.map(([a, b, w, kind]) => kind ? [a, b, w, kind] : [a, b, w]);
   /* запись: вид, cx, cz, hx, hz, поворот, y0, ya, yb, материал. BLOCKS - твёрдые, DECOR - только картинка; материал null не рисуется */
   const BLOCKS = [], DECOR = [];
-  /* HOUSES рисует houses.js, PROPS - [модель, x, z, поворот, растяжение вдоль, высота], THINGS - [вид, x, z, поворот, параметр] из things.js. TREES - [x, z, рост, вид, в глубине]: 0 ель, 1 берёза, 2 круглое, 3 куст, 4 сосна.
+  /* HOUSES рисует houses.js, PROPS - [модель, x, z, поворот, растяжение вдоль, высота], THINGS - [вид, x, z, поворот, параметр] из things.js. TREES - [x, z, рост, вид, в глубине]: 0 ель, 1 берёза, 2 круглое, 3 куст.
      SIGNS - надписи: текст, x, y, z, поворот, ширина, высота, фон, буквы. ARROWS - блоки со стрелками. PATCHES - покрытия: вид, x, z, hx, hz, поворот */
   const HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [];
   for (const k in map.nodes) { NODES[k] = [...map.nodes[k]]; LINKS[k] = []; } Object.assign(NODES, structuredClone(FIXED));
@@ -29,8 +29,7 @@ export function compose(map) {
 
   let seed = 1; const sow = (...v) => { let h = 7; for (const x of v) h = (h * 31 + Math.round(x * 10) + 4096) % 2147483646; seed = h + 1; for (let i = 0; i < 3; i++) rnd(0, 1); }, rnd = (a, b) => a + (b - a) * (seed = seed * 16807 % 2147483647) / 2147483647;
   const solid = (...q) => BLOCKS.push(q), decor = (...q) => DECOR.push(q);
-  const tree = (x, z, kind, s) => { TREES.push([x, z, s, kind, 0]); if (kind !== 3) solid('cyl', x, z, .3, .3, 0, 0, 5, 5, null); };
-  const pine = (x, z) => ((Math.round(x * 10) * 73 + Math.round(z * 10) * 179) % 100 + 100) % 100 < 35 ? 4 : 0;            // в лесу треть елей - сосны: по месту, а не по случайному ряду, чтобы остальное не сдвинулось
+  const tree = (x, z, kind, s) => { TREES.push([x, z, s, kind, 0]); if (kind < 3) solid('cyl', x, z, .3, .3, 0, 0, 5, 5, null); };
   const arrow = (x, z, a, dir, hx) => { ARROWS.push([x, z, a, dir, hx]); solid('box', x, z, hx, .35, a, 0, 1.4, 1.4, 'arrow'); };
   /* кисть в осях вещи */
   function brush(X, Z, A) {
@@ -94,8 +93,8 @@ export function compose(map) {
     for (let k = Math.min(3000, f.w * f.d / 8 | 0); k-- > 0;) {
       const u = rnd(-f.w / 2, f.w / 2), v = rnd(-f.d / 2, f.d / 2), kind = rnd(0, 100) < f.birch ? 1 : 0, s = rnd(.85, 1.35), x = f.x + u * cs - v * sn, z = f.z + u * sn + v * cs;
       if (abs(x) > EDGE - 1 || abs(z) > EDGE - 1 || glades.some(g => inside(g, x, z)) || rails.some(g => inside(g, x, z, .7)) || ROADS.some(([a, b, w]) => toAxis(NODES[a], NODES[b], x, z).d < w / 2 + 2)) continue;
-      if (TREES.some(t => t[3] !== 3 && hypot(t[0] - x, t[1] - z) < f.gap) || taken(x, z, 4.2)) continue;
-      L.tree(u, v, kind || pine(x, z), s);
+      if (TREES.some(t => t[3] < 3 && hypot(t[0] - x, t[1] - z) < f.gap) || taken(x, z, 4.2)) continue;
+      L.tree(u, v, kind, s);
     }
   }
   /* ---- бочки с горючим, взрываются: barrels.js. Та, что попала бы в стену, не ставится ---- */
@@ -111,7 +110,7 @@ export function compose(map) {
   sow(1);
   for (let u = -218; u < 218; u += 3.9) for (let v = -218; v < 218; v += 3.9) {
     const x = u + rnd(-1.4, 1.4), z = v + rnd(-1.4, 1.4), d = Math.max(abs(x), abs(z)) - EDGE; if (d < .9 || d > 22) continue;
-    TREES.push([x, z, rnd(.9, 1.35) * (1 + d * .018), rnd(0, 1) < .2 ? 1 : d > 7 ? 0 : pine(x, z), d > 7 ? 1 : 0]); if (d < 4 && rnd(0, 1) < .5) TREES.push([x + rnd(-2, 2), z + rnd(-2, 2), rnd(.5, .9), 3, 1]);
+    TREES.push([x, z, rnd(.9, 1.35) * (1 + d * .018), rnd(0, 1) < .2 ? 1 : 0, d > 7 ? 1 : 0]); if (d < 4 && rnd(0, 1) < .5) TREES.push([x + rnd(-2, 2), z + rnd(-2, 2), rnd(.5, .9), 3, 1]);
   }
   return { NODES, ROADS, LINKS, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, PINNED, LOOK: { village }, ROUTE: [...map.route], GATES: map.gates.map(g => [...g]) };
 }
