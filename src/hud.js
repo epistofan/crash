@@ -31,6 +31,6 @@ export function hud(c, dt, info, cars, junk, sharp, left, rivals) {
     $('#use').hidden = bonus.slot < 0 && bonus.turbo <= 0 && bonus.heavy <= 0; $('#use').disabled = bonus.slot < 0; $('#use b').textContent = bonus.slot >= 0 ? T(NAMES[bonus.slot]) : bonus.turbo > 0 ? `${T('Турбо')} ${Math.ceil(bonus.turbo)}` : `${T('Тяжёлая масса')} ${Math.ceil(bonus.heavy)}`;
   }
   if (st.t < .5) return;
-  if (!$('#debug').hidden) $('#debug').textContent = `${Math.round(st.frames / st.t)} FPS\n${info.render.calls} draw calls, чёткость ${sharp.toFixed(1)}\nмашин ${cars}, обломков ${junk}, зомби ${left}, препятствий ${solids.length}\nрасчёт ${(st.ms / st.frames).toFixed(2)} мс на кадр`;
+  if (!$('#debug').hidden) $('#debug').textContent = `${Math.round(st.frames / st.t)} FPS\n${info.render.calls} draw calls, ${Math.round(info.render.triangles / 1000)} тыс. треугольников, чёткость ${sharp.toFixed(1)}\nмашин ${cars}, обломков ${junk}, зомби ${left}, препятствий ${solids.length}\nрасчёт ${(st.ms / st.frames).toFixed(2)} мс на кадр`;
   st.t = st.frames = st.ms = 0;
 }

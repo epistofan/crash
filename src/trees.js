@@ -2,9 +2,9 @@
    Дерево строится один раз в единицах плагина, дальше ставятся копии: поворот, рост, оттенок. Дальний лес рисует things.js */
 const { PI, sin, cos, min, max, hypot, pow, abs, floor, round } = Math, TAU = PI * 2, GA = 2.39996;
 const rgb = h => [(h >> 16) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
-/* размеры - из плагина, m - метров в единице при росте 1. Листва: светлая, средняя, тёмная, низ кроны; кора: снизу и сверху */
+/* размеры - из плагина, m - метров в единице при росте 1. Зелень ели чуть глуше, чем в плагине: под здешним солнцем та светится. Листва: светлая, средняя, тёмная, низ кроны; кора: снизу и сверху */
 const SPECIES = {
-  spruce: { height: 72, width: 38, start: .12, trunk: 4, density: 6, rough: .35, crook: 5, m: .096, leaf: [0x4f8a4a, 0x3b7442, 0x2c5c39, 0x1d4230], bark: [0x664a36, 0x664a36] },
+  spruce: { height: 72, width: 38, start: .12, trunk: 4, density: 6, rough: .35, crook: 5, m: .096, leaf: [0x4d7a47, 0x3b673f, 0x2e5439, 0x1f4031], bark: [0x664a36, 0x664a36] },
   birch: { height: 84, width: 36, start: .34, trunk: 3.5, density: 7, rough: .4, crook: 25, m: .088, leaf: [0xa3c44f, 0x86ad42, 0x698f39, 0x4c6d30], bark: [0xe4e0d4, 0xe4e0d4] },
   pine: { height: 96, width: 42, start: .58, trunk: 5, density: 6, rough: .35, crook: 25, m: .092, leaf: [0x6f9a4b, 0x567f40, 0x416838, 0x2c4a2d], bark: [0x6b503d, 0xbb7440] },
 };
