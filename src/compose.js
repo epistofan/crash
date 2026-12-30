@@ -2,7 +2,7 @@
    map.style 'village' - село: земляные улицы с колеями, колосья и трактор вместо арки у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы.
    x вправо, z на зрителя, метры. Стартовая улица, решётка, краш-тест и граница закреплены: от них зависят старт, толпа и повтор */
 import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
-import { KINDS, full, inside } from './kinds.js';
+import { KINDS, TOILETS, full, inside } from './kinds.js';
 
 const { PI } = Math, HALF = PI / 2;
 export const EDGE = 191;                       // за этой линией сплошной лес, сквозь него не проехать
@@ -102,6 +102,8 @@ export function compose(map) {
     const R = .3, put = (x, z) => { if (BLOCKS.every(([t, cx, cz, hx, hz, a, y0]) => y0 > 2 || (t === 'cyl' ? hypot(x - cx, z - cz) > hx + R + .02 : abs((x - cx) * cos(a) + (z - cz) * sin(a)) > hx + R + .1 || abs((z - cz) * cos(a) - (x - cx) * sin(a)) > hz + R + .1))) solid('cyl', x, z, R, R, 0, 0, .92, .92, 'barrel'); };
     for (const o of late('barrel')) for (let i = 0; i < o.n; i++) { const u = i === 2 ? .33 : i * .66, v = i === 2 ? .58 : 0, q = rad(o); put(o.x + u * cos(q) - v * sin(q), o.z + u * sin(q) + v * cos(q)); }
   }
+  /* ---- сортиры у изб: разлетаются от удара, см. posts.js. Одиннадцатое поле - какой ---- */
+  for (const o of late('toilet')) { const [, hx, hz] = TOILETS[o.kind]; solid('box', o.x, o.z, hx, hz, rad(o), 0, 2.4, 2.4, 'toilet', o.kind); }
   /* ---- светофоры и знаки: отлетают от удара, см. posts.js. Ставятся последними, чтобы номера остальных тел не сдвинулись. Одиннадцатое поле - какой знак ---- */
   for (const o of late('lights')) solid('cyl', o.x, o.z, .08, .08, rad(o), 0, 3.6, 3.6, 'lights'); for (const o of late('sign')) solid('cyl', o.x, o.z, .06, .06, rad(o), 0, 3, 3, 'sign', o.kind);
   /* ---- опушка и чаща за границей: только картинка ---- */

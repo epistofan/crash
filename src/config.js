@@ -64,6 +64,9 @@ export const BENCH = { drag: .02, dent: .05, harm: .006, up: [2, 5.5], out: 1.6 
 /* ---- штакетник у изб: секция ломается пополам, машину почти не держит; press - сколько секунд выдерживает, если упереться и газовать ---- */
 export const PICKET = { press: .2, drag: .012, dent: .03, harm: .003, up: [1.5, 4.5], out: 1.4 };
 
+/* ---- сортиры у изб: доски летят во все стороны; press - как у штакетника, чтобы у избы никого не зажало; far - дальше скольких метров не рисуем ---- */
+export const TOILET = { press: .25, drag: .03, dent: .06, harm: .006, up: [2.5, 6], out: 2.8, far: 150 };
+
 /* ---- бочки с горючим: snap - с какой скорости взрываются, м/с; press - или сколько секунд давить на них с газом; radius - докуда достаёт волна, м; near - ближе скольких метров до середины машины бьёт в полную силу; push и lift - толчок машине вбок и вверх, м/с; lever - плечо толчка, от него машину кренит, м;
    harm - урон вплотную: игроку, сопернику от бочки игрока и сопернику от чужой, иначе они выбывают сами; fling - с какой скоростью отбрасывает зомби, м/с; fell - на какой доле радиуса валит фонари, будки и скамейки; fuse - через сколько рвётся соседняя бочка, с ---- */
 export const BARREL = { snap: 3, press: .7, drag: .02, radius: 7.5, near: 2.8, push: 5, lift: 4.2, lever: .16, dent: .3, harm: { me: .15, foe: .4, own: .06 }, fling: 15, fell: .6, fuse: [.08, .35] };
@@ -76,7 +79,7 @@ export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, 
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
 /* ---- снесённое игроком: секунды и очки; group - столько секунд новое складывается с прошлым в одну надпись ---- */
-export const SMASH = { post: { time: .5, pts: 50 }, lights: { time: .5, pts: 50 }, sign: { time: 0, pts: 25 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, barrel: { time: 0, pts: 50 }, group: 1 };
+export const SMASH = { post: { time: .5, pts: 50 }, lights: { time: .5, pts: 50 }, sign: { time: 0, pts: 25 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, toilet: { time: .5, pts: 100 }, barrel: { time: 0, pts: 50 }, group: 1 };
 
 /* ---- чекпоинты: gates - точки по порядку, laps - круги. Их, круг заезда и всю карту задаёт src/map.json ---- */
 export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [] };
