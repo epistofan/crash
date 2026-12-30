@@ -31,7 +31,7 @@ function blow(b, g, dt, on) {
   blastPeds(g.peds, p => { const k = reach(s, p.x, p.z); if (k > 0) for (let i = 0; i < 3; i += 2) WAVE.v[i] *= B.fling * (.5 + .5 * k); return k > 0 ? WAVE : null; }, dt, (p, v) => on.splat(p, by, v));
   for (const o of barrels) if (!o.down && o.fuse < 0) { const q = solids[o.id], k = reach(s, q.cx, q.cz); if (k > 0) { o.fuse = B.fuse[0] + (1 - k) * (B.fuse[1] - B.fuse[0]); o.by = by; } }
   for (const p of posts) if (!p.down && reach(s, p.a[0], p.a[2]) > 1 - B.fell) {
-    takeOut(p.id); p.down = true; p.rest = false; for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - WAVE.v[j] * 2 * dt; p.pb[j] = p.b[j] - WAVE.v[j] * 4 * dt; } WAVE.v[0] *= 5; WAVE.v[2] *= 5; if (mine) smashed('post'); on.snapped(p, WAVE, POST.snap);
+    takeOut(p.id); p.down = true; p.rest = false; for (let j = 0; j < 3; j++) { p.pa[j] = p.a[j] - WAVE.v[j] * 2 * dt; p.pb[j] = p.b[j] - WAVE.v[j] * 4 * dt; } WAVE.v[0] *= 5; WAVE.v[2] *= 5; if (mine) smashed(nameOf(p)); on.snapped(p, WAVE, POST.snap);
   }
   for (const p of [...booths, ...benches]) if (!p.down && reach(s, solids[p.id].cx, solids[p.id].cz) > 1 - B.fell) { takeOut(p.id); p.down = true; WAVE.v[0] *= 7; WAVE.v[2] *= 7; if (mine) smashed(nameOf(p)); on.snapped(p, WAVE, 7); }
   on.bang(b, by);

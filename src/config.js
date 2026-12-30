@@ -54,6 +54,9 @@ export const STEER = { press: 7, release: 12, dead: .14, curve: 1.4 }; // ско
 
 /* ---- фонари: snap - с какой скорости ломаются, м/с; drag - какую долю скорости отнимают у маслкара; dent - вмятина, м; harm - урон ---- */
 export const POST = { snap: 4.5, drag: .035, dent: .09, harm: .012, len: 6.4 };
+/* ---- светофоры и дорожные знаки: лёгкие, поэтому отлетают, а не падают на месте. press - сколько секунд выдерживают, если упереться и газовать; low и high - какую долю скорости машины получает низ и верх, up - насколько их подбрасывает: м/с и доля скорости; fast - быстрее скольких м/с уже не разгоняются, out - отлёт вбок, м/с; flicker - сколько секунд мигают огни, прежде чем погаснуть; cycle - секунд на полный круг огней ---- */
+export const LIGHTS = { press: .25, drag: .02, dent: .06, harm: .006, len: 3.6, low: 1.5, high: .7, up: [2.2, .07], fast: 24, out: 3, flicker: .45, cycle: 14 };
+export const SIGN = { press: .15, drag: .008, dent: .03, harm: .002, len: 3, low: 1.55, high: .75, up: [2.6, .1], fast: 24, out: 3.5 };
 /* ---- телефонные будки: ломаются с той же скорости, что фонари, но тяжелее; up и out - с какой скоростью стенки летят вверх и в стороны, м/с ---- */
 export const BOOTH = { drag: .06, dent: .12, harm: .015, up: [2, 5], out: 2.6 };
 /* ---- скамейки: доски и ножки разлетаются, числа как у будок ---- */
@@ -73,7 +76,7 @@ export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, 
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
 /* ---- снесённое игроком: секунды и очки; group - столько секунд новое складывается с прошлым в одну надпись ---- */
-export const SMASH = { post: { time: .5, pts: 50 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, barrel: { time: 0, pts: 50 }, group: 1 };
+export const SMASH = { post: { time: .5, pts: 50 }, lights: { time: .5, pts: 50 }, sign: { time: 0, pts: 25 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, barrel: { time: 0, pts: 50 }, group: 1 };
 
 /* ---- чекпоинты: gates - точки по порядку, laps - круги. Их, круг заезда и всю карту задаёт src/map.json ---- */
 export const COURSE = { laps: 3, time: 10, pts: 500, win: 5000, reach: 9, gates: [] };

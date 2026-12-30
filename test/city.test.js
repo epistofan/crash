@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import S from './src.js';
 import { buildCity, useMap, inWater, TRACKS, FACTORY, ROUTE, ARROWS, HOUSES, PROPS, NODES, ROADS, LINKS, START, START_ROAD, GRID, TARGET, CRASH, EDGE, nearestRoad } from '../src/city.js';
-import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby, soaked } from '../src/world.js';
+import { solids, uOf, vOf, inFoot, topOf, cellAt, nearby, soaked, takeOut } from '../src/world.js';
 import { initPosts, snapPosts } from '../src/posts.js';
 import { startRepair, stepRepair } from '../src/damage.js';
 import { qrot } from '../src/math.js';
@@ -100,7 +100,8 @@ test('сетка находит те же тела, что и полный пе�
 });
 
 for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge']) each(`объезд всех улиц в обе стороны: ${kind}`, () => {
-  const c = car(kind, START[0], START[1], 0), m = mind(), left = new Set(ROADS.flatMap(([a, b]) => [a + b, b + a])); let prev = null, at = 'a3', T = 0, near = 0;
+  const c = car(kind, START[0], START[1], 0); solids.forEach((o, id) => { if (o.light) takeOut(id); });             // знаки и светофоры машина сбивает, даже упёршись: это проверяет signs.test.js
+  const m = mind(), left = new Set(ROADS.flatMap(([a, b]) => [a + b, b + a])); let prev = null, at = 'a3', T = 0, near = 0;
   const go = (a, b) => {                       // держаться правее оси, целиться на 9 м вперёд
     const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
     for (let k = 0; k < 120 * 40; k++, T++) {
@@ -155,7 +156,7 @@ function freeCells() {
   const free = new Uint8Array(SIDE * SIDE).fill(1), R = 1.5;
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
     const x = i - SIDE / 2, z = j - SIDE / 2; if (abs(x) > EDGE - R || abs(z) > EDGE - R || soaked(x, z) || soaked(x + 1, z) || soaked(x - 1, z) || soaked(x, z + 1) || soaked(x, z - 1)) { free[i * SIDE + j] = 0; continue; }
-    for (const s of solids) if (s.y0 < 2 && !s.picket && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
+    for (const s of solids) if (s.y0 < 2 && !s.picket && !s.light && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
   }
   return free;
 }

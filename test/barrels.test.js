@@ -5,7 +5,7 @@ import S from './src.js';
 import { setup, ride, bot, DT } from './ride.js';
 import { solids, cellAt, clearPart } from '../src/world.js';
 import { BARREL, RACE, SMASH } from '../src/config.js';
-import { barrels, posts, booths, benches, standPosts } from '../src/posts.js';
+import { barrels, posts, booths, benches, standPosts, nameOf } from '../src/posts.js';
 import { race, NEWS, stopRace, smashed } from '../src/rules.js';
 import { text } from '../src/text.js';
 import { stepRound } from '../src/round.js';
@@ -62,13 +62,13 @@ test('за снесённое игроком дают секунды и очки
   const g = scene(6, 1), foe = g.rivals[0], far = () => { S.resetCar(g.me, 170, 170, 0); S.resetCar(foe, 170, -170, 0); };
   const gain = f => { const t = race.t + race.clock, p = race.pts; f(); return [Math.round((race.t + race.clock - t) * 1000) / 1000 + 0, race.pts - p]; }, ram = (c, id, v = 12) => { const s = solids[id]; far(); S.resetCar(c, s.cx - 3.5, s.cz, 0, v); run(g, .25, () => { c.in.thr = 0; }); };
   const calm = p => barrels.every(b => hypot(at(b).cx - solids[p.id].cx, at(b).cz - solids[p.id].cz) > 14), lone = p => calm(p) && posts.every(q => q === p || hypot(solids[q.id].cx - solids[p.id].cx, solids[q.id].cz - solids[p.id].cz) > 9);
-  const post = posts.find(lone), booth = booths.find(lone); assert.ok(post && booth);
+  const post = posts.find(p => p.pole === 'lamp' && lone(p)), booth = booths.find(lone); assert.ok(post && booth);
   assert.deepEqual(gain(() => ram(g.me, post.id)), [SMASH.post.time, SMASH.post.pts]); assert.ok(post.down);
   assert.deepEqual(gain(() => ram(g.me, post.id)), [0, 0], 'второй раз за тот же столб');
   assert.deepEqual(gain(() => ram(g.me, booth.id)), [SMASH.booth.time, SMASH.booth.pts]); assert.ok(booth.down);
   standPosts(); assert.deepEqual(gain(() => ram(foe, post.id)), [0, 0], 'снёс соперник'); assert.ok(post.down);
   for (const mine of [true, false]) {                                                                          // взрыв цепочкой: платят за всё, что упало от бочки игрока
-    standPosts(); far(); const b = group()[0]; b.fuse = 0; b.by = mine ? g.me : foe; const got = gain(() => run(g, 2)), n = a => a.filter(p => p.down).length, sum = k => n(posts) * SMASH.post[k] + n(booths) * SMASH.booth[k] + n(benches) * SMASH.bench[k] + n(barrels) * SMASH.barrel[k];
+    standPosts(); far(); const b = group()[0]; b.fuse = 0; b.by = mine ? g.me : foe; const got = gain(() => run(g, 2)), n = a => a.filter(p => p.down).length, sum = k => posts.reduce((a, p) => a + (p.down ? SMASH[nameOf(p)][k] : 0), 0) + n(booths) * SMASH.booth[k] + n(benches) * SMASH.bench[k] + n(barrels) * SMASH.barrel[k];
     assert.ok(n(barrels) >= 3); assert.deepEqual(got, mine ? [sum('time'), sum('pts')] : [0, 0]);
   }
   standPosts(); race.on = false; assert.deepEqual(gain(() => ram(g.me, post.id)).at(1), 0); assert.ok(post.down);

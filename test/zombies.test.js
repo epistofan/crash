@@ -21,7 +21,7 @@ test('фонарь сносит с ходу, шагом нет, после сб�
     const c = car(kind, 0, 0, 0, 0), p = posts[6], s = solids[p.id]; assert.ok(posts.length > 30);
     for (const [side, yaw] of [[0, 0], [.8, 0], [0, Math.PI]]) {                                                // носом, краем, задом
       standPosts(); S.resetCar(c, s.cx - 5, s.cz + side, yaw, yaw ? -v : v); c.gear = 3; let n = 0;
-      for (let t = 0; t < 120 * 6; t++) { S.EV.length = 0; snapPosts([c], DT, q => { assert.equal(q, p); n++; }); S.stepWorld([c], DT); stepPosts(DT, none); if (c.p[0] > s.cx + 5) c.v.fill(0); }
+      for (let t = 0; t < 120 * 6; t++) { S.EV.length = 0; snapPosts([c], DT, q => { if (q === p) n++; else assert.ok(solids[q.id].light); }); S.stepWorld([c], DT); stepPosts(DT, none); if (c.p[0] > s.cx + 5) c.v.fill(0); }
       const info = `${kind} ${v} м/с, ${side}: скорость ${Math.hypot(...c.v).toFixed(1)}, здоровье ${c.health.toFixed(2)}, низ ${[...p.a].map(e => e.toFixed(1))}, верх ${[...p.b].map(e => e.toFixed(1))}`;
       assert.equal(n, 1, info); assert.ok(c.health > .9 && c.p[0] > s.cx + 1, info); assert.ok(p.rest && p.a[1] < .5 && p.b[1] < .5, 'не упал: ' + info);
       assert.ok(Math.abs(Math.hypot(p.a[0] - p.b[0], p.a[1] - p.b[1], p.a[2] - p.b[2]) - POST.len) < .05); assert.ok(!cellAt(s.cx, s.cz).includes(p.id));
