@@ -6,6 +6,7 @@ import { MODELS } from './models.js';
 import { holes, buildWater } from './waterMesh.js';
 import { buildSmoke } from './smokeMesh.js';
 import { drawThing, drawArrow, drawTree } from './things.js';
+import { plantTree, NEW } from './trees.js';
 import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -13,7 +14,7 @@ function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElemen
 const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,240,215,${a})`; g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4)); } };
 
 /* ---- материалы: цвет в вершинах, рисунок стен считает шейдер, текстур нет ---- */
-const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4;              // MASONRY - окна в светлых рамах, а между ними кладка
+const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4, BIRCH = 5;              // MASONRY - окна в светлых рамах, а между ними кладка
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
   lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], brickwork: [0x9c3d2a, MASONRY], whitebrick: [0xf4f1ea, MASONRY], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
@@ -26,11 +27,14 @@ function paintWalls(mat) {
     s.vertexShader = 'attribute vec4 f;varying vec4 vF;varying vec3 vUpN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=f;vUpN=normal;');
     s.fragmentShader = 'varying vec4 vF;varying vec3 vUpN;float rnd2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float band(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)-smoothstep(b-w,b+w,x);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 w=max(fwidth(vF.xy),vec2(1e-4)),c=fract(vF.xy),i=floor(vF.xy);float k=vF.z;
-  if(k>3.5&&vF.w<900.){vec2 q=vec2(vF.x*8.,vF.y*20.);float n=floor(q.y);q.x+=.5*mod(n,2.);vec2 e=max(fwidth(q),vec2(1e-4)),m=fract(q);
+  if(k>4.5){vec2 q=vec2(vF.x*4.,vF.y*7.),e=max(fwidth(q),vec2(1e-4)),m=fract(q);vec2 id=floor(q);float h=rnd2(vec2(mod(id.x,4.),id.y));     // берёзовая кора: чёрточки, внизу гуще
+    float d=step(.45+.3*smoothstep(0.,1.2,vF.w),h)*band(m.x,.08,.5+.42*h,min(.3,e.x))*band(m.y,.3,.62,min(.3,e.y));diffuseColor.rgb*=mix(1.,.12,mix(d,.14,smoothstep(.3,.9,max(e.x,e.y))));}
+  else if(k>3.5&&vF.w<900.){vec2 q=vec2(vF.x*8.,vF.y*20.);float n=floor(q.y);q.x+=.5*mod(n,2.);vec2 e=max(fwidth(q),vec2(1e-4)),m=fract(q);
     float see=1.-smoothstep(.35,.9,max(e.x,e.y)),j=1.-band(m.x,.04,.96,min(.3,e.x))*band(m.y,.09,.91,min(.3,e.y));
     float pale=smoothstep(.3,.7,diffuseColor.g);                                  // у белого кирпича разнобой слабее, а шов серый и светлее
     diffuseColor.rgb*=mix(1.,mix(.8+.4*rnd2(vec2(floor(q.x),n)),.9+.14*rnd2(vec2(floor(q.x),n)),pale),see);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.4,.33,.27),vec3(.42,.41,.38),pale),j*.55*see+.06*(1.-see));}
-  if(k>2.5&&k<3.5){float r=band(fract(vF.x*2.),.06,.94,min(.4,w.x*2.));diffuseColor.rgb*=mix(.74,1.,mix(r,.88,smoothstep(.2,.6,w.x*2.)));}
+  if(k>4.5){}
+  else if(k>2.5&&k<3.5){float r=band(fract(vF.x*2.),.06,.94,min(.4,w.x*2.));diffuseColor.rgb*=mix(.74,1.,mix(r,.88,smoothstep(.2,.6,w.x*2.)));}
   else if(k>1.5&&k<2.5){float d=fract((vF.x+vF.y)*.55);float e=min(.3,(w.x+w.y)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.022,.012),band(d,.25,.75,e));}
   else if(k>.5&&vF.w<900.){float h=rnd2(i),lo=step(vF.y,1.);float a=band(c.x,mix(.27,.14,lo),mix(.73,.86,lo),w.x)*band(c.y,mix(.3,.12,lo),mix(.8,.74,lo),w.y);
     vec3 g=h>.93?vec3(.34,.2,.1):h>.86?vec3(.55,.42,.2):mix(vec3(.03,.036,.042),vec3(.09,.11,.12),h);
@@ -101,13 +105,14 @@ function drawModel(P, [name, x, z, a, k, up]) {
     P.index[thin < .13 ? 2 : 0].add(p + first, q + first, r + first);
   }
 }
+export const LOOKS = { trees: 1 };             // ближние деревья: 0 прежние, 1 из генератора, 2 они же подробнее
 const BARE = ['lamp', 'lights', 'sign', 'booth', 'bench', 'picket', 'toilet', 'barrel', 'arrow'];         // у них своя картинка
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
   [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && !BARE.includes(b[9])) shape(at(b[1], b[2]), b, id); });
   for (const h of HOUSES) drawHouse(at(h.x, h.z), h); for (const p of PROPS) drawModel(at(p[1], p[2]), p);
-  const plain = P => (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), leafy = P => (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1] * .6]), linear(col), layer);
-  THINGS.forEach((t, i) => drawThing(t, plain(at(t[1], t[2])), i + 1)); ARROWS.forEach(t => drawArrow(t, plain(at(t[0], t[1])))); TREES.forEach((t, i) => drawTree(t, leafy(at(t[0], t[1])), i + 1));
+  const plain = P => (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), leafy = P => (v, col, layer, u) => P.flat(v, v.map((q, i) => u ? [u[i], q[1], BIRCH, 1 + q[1]] : [0, 0, PLAIN, q[1] * .6]), linear(col), layer);
+  THINGS.forEach((t, i) => drawThing(t, plain(at(t[1], t[2])), i + 1)); ARROWS.forEach(t => drawArrow(t, plain(at(t[0], t[1])))); TREES.forEach((t, i) => { const put = leafy(at(t[0], t[1])); if (LOOKS.trees && !t[4] && NEW[t[3]]) plantTree(t, put, i + 1, LOOKS.trees - 1); else drawTree(t[3] === 4 ? [t[0], t[1], t[2], 0, t[4]] : t, put, i + 1); });
   for (const P of parts.values()) {
     const g = P.geo(), m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
     const box = new THREE.Box3().setFromBufferAttribute(g.attributes.position), FAR = 195, NEAR = 75;                       // дальше всё в тумане, остаются силуэты

@@ -243,7 +243,7 @@ export function openEditor({ map: start, factory, file = 'map.json', draft = 'ma
   const rowName = (o, f) => { const n = cuts(o.k, f.w).length - 1; return KINDS[o.k].n + (n > 1 ? ' × ' + n : ''); };
   function drawItem(o, hot) {
     const K = KINDS[o.k], f = full(o), a = (o.a || 0) * RAD, s = view.s, thin = 1 / s; if (o.k === 'barrel') { for (let i = 0; i < f.n; i++) { const u = i === 2 ? .33 : i * .66, v = i === 2 ? .58 : 0; dot(o.x + u * cos(a) - v * sin(a), o.z + u * sin(a) + v * cos(a), max(.35, 1.6 / s), K.c); } if (hot) ring(o, f, a); return; }
-    if (o.k === 'tree') { dot(o.x, o.z, 1.7 * f.s, ['#35573a', '#7c9a48', '#5d7d3c', '#56713a'][f.sort]); if (hot) ring(o, f, a); return; }
+    if (o.k === 'tree') { dot(o.x, o.z, 1.7 * f.s, ['#35573a', '#7c9a48', '#5d7d3c', '#56713a', '#6f7d3a'][f.sort]); if (hot) ring(o, f, a); return; }
     g.save(); g.translate(o.x, o.z); g.rotate(a); g.translate(K.off || 0, 0); const w = max(f.w, 3 / s), d = max(f.d, 3 / s);
     if (o.k === 'ramp' || o.k === 'hill') { const q = g.createLinearGradient(-w / 2, 0, w / 2, 0); if (o.k === 'ramp') { q.addColorStop(0, '#7a4a22'); q.addColorStop(1, '#ffc46b'); } else { q.addColorStop(0, '#8a7040'); q.addColorStop(.5, '#ffe09a'); q.addColorStop(1, '#8a7040'); } g.fillStyle = q; g.fillRect(-w / 2, -d / 2, w, d); if (o.k === 'ramp' && w * s > 16) { g.fillStyle = '#231a16'; const m = min(w, d) * .28; g.beginPath(); g.moveTo(m, 0); g.lineTo(-m, -m); g.lineTo(-m * .4, 0); g.lineTo(-m, m); g.fill(); } }
     else if (K.round) { g.fillStyle = K.c; g.beginPath(); g.arc(0, 0, w / 2, 0, 7); g.fill(); }
@@ -270,7 +270,7 @@ export function openEditor({ map: start, factory, file = 'map.json', draft = 'ma
     rect(0, 0, EDGE * 2, EDGE * 2, 0, '#7b8450'); const items = M.items, hot = sel?.t === 'item' ? sel.i : -1, seen = (x, z, r) => abs(x - view.x) < W / 2 / s + r && abs(z - view.z) < H / 2 / s + r;
     for (const o of items) if (KINDS[o.k].g === 'ground') { const f = full(o), a = (o.a || 0) * RAD; if (o.k === 'rails') { rect(o.x, o.z, f.w, f.d, a, '#7d756a'); for (const q of [-.76, .76]) rect(o.x - q * sin(a), o.z + q * cos(a), f.w, .3, a, '#c9ced2'); } else if (o.k === 'pond') dot(o.x, o.z, f.w / 2, COVER.water); else { if (f.mat === 'parking') g.globalAlpha = .4; rect(o.x, o.z, f.w, f.d, a, COVER[f.mat]); g.globalAlpha = 1; } }
     drawRoads();
-    if (city) { for (const t of city.TREES) if (!t[4] && seen(t[0], t[1], 3)) dot(t[0], t[1], 1.7 * t[2], ['#35573a', '#7c9a48', '#5d7d3c', '#56713a'][t[3]]); }
+    if (city) { for (const t of city.TREES) if (!t[4] && seen(t[0], t[1], 3)) dot(t[0], t[1], 1.7 * t[2], ['#35573a', '#7c9a48', '#5d7d3c', '#56713a', '#6f7d3a'][t[3]]); }
     for (const o of items) if (o.k === 'forest' || o.k === 'glade') { g.strokeStyle = o.k === 'forest' ? '#1d3a22' : '#e8f0a0'; g.lineWidth = 1.5 / s; g.setLineDash([6 / s, 5 / s]); const f = full(o); rect(o.x, o.z, f.w, f.d, (o.a || 0) * RAD); g.setLineDash([]); }
     if (city) for (const [, x, z, hx, hz, a, , , , mat] of city.PINNED) {                                        // закреплено у старта: угловые дома, отбойники, стена краш-теста
       if (mat) { rect(x, z, hx * 2, max(hz * 2, 2 / s), a, mat === 'hazard' ? '#c6281c' : '#a59b8b'); continue; }
