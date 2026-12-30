@@ -25,6 +25,6 @@ export function bendMats(s, tex) {
   const hook = m => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLamp;\n' + BEND).replace('#include <begin_vertex>', `vec3 transformed = body(position); vLamp = 0.;\n#ifdef USE_COLOR\n vLamp = step(distance(color, vec3(${LAMP})), .002);\n#endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLamp; uniform float uStop;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .06, .03) * vLamp * uStop * ${STOP.glow.toFixed(2)};`); }; m.customProgramCacheKey = () => 'bend'; return m; };
   return { u, body: hook(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .36, metalness: .35 })),
-    glass: hook(new THREE.MeshStandardMaterial({ color: 0x1d2b30, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .38, roughness: .08, metalness: .5 })),
+    glass: hook(new THREE.MeshStandardMaterial({ color: 0x10171a, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .84, roughness: .08, metalness: .5 })),
     depth: hook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })) };
 }
