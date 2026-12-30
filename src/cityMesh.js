@@ -13,10 +13,10 @@ function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElemen
 const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,240,215,${a})`; g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4)); } };
 
 /* ---- материалы: цвет в вершинах, рисунок стен считает шейдер, текстур нет ---- */
-const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3;
+const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4;              // MASONRY - окна в светлых рамах, а между ними кладка
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
-  lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
+  lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], brickwork: [0x9c3d2a, MASONRY], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
   trim: [0x5c5248, PLAIN], steel: [0x4c4a48, PLAIN], concrete: [0xa59b8b, PLAIN], stone: [0x8e8a80, PLAIN], sand: [0xa8875a, PLAIN], dust: [0xcfae74, PLAIN], earth: [0x6e5338, PLAIN], coal: [0x2e2c2c, PLAIN], slag: [0x6f665e, PLAIN], bark: [0x4d3a2a, PLAIN], leaf: [0x5d6b3a, PLAIN], leafDry: [0x8a7136, PLAIN], crane: [0xd29a2c, PLAIN],
   wood: [0x9c6b3f, RIBS], fence: [0x7d6a4a, RIBS], garage: [0x9a8f7e, RIBS], kiosk: [0x4f7a78, RIBS], boxRed: [0x9c3f2c, RIBS], boxBlue: [0x3f6272, RIBS], boxGreen: [0x5c6e47, RIBS], hazard: [0xefe4cb, HAZARD],
 };
@@ -26,10 +26,16 @@ function paintWalls(mat) {
     s.vertexShader = 'attribute vec4 f;varying vec4 vF;varying vec3 vUpN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=f;vUpN=normal;');
     s.fragmentShader = 'varying vec4 vF;varying vec3 vUpN;float rnd2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float band(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)-smoothstep(b-w,b+w,x);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 w=max(fwidth(vF.xy),vec2(1e-4)),c=fract(vF.xy),i=floor(vF.xy);float k=vF.z;
-  if(k>2.5){float r=band(fract(vF.x*2.),.06,.94,min(.4,w.x*2.));diffuseColor.rgb*=mix(.74,1.,mix(r,.88,smoothstep(.2,.6,w.x*2.)));}
-  else if(k>1.5){float d=fract((vF.x+vF.y)*.55);float e=min(.3,(w.x+w.y)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.022,.012),band(d,.25,.75,e));}
+  if(k>3.5&&vF.w<900.){vec2 q=vec2(vF.x*8.,vF.y*20.);float n=floor(q.y);q.x+=.5*mod(n,2.);vec2 e=max(fwidth(q),vec2(1e-4)),m=fract(q);
+    float see=1.-smoothstep(.35,.9,max(e.x,e.y)),j=1.-band(m.x,.04,.96,min(.3,e.x))*band(m.y,.09,.91,min(.3,e.y));
+    diffuseColor.rgb*=mix(1.,.8+.4*rnd2(vec2(floor(q.x),n)),see);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4,.33,.27),j*.55*see+.06*(1.-see));}
+  if(k>2.5&&k<3.5){float r=band(fract(vF.x*2.),.06,.94,min(.4,w.x*2.));diffuseColor.rgb*=mix(.74,1.,mix(r,.88,smoothstep(.2,.6,w.x*2.)));}
+  else if(k>1.5&&k<2.5){float d=fract((vF.x+vF.y)*.55);float e=min(.3,(w.x+w.y)*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.022,.012),band(d,.25,.75,e));}
   else if(k>.5&&vF.w<900.){float h=rnd2(i),lo=step(vF.y,1.);float a=band(c.x,mix(.27,.14,lo),mix(.73,.86,lo),w.x)*band(c.y,mix(.3,.12,lo),mix(.8,.74,lo),w.y);
     vec3 g=h>.93?vec3(.34,.2,.1):h>.86?vec3(.55,.42,.2):mix(vec3(.03,.036,.042),vec3(.09,.11,.12),h);
+    if(k>3.5){vec2 A=vec2(mix(.27,.14,lo),mix(.3,.12,lo)),B=vec2(mix(.73,.86,lo),mix(.8,.74,lo)),M=vec2(.5,mix(A.y,B.y,.68));      // светлая рама: коробка, стойка и форточки
+      float pane=(band(c.x,A.x+.035,M.x-.015,w.x)+band(c.x,M.x+.015,B.x-.035,w.x))*(band(c.y,A.y+.035,M.y-.015,w.y)+band(c.y,M.y+.015,B.y-.035,w.y));
+      g=mix(vec3(.72,.69,.61),g,mix(pane,.72,smoothstep(.04,.16,max(w.x,w.y))));}
     a=mix(a,.24,smoothstep(.35,.9,max(w.x,w.y)));diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.06*step(.5,rnd2(i.yy))),g,a);}
   diffuseColor.rgb*=mix(.66,1.,smoothstep(0.,2.2,vF.w)); }`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(.17,.155,.135),vec3(.30,.32,.33),vUpN.y*.5+.5);');
   };
@@ -58,7 +64,7 @@ function pen() {
 }
 const FLOOR = 3.2;                             // этаж и шаг окон, м
 function shape(P, [t, cx, cz, hx, hz, a, y0, ya, yb, mat], id) {
-  const [hex, kind] = MATS[mat], cs = cos(a), sn = sin(a), at = (u, y, v) => [cx + u * cs - v * sn, y, cz + u * sn + v * cs], tone = 1 + ((id * 37) % 17 - 8) * .012, col = COL.set(hex).multiplyScalar(tone).clone(), top = kind === WINDOWS ? new THREE.Color(0x5a524a) : col;
+  const [hex, kind] = MATS[mat], glazed = kind === WINDOWS || kind === MASONRY, cs = cos(a), sn = sin(a), at = (u, y, v) => [cx + u * cs - v * sn, y, cz + u * sn + v * cs], tone = 1 + ((id * 37) % 17 - 8) * .012, col = COL.set(hex).multiplyScalar(tone).clone(), top = glazed ? new THREE.Color(0x5a524a) : col;
   const flat = [0, 0, PLAIN, 999], F4 = [flat, flat, flat, flat];
   if (t === 'cyl' || t === 'cone') {
     const N = t === 'cone' ? 7 : hx < .5 ? 6 : 16, r1 = t === 'cone' ? 0 : hx, yb0 = t === 'cone' ? y0 : y0, len = 6.283 * hx;
@@ -69,12 +75,12 @@ function shape(P, [t, cx, cz, hx, hz, a, y0, ya, yb, mat], id) {
     return;
   }
   const wall = (u0, v0, u1, v1, h0, h1) => {   // стена от (u0, v0) до (u1, v1), наружу смотрит вправо по ходу
-    const L = hypot(u1 - u0, v1 - v0), w = kind === WINDOWS, n = w ? max(1, Math.round(L / FLOOR)) : L, s = w ? (id * 7) % 90 : 0, k = w ? FLOOR : 1, y = w ? 0 : y0;
+    const L = hypot(u1 - u0, v1 - v0), w = glazed, n = w ? max(1, Math.round(L / FLOOR)) : L, s = w ? (id * 7) % 90 : 0, k = w ? FLOOR : 1, y = w ? 0 : y0;
     P.quad(at(u0, y0, v0), at(u1, y0, v1), at(u1, h1, v1), at(u0, h0, v0), [[s, (y0 - y) / k, kind, y0], [s + n, (y0 - y) / k, kind, y0], [s + n, (h1 - y) / k, kind, h1], [s, (h0 - y) / k, kind, h0]], col);
   };
   const l = t === 'wedge' ? ya : yb, r = yb;
   wall(-hx, hz, hx, hz, l, r); wall(hx, -hz, -hx, -hz, r, l); wall(hx, hz, hx, -hz, r, r); if (l > y0) wall(-hx, -hz, -hx, hz, l, l);
-  const tk = kind === WINDOWS ? PLAIN : kind; P.quad(at(-hx, l, hz), at(hx, r, hz), at(hx, r, -hz), at(-hx, l, -hz), [[-hx, hz, tk, 999], [hx, hz, tk, 999], [hx, -hz, tk, 999], [-hx, -hz, tk, 999]], top);
+  const tk = glazed ? PLAIN : kind; P.quad(at(-hx, l, hz), at(hx, r, hz), at(hx, r, -hz), at(-hx, l, -hz), [[-hx, hz, tk, 999], [hx, hz, tk, 999], [hx, -hz, tk, 999], [-hx, -hz, tk, 999]], top);
   if (y0 > .5) P.quad(at(-hx, y0, -hz), at(hx, y0, -hz), at(hx, y0, hz), at(-hx, y0, hz), F4, col);
 }
 const PALETTE = new Map(), linear = c => { const k = typeof c === 'number' ? c : c.join(); if (!PALETTE.has(k)) PALETTE.set(k, typeof c === 'number' ? new THREE.Color(c) : new THREE.Color().setRGB(...c, THREE.SRGBColorSpace)); return PALETTE.get(k); };

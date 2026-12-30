@@ -88,7 +88,7 @@ export const KINDS = {
       }
       L.box(0, 0, W, D, h, h + .4, null);
     } },
-  office: { n: 'Заводоуправление', g: 'plant', w: 48, d: 14, c: '#b9a688', p: [], build(L) { L.box(0, 0, 24, 7, 0, 14.1, null); L.box(0, 0, 24, 7, 0, 13.6, 'plaster', 0, L.decor); L.box(0, 0, 24.25, 7.25, 13.6, 14.1, 'trim', 0, L.decor); L.thing('office', 0); for (const s of [-4, 4]) L.box(s, 9.6, .2, .2, 0, 3.6, null); L.sign('ЗАВОДОУПРАВЛЕНИЕ', 0, 4.5, 7.08, 0, 13, 1.1, '#7a1f1b', '#f3ead2'); } },
+  office: { n: 'Заводоуправление', g: 'plant', w: 48, d: 14, c: '#9c3d2a', p: [], build(L) { L.box(0, 0, 24, 7, 0, 14.1, null); L.box(0, 0, 24, 7, 0, 13.6, 'brickwork', 0, L.decor); L.box(0, 0, 24.25, 7.25, 13.6, 14.1, 'trim', 0, L.decor); L.thing('office', 0); for (const s of [-4, 4]) L.box(s, 9.6, .2, .2, 0, 3.6, null); L.sign('ЗАВОДОУПРАВЛЕНИЕ', 0, 4.5, 7.08, 0, 13, 1.1, '#7a1f1b', '#f3ead2'); } },
   stela: { n: 'Стела', g: 'plant', w: 16, d: 3.4, c: '#86605a', p: [list('kind', 'Какая', 0, [[0, 'космос'], [1, 'труд']]), list('side', 'Лицом', -1, [[-1, 'влево'], [1, 'вправо']])], build(L, o) {
     L.thing('stela', { kind: o.kind, side: o.side }); L.part('box', 0, 0, 8, 1.7, 1.4); L.part('box', 0, -.6, 7.3, .25, 5, 1.4); if (o.kind) L.part('box', o.side * 4.2, 0, .85, 1.45, 17.5, 1.4); else L.part('box', o.side * 3.6, 0, 1.6, 1.1, 8, 1.4);
     L.sign(o.kind ? 'ПЯТИЛЕТКУ ЗА ДВА КРУГА!' : 'ВПЕРЁД, К ЗВЁЗДАМ!', -o.side * (o.kind ? 2 : 3.2), 5.7, -.42, 0, o.kind ? 10.4 : 8, o.kind ? .95 : .85, o.kind ? '#a8241d' : '#173a5c', '#f6ecd6'); L.sign('СССР', o.side * 8.01, .55, 0, o.side < 0 ? PI / 2 : -PI / 2, 2.8, .8, '#5a201c', '#f0d9a0');
