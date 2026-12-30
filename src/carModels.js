@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { KINDS } from './config.js';
 import { buildBuggy } from './buggy.js';
 import { buildHotrod } from './hotrod.js';
+import { buildBaron } from './baron.js';
 import { buildWedge } from './wedge.js';
 import { buildBed, FLOOR } from './pickup.js';
 import { drawNumber } from './number.js';
@@ -20,6 +21,7 @@ export const LOOK = {
   retro: { hood: [2.24, .99], cowl: [.96, 1.09], rf: [.50, 1.54], rr: [-.74, 1.55], rg: [-1.32, 1.08], deck: [-2.26, .93], doors: [[.02, .90], [-.90, 0]], cw: .12, motor: 1.42, roof: .72, crown: .085, bulge: .13, retro: true },
   buggy: { cowl: [.74, .95], rg: [-.95, .95], sit: -.05, sitZ: -.25, own: buildBuggy },                          // own - кузов рисует свой файл, здесь только петли деталей и место водителя
   wedge: { cowl: [.80, .82], rg: [-.62, .90], sit: .02, own: buildWedge },
+  baron: { cowl: [.53, 1.27], rg: [-1.36, 1.24], sit: -.06, own: buildBaron },
   rod: { cowl: [.56, .98], rg: [-.78, 1.0], sit: -.10, sitZ: -.25, own: buildHotrod },
 };
 /* num - гоночный номер, 0 - без него. stripe: цвет полос, null - без них; если не задан, полосы только у тех, кому положены */

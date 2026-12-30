@@ -26,6 +26,9 @@ export const KINDS = {
   // большой седан 50-х: мягкий и неторопливый, зато железо толстое (frail меньше единицы)
   retro: { half: [2.42, .67, .95], cy: .93, wheelR: .35, wheelW: .21, axF: 1.40, axR: -1.30, track: .79, mass: 1820, power: 150, vmax: 48, grip: .98, brake: .88, steer: .58, cgY: .56, drive: 0, susp: .28, doorX: .20, rear: true, frail: .7, cap: true,
     top: [.52, .66, .97, 1, .82, .66, .58], feel: { front: 1.02, rear: 1.05, lean: .95, turn: .85, hand: 1.05, spin: .94, gears: 3, red: 4600, pull: 1 } },
+  // купе 30-х: тяжёлое и плотное, мотора хватает, зад легко уходит в занос на ручнике
+  baron: { half: [2.28, .72, .95], cy: 1.0, wheelR: .39, wheelW: .20, axF: 1.58, axR: -1.25, track: .80, mass: 1700, power: 205, vmax: 55, grip: .99, brake: .88, steer: .60, cgY: .57, drive: 0, susp: .26, doorX: .03, rear: false, frail: .85, cap: true,
+    top: [.50, .64, .98, 1, .70, .66, .46], feel: { front: 1.04, rear: .98, lean: .88, turn: .95, hand: 1.3, spin: 1.05, gears: 3, red: 4800, pull: 1 } },
   // хотрод: мотора больше, чем машины, задние колёса буксуют и срываются в занос. fat - во сколько раз передние и задние колёса на картинке больше и шире, физика считает их одинаковыми
   rod: { half: [2.10, .56, .96], cy: .80, wheelR: .37, wheelW: .24, axF: 1.55, axR: -1.25, track: .80, mass: 1180, power: 285, vmax: 66, grip: 1.2, brake: .82, steer: .60, cgY: .37, drive: 0, susp: .24, doorX: -.20, rear: false, frail: 1.2, cap: true, fat: [[.88, .85], [1.13, 1.5]],
     top: [.50, .68, .98, .98, .66, .70, .56], feel: { front: 1.06, rear: .92, lean: .82, turn: 1.1, hand: 1.35, spin: 1.1, gears: 3, red: 6800, pull: 1 } },

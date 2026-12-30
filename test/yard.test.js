@@ -8,7 +8,7 @@ import { qrot } from '../src/math.js';
 const DT = 1 / 120;
 function car(kind, x, z, yaw, v) { S.reset(); buildYard(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
 
-for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup', 'baron']) for (const v of [4, 8, 12]) test(`эстакада: ${kind}, ${v} м/с`, () => {
   const c = car(kind, -50, -18, 0, v); let top = 0, up = 1, low = 9, vy = 0;
   for (let t = 0; t < 120 * 14 && c.p[0] < -2; t++) {
     c.in.thr = Math.hypot(...c.v) < v ? .5 : 0; S.stepWorld([c], DT);
@@ -63,7 +63,7 @@ test('блоха: прыгает дальше остальных, брони м�
 
 /* подписи в гараже не врут: «Лихач» первый на разгоне и сильнее всех виляет задом, «Плёс» самый ленивый и крепкий, у «Стрижа» выше всех скорость */
 test('лихач рвёт с места и виляет, плёс медленный и крепкий, стриж быстрее всех на прямой', () => {
-  const KIND = ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup'], one = (kind, v) => { S.reset(); const c = S.makeCar(kind, 0, [0, 0, 0], 0, v); c.sim = c.driver = c.sturdy = true; return c; };
+  const KIND = ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup', 'baron'], one = (kind, v) => { S.reset(); const c = S.makeCar(kind, 0, [0, 0, 0], 0, v); c.sim = c.driver = c.sturdy = true; return c; };
   const best = (f, k, low) => { const m = Object.fromEntries(KIND.map(q => [q, f(q)])); for (const q of KIND) if (q !== k) assert.ok(low ? m[k] < m[q] : m[k] > m[q], `${k} ${m[k]}, а ${q} ${m[q]}`); };
   const to100 = kind => { const c = one(kind, 0); let t = 0; for (; t < 2400 && Math.hypot(...c.v) < 27.8; t++) { c.in.thr = 1; S.stepWorld([c], DT); } return t * DT; };
   const slide = kind => { const c = one(kind, 14); let most = 0; for (let t = 0; t < 360; t++) { c.in.thr = 1; c.in.steer = t < 90 ? 1 : 0; S.stepWorld([c], DT); const f = qrot(c.q, [1, 0, 0]); let a = Math.atan2(c.v[2], c.v[0]) - Math.atan2(f[2], f[0]); a -= Math.round(a / 6.283185) * 6.283185; most = Math.max(most, Math.abs(a)); if (t === 359) assert.ok(Math.abs(a) < .15, kind + ' не вышел из заноса'); } return most; };
