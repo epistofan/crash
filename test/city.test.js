@@ -99,7 +99,7 @@ test('сетка находит те же тела, что и полный пе�
   }
 });
 
-for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge']) each(`объезд всех улиц в обе стороны: ${kind}`, () => {
+for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup']) each(`объезд всех улиц в обе стороны: ${kind}`, () => {
   const c = car(kind, START[0], START[1], 0); solids.forEach((o, id) => { if (o.light) takeOut(id); });             // знаки и светофоры машина сбивает, даже упёршись: это проверяет signs.test.js
   const m = mind(), left = new Set(ROADS.flatMap(([a, b]) => [a + b, b + a])); let prev = null, at = 'a3', T = 0, near = 0;
   const go = (a, b) => {                       // держаться правее оси, целиться на 9 м вперёд
@@ -139,7 +139,7 @@ const RUNS = [
 ];
 for (const [name, x, z, yaw, v, vmax, axis, to, high, y = 0] of RUNS) test(name, ctx => {
   useMap(GLUSHKOVO); ctx.after(() => useMap(FACTORY));
-  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge']) {
+  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup']) {
     const c = car(kind, x, z, yaw, v), way = Math.sign(to - c.p[axis]); c.p[1] = y; let top = 0, up = 1, t = 0;
     for (; t < 120 * 14 && (c.p[axis] - to) * way < 0; t++) {
       const f = qrot(c.q, [1, 0, 0]); c.in.thr = hypot(...c.v) < vmax ? 1 : 0; c.in.steer = max(-1, min(1, turn(yaw - atan2(f[2], f[0])) * 2));
@@ -204,7 +204,7 @@ test('село: штакетник разлетается от машины и �
 /* завод: сквозь цех и градирню едут все машины, прыжок с крыши склада перелетает улицу */
 for (const [name, x, z, yaw, v, axis, to, high] of [['цех вдоль', -20, 0, 0, 16, 0, 118, 0], ['цех поперёк', 48, -58, Math.PI / 2, 14, 2, 58, 0], ['под козловым краном', 118, 158.9, Math.PI, 14, 0, 60, 0], ['прыжок с крыши склада', 54, 37, 0, 12, 0, 126, 3.8]]) test('завод: ' + name, ctx => {
   ctx.after(() => useMap(FACTORY)); useMap(TRACKS[2].map);
-  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge']) {
+  for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup']) {
     const c = car(kind, x, z, yaw, v), way = Math.sign(to - c.p[axis]); let top = 0, t = 0;
     for (; t < 120 * 14 && (c.p[axis] - to) * way < 0; t++) { const f = qrot(c.q, [1, 0, 0]); c.in.thr = hypot(...c.v) < 18 ? 1 : 0; c.in.steer = max(-1, min(1, turn(yaw - atan2(f[2], f[0])) * 2)); S.stepWorld([c], DT); top = max(top, c.p[1]); }
     assert.ok(t < 120 * 14 && top >= high && c.health > .8, `${kind}: ${where(c)}, верх ${top.toFixed(1)}, здоровье ${c.health.toFixed(2)}`);

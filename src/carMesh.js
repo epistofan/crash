@@ -5,6 +5,7 @@ import { clock } from './drive.js';
 import { wheelHub, camberOf } from './lattice.js';
 import { LOOK, buildCar, mergeGeo } from './carModels.js';
 import { BODY, bendMats, latSet, latTex } from './bendMaterial.js';
+import { FLOOR } from './pickup.js';
 import { PART } from './parts.js';
 import { drawDriver } from './driver.js';
 import { putWheel } from './wheels.js';
@@ -22,7 +23,7 @@ export function paintCar(c, paint, stripe, spikes, num) {
   const parts = Object.entries(c.geo).map(([n, g]) => [n === 'body' ? BODY : +n.slice(1), g]), L = LOOK[c.kind], hinge = c.mats.u.uHinge.value;
   for (const [p, g] of parts) if (p < 8) {     // петля: вокруг неё болтается оторванное наполовину
     const b = g.boundingBox;
-    if (p === PART.HOOD) hinge[p].set(...L.cowl, 0); else if (p === PART.TRUNK) hinge[p].set(...L.rg, 0); else if (p >= PART.DOOR_FL) hinge[p].set(b.max.x, .6, p & 1 ? .95 : -.95); else hinge[p].set((b.min.x + b.max.x) / 2, .45, .8);
+    if (p === PART.HOOD) hinge[p].set(...L.cowl, 0); else if (p === PART.TRUNK) hinge[p].set(...L.bed ? [L.deck[0], FLOOR] : L.rg, 0); else if (p >= PART.DOOR_FL) hinge[p].set(b.max.x, .6, p & 1 ? .95 : -.95); else hinge[p].set((b.min.x + b.max.x) / 2, .45, .8);
   }
   c.skin.forEach((m, i) => {
     const list = parts.filter(([p]) => (p >= PART.GLASS_F && p <= PART.GLASS_RT) === !!i); m.geometry.dispose();
@@ -43,7 +44,7 @@ export function drawCar(c, k, dt) {
   const sp = len(c.v), jig = sin(clock.t * 31 + c.id) * min(1, sp / 25);
   for (let p = 0; p < 8; p++) {
     const f = c.loose >> p & 1;
-    if (p < 2) E.set(f * -.16, f * .05 * jig, 0); else if (p === PART.HOOD) E.set(0, 0, f * (.10 + .09 * jig + sat(sp / 40) * .25)); else if (p === PART.TRUNK) E.set(0, 0, f * -(.16 + .06 * jig)); else E.set(0, f * (p & 1 ? 1 : -1) * (.28 + .12 * jig), 0);
+    if (p < 2) E.set(f * -.16, f * .05 * jig, 0); else if (p === PART.HOOD) E.set(0, 0, f * (.10 + .09 * jig + sat(sp / 40) * .25)); else if (p === PART.TRUNK) E.set(0, 0, f * (LOOK[c.kind].bed ? .5 + .12 * jig : -(.16 + .06 * jig))); else E.set(0, f * (p & 1 ? 1 : -1) * (.28 + .12 * jig), 0);
     u.uTurn.value[p].setFromMatrix4(M.makeRotationFromEuler(E));
   }
   c.g.updateMatrix(); lightTail(c, dt);
