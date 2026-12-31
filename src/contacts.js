@@ -1,5 +1,5 @@
 /* Тело на время шага, поиск контактов и импульсы. Порт с GRIDLOCK '02 (Unlicense) */
-import { DT, TREE } from './config.js';
+import { DT, TREE, RAMP } from './config.js';
 import { latticeAt, dent, metal } from './lattice.js';
 import { solids, nearby, uOf, vOf, inFoot, topOf, upOf } from './world.js';
 import { wet, bed, bedUp } from './water.js';
@@ -59,8 +59,8 @@ export function inside(c, l, vl, rad, sides, over, under) {
 /* контакты шага: list переиспользуется, живых в нём n */
 export const hits = { n: 0, list: [] };
 export const hit = (a, b, p, n, depth, na, nb, grip, wide = 1) => {
-  const h = hits.list[hits.n] ||= { a, b, p, n, t: n, depth, na, nb, grip, wide, cap: .5, e: .5, jn: .5, jt: .5, left: .5, part: .5, mid: .5, level: false, v0: .5, vt: .5, mn: .5, mt: .5, an: n, at: n, ian: n, iat: n, bn: n, bt: n, ibn: n, ibt: n };
-  hits.n++; h.a = a; h.b = b; h.p = p; h.n = n; h.depth = depth; h.na = na; h.nb = nb; h.grip = grip; h.wide = wide; h.cap = 1e18; h.e = h.jn = h.jt = h.left = h.mid = 0; h.part = 1; h.level = false; return h;
+  const h = hits.list[hits.n] ||= { a, b, p, n, t: n, depth, na, nb, grip, wide, cap: .5, e: .5, jn: .5, jt: .5, left: .5, part: .5, harm: .5, mid: .5, level: false, v0: .5, vt: .5, mn: .5, mt: .5, an: n, at: n, ian: n, iat: n, bn: n, bt: n, ibn: n, ibt: n };
+  hits.n++; h.a = a; h.b = b; h.p = p; h.n = n; h.depth = depth; h.na = na; h.nb = nb; h.grip = grip; h.wide = wide; h.cap = 1e18; h.e = h.jn = h.jt = h.left = h.mid = 0; h.part = h.harm = 1; h.level = false; return h;
 };
 const near = { n: 0, list: [] };               // тела рядом с машиной
 const way = { best: .5, first: true, n: null, depth: .5 };
@@ -123,7 +123,7 @@ export function touchWorld(c) {
   near.n = 0;
   for (let i = 0, n = nearby(lo[0], hi[0], lo[2], hi[2], near.list); i < n; i++) { const id = near.list[i], q = solids[id]; if (!(q.y0 > hi[1] || max(q.ya, q.yb) < lo[1])) near.list[near.n++] = id; }
   for (let i = 0; i < near.n; i++) {
-    const id = near.list[i], q = solids[id];
+    const id = near.list[i], q = solids[id], from = hits.n;
     if (q.tree) { const n = glance(c, q); if (n) { scrub(c, exit.side); hit(c, null, vec(q.cx, c.G[1], q.cz), n, exit.depth, -1, -1, TREE.grip, 3.2); continue; } }
     for (const nd of h.skin) {
       const p = at3(P, nd * 3);
@@ -135,8 +135,10 @@ export function touchWorld(c) {
         const lift = topOf(q, clamp(uOf(q, p[0], p[2]), -q.hx, q.hx)) - p[1];
         if (lift < .27 && c.G[1] + .1 > p[1] + lift && dot(n, c.X) * (dot(vp, c.X) + c.in.thr) < 0) { n = norm(vec(n[0] * .45, n[1] * .45 + 1, n[2] * .45)); depth = lift * n[1]; }
       }
-      hit(c, null, p, n, depth, nd, -1, n[1] > .7 ? .42 : .20);
+      hit(c, null, p, n, depth, nd, -1, q.t === 'hump' ? RAMP.slip : n[1] > .7 ? .42 : .20).harm = q.t === 'hump' ? RAMP.harm : 1;
     }
+    /* сел брюхом на вершину трамплина, колёса висят: газ всё равно стаскивает */
+    if (q.t === 'hump' && hits.n > from && c.driver && c.in.thr && c.Y[1] > .6 && len(c.v) < 3) acc(c.v, c.X, c.in.thr * RAMP.drag * DT);
     const rad = q.t === 'cyl' ? q.hx : 0;      // столбы и углы проскальзывают между узлами: проверяем их рёбра против кузова
     if (rad > .6) continue;
     for (let e = 0; e < (rad ? 1 : 4); e++) {
@@ -224,7 +226,7 @@ export function resolve(dt) {
   for (let q = 0; q < N; q++) if (L[q].jn > 0) {
     const h = L[q], { a, b, n } = h;
     const v1 = -(dot(a.v, n) + dot(a.w, h.an) - (b ? dot(b.v, n) + dot(b.w, h.bn) : 0)), e = h.v0 > 1.6 ? h.jn * max(0, h.v0 + v1) * .5 : 0;
-    a.work += e * h.part * a.im; if (b) b.work += e * (1 - h.part) * b.im;
+    a.work += e * h.part * h.harm * a.im; if (b) b.work += e * (1 - h.part) * b.im;
     for (let s = a; s; s = s === a ? b : null) {
       if (h.v0 > s.bang) { s.bang = h.v0; s.at = h.p; s.away = s === a ? n : mul(n, -1); s.foe = s === a ? b : a; }
       if (h.vt > 2.2 && h.vt > s.slide) { s.slide = h.vt; s.slideP = h.p; s.slideV = mul(h.t, s === a ? h.vt : -h.vt); }

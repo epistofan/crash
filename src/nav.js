@@ -11,7 +11,7 @@ function count() {
   EDGES = ROADS.map(([a, b, width]) => ({ a: num(a), b: num(b), width })); NEXT = KEYS.map(k => LINKS[k].map(l => ({ to: num(l.to), len: l.len }))); cost = new Float32Array(COUNT); from = new Int16Array(COUNT); shut = new Uint8Array(COUNT);
 }
 
-/* строится после buildCity(), заново на каждую новую карту. Фонари, бочки, штакетник и сортиры не в счёт: их сносят, блоки со стрелками тоже: через них прыгают */
+/* строится после buildCity(), заново на каждую новую карту. Фонари, бочки, штакетник и сортиры не в счёт: их сносят; у трамплина объезжают только вершину, скаты пологие */
 export function buildNav() {
   const list = [], queue = new Int32Array(SIDE * SIDE); let tail = 0;
   count(); free.fill(1); field.fill(-1);
@@ -19,7 +19,7 @@ export function buildNav() {
     const x = i - HALF, z = j - HALF; if (abs(x) > EDGE - PAD || abs(z) > EDGE - PAD) { free[i * SIDE + j] = 0; continue; }
     if (soaked(x, z) || soaked(x + 1, z) || soaked(x - 1, z) || soaked(x, z + 1) || soaked(x, z - 1)) { free[i * SIDE + j] = 0; continue; }
     const n = nearby(x - PAD, x + PAD, z - PAD, z + PAD, list);
-    for (let q = 0; q < n; q++) { const s = solids[list[q]]; if (!s.lamp && !s.barrel && !s.picket && !s.toilet && !s.deck && s.t !== 'hump' && s.y0 < 2 && abs(uOf(s, x, z)) < s.hx + PAD && abs(vOf(s, x, z)) < s.hz + PAD) { free[i * SIDE + j] = 0; break; } }
+    for (let q = 0; q < n; q++) { const s = solids[list[q]]; if (!s.lamp && !s.barrel && !s.picket && !s.toilet && !s.deck && s.y0 < 2 && abs(uOf(s, x, z)) < (s.t === 'hump' ? 1.8 : s.hx) + PAD && abs(vOf(s, x, z)) < (s.t === 'hump' ? .35 : s.hz) + PAD) { free[i * SIDE + j] = 0; break; } }
   }
   for (const { a, b, width } of EDGES) {
     const l = hypot(NX[b] - NX[a], NZ[b] - NZ[a]), ux = (NX[b] - NX[a]) / l, uz = (NZ[b] - NZ[a]) / l;

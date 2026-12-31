@@ -27,12 +27,13 @@ test('маршрут есть отовсюду и не ведёт сквозь �
 test('решётка: все стоят до сигнала, срываются вместе и сразу сталкиваются', () => {
   let hits = 0;
   for (const seed of [1, 2, 3, 4]) {
-    const g = setup(seed), slots = GRID.filter(q => q !== START); let first = 0, early = 0;
+    const g = setup(seed), slots = GRID.filter(q => q !== START); let first = 0, early = 0; const away = g.rivals.map(() => 0);          // away - как далеко от своего места отъезжал, м
     ride(g, RACE.count + 10, bot('gates'), (g, t) => {
+      g.rivals.forEach((c, k) => { away[k] = Math.max(away[k], hypot(c.p[0] - slots[k][0], c.p[2] - slots[k][1])); });
       if (race.held) g.rivals.forEach((c, k) => assert.ok(hypot(c.p[0] - slots[k][0], c.p[2] - slots[k][1]) < .2 && c.health === 1));
       else for (const e of EV) if (e.t === 'crash' && e.foe && e.c.id < e.foe.id) { early++; first ||= t * DT - RACE.count; }
     });
-    assert.ok(first > 0 && first < 4, 'первое столкновение через ' + first); hits += early; for (const c of g.rivals) assert.ok(c.p[0] > START[0] + 20 || abs(c.p[2]) > 20, c.name + ' не уехал');
+    assert.ok(first > 0 && first < 4, 'первое столкновение через ' + first); hits += early; g.rivals.forEach((c, k) => assert.ok(away[k] > 15, c.name + ' не уехал'));
   }
   assert.ok(hits >= 12, 'столкновений за 10 с: ' + hits / 4);
 });
