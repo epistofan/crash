@@ -54,7 +54,7 @@ export function stepJunk(cars, dt) {
       w.multiplyScalar(1 - 5 * dt); w.x += ax * 26 * dt; w.z += az * 26 * dt;
       if (v.length() < .25 && hypot(ax, az) < .06 && w.length() < .5) j.rest = true;
     }
-    for (const id of cellAt(p.x, p.z)) { const s = solids[id]; if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const a = uOf(s, p.x, p.z), b = vOf(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
+    for (const id of cellAt(p.x, p.z)) { const s = solids[id]; if (abs(p.x - s.cx) > s.rx || abs(p.z - s.cz) > s.rz) continue; const a = uOf(s, p.x, p.z), b = vOf(s, p.x, p.z); if (inFoot(s, a, b) && p.y < topOf(s, a, b) - .1) { p.addScaledVector(v, -dt * 1.5); v.x *= -.3; v.z *= -.3; } }
   }
 }
 export function drawJunk() { for (const j of junk) { if (j.mesh) j.mesh.castShadow = !j.rest; j.o.position.copy(j.p); j.o.quaternion.copy(j.q); if (j.wheel) { j.o.updateMatrix(); putWheel(j.wheel, j.o.matrix); } } }

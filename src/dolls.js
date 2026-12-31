@@ -3,7 +3,7 @@ import { CAR_G } from './config.js';
 import { abs, min, max, sqrt, cos, sin, hypot, clamp, sgn, UP } from './math.js';
 import { vec, add, mul, norm, comb } from './vec.js';
 import { bed } from './water.js';
-import { solids, nearby, uOf, vOf, topOf, ground, floor } from './world.js';
+import { solids, nearby, uOf, vOf, topOf, upOf, ground, floor } from './world.js';
 import { pose, toLocal, turnIn, velAt, inside, exit } from './contacts.js';
 
 // 0 голова, 1 шея, 2 таз, 3-4 плечи, 5-6 локти, 7-8 кисти, 9-10 колени, 11-12 стопы, 13-14 бёдра. Чётные/вторые в паре справа
@@ -73,8 +73,9 @@ function dollPoint(d, i, dt, onAgain) {
   }
   for (let k = 0; k < rn; k++) {
     const s = solids[rocks[k]]; if (abs(p[m] - s.cx) > s.rx + r || abs(p[m + 2] - s.cz) > s.rz + r) continue;
-    const u = uOf(s, p[m], p[m + 2]), v = vOf(s, p[m], p[m + 2]), top = topOf(s, clamp(u, -s.hx, s.hx));
+    const u = uOf(s, p[m], p[m + 2]), v = vOf(s, p[m], p[m + 2]), top = topOf(s, clamp(u, -s.hx, s.hx), v);
     if (p[m + 1] > top - .06 || p[m + 1] < s.y0) continue;
+    if (s.t === 'hump') { const up = upOf(s, u, v); stop(p, q, m, dt, up, (top - p[m + 1]) * up[1], ZERO, .22, .16); continue; }
     if (s.t === 'cyl') { const h = hypot(u, v) || 1e-4, e = s.hx + r - h; if (e > 0) stop(p, q, m, dt, vec((u * s.cs - v * s.sn) / h, 0, (u * s.sn + v * s.cs) / h), e, ZERO, .2, .2); continue; }
     const a = s.hx + r - abs(u), b = s.hz + r - abs(v); if (a <= 0 || b <= 0) continue;
     if (s.t === 'wedge' && u < 0) { if (b < .4) stop(p, q, m, dt, vec(-s.sn * sgn(v), 0, s.cs * sgn(v)), b, ZERO, .2, .2); continue; }

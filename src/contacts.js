@@ -70,7 +70,7 @@ function face(id, p, v, from, m, d, side) {    // примерить выход 
   if (dot(sub(from, p), m) + .25 < d) q += 20;
   if (side && (d > .02 || !way.first)) for (let i = 0; i < near.n; i++) if (near.list[i] !== id) {
     const r = solids[near.list[i]], t = add(p, mul(m, d + .04)), a = uOf(r, t[0], t[2]), b = vOf(r, t[0], t[2]);
-    if (t[1] > r.y0 && inFoot(r, a, b) && t[1] < topOf(r, a)) { q += 10; break; }
+    if (t[1] > r.y0 && inFoot(r, a, b) && t[1] < topOf(r, a, b)) { q += 10; break; }
   }
   way.first = false;
   if (q < way.best) { way.best = q; way.n = m; way.depth = d; }
@@ -80,10 +80,11 @@ const DOWN = [0, -1, 0];
 export function wayOut(id, p, v, from) {
   const s = solids[id], u = uOf(s, p[0], p[2]), w = vOf(s, p[0], p[2]);
   if (p[1] <= s.y0 || !inFoot(s, u, w)) return false;
-  const ty = topOf(s, u);
+  const ty = topOf(s, u, w);
   if (p[1] >= ty) return false;
   way.best = 1e9; way.n = null; way.first = true;
-  const up = upOf(s), dt = (ty - p[1]) * up[1];
+  const up = upOf(s, u, w), dt = (ty - p[1]) * up[1];
+  if (s.t === 'hump') { way.n = up; way.depth = dt; return true; }                   // у пирамиды одни скаты, упереться не во что
   if (dt < .07 && from[1] > ty - .1) { way.n = up; way.depth = dt; return true; }
   face(id, p, v, from, up, dt, false);
   if (s.y0 > .5) face(id, p, v, from, DOWN, p[1] - s.y0, false);
@@ -141,7 +142,7 @@ export function touchWorld(c) {
     for (let e = 0; e < (rad ? 1 : 4); e++) {
       const u = rad ? 0 : e & 1 ? q.hx : -q.hx, v = rad ? 0 : e & 2 ? q.hz : -q.hz, x = q.cx + u * q.cs - v * q.sn, z = q.cz + u * q.sn + v * q.cs;
       if (x < lo[0] - rad || x > hi[0] + rad || z < lo[2] - rad || z > hi[2] + rad) continue;
-      const y0 = max(q.y0, lo[1]), y1 = min(topOf(q, u), hi[1]);
+      const y0 = max(q.y0, lo[1]), y1 = min(topOf(q, u, v), hi[1]);
       if (y1 < y0 + (rad ? .03 : .24)) continue;
       let bn = null, bd = 1e9, by = 0;
       for (let k = 0; k < 4; k++) {

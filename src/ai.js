@@ -20,7 +20,7 @@ function clearance(c, ang, far, slow) {
   const dx = cos(ang), dz = sin(ang), y = c.p[1] + .7;
   for (let d = 2.5; d < far; d += 1.1) {
     const x = c.p[0] + dx * d, z = c.p[2] + dz * d;
-    for (const id of cellAt(x, z)) { const s = solids[id]; if (s.y0 > y + 1 || (s.lamp || s.booth || s.bench) && !slow) continue; const u = uOf(s, x, z), v = vOf(s, x, z); if ((s.t === 'cyl' ? hypot(u, v) < s.hx + 1.2 : abs(u) < s.hx + 1.3 && abs(v) < s.hz + 1.3) && topOf(s, u) > y) return d; }
+    for (const id of cellAt(x, z)) { const s = solids[id]; if (s.y0 > y + 1 || (s.lamp || s.booth || s.bench) && !slow) continue; const u = uOf(s, x, z), v = vOf(s, x, z); if ((s.t === 'cyl' ? hypot(u, v) < s.hx + 1.2 : abs(u) < s.hx + 1.3 && abs(v) < s.hz + 1.3) && topOf(s, u, v) > y) return d; }
     if (abs(x) > EDGE - 1.3 || abs(z) > EDGE - 1.3) return d;
     for (let q = 0; q < still.length; q++) { const o = still[q]; if (hypot(o.p[0] - x, o.p[2] - z) < 2.5) return d; }
   }

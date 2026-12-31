@@ -2,6 +2,7 @@
    map.style 'village' - село: земляные улицы с колеями, колосья и трактор вместо арки у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы.
    x вправо, z на зрителя, метры. Стартовая улица, решётка, краш-тест и граница закреплены: от них зависят старт, толпа и повтор */
 import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
+import { RAMP } from './config.js';
 import { KINDS, TOILETS, full, inside } from './kinds.js';
 
 const { PI } = Math, HALF = PI / 2;
@@ -30,7 +31,7 @@ export function compose(map) {
   let seed = 1; const sow = (...v) => { let h = 7; for (const x of v) h = (h * 31 + Math.round(x * 10) + 4096) % 2147483646; seed = h + 1; for (let i = 0; i < 3; i++) rnd(0, 1); }, rnd = (a, b) => a + (b - a) * (seed = seed * 16807 % 2147483647) / 2147483647;
   const solid = (...q) => BLOCKS.push(q), decor = (...q) => DECOR.push(q);
   const tree = (x, z, kind, s) => { TREES.push([x, z, s, kind, 0]); if (kind < 3) solid('cyl', x, z, .3, .3, 0, 0, 5, 5, null, 'tree'); };
-  const arrow = (x, z, a, dir, hx) => { ARROWS.push([x, z, a, dir, hx]); solid('box', x, z, hx, .35, a, 0, 1.4, 1.4, 'arrow'); };
+  const arrow = (x, z, a, dir, hx) => { ARROWS.push([x, z, a, dir, hx]); solid('hump', x, z, hx + RAMP.wide, RAMP.long, a, 0, RAMP.h, RAMP.h, 'arrow'); };
   /* кисть в осях вещи */
   function brush(X, Z, A) {
     const cs = cos(A), sn = sin(A), x = (u, v) => X + u * cs - v * sn, z = (u, v) => Z + u * sn + v * cs;

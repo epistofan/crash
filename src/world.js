@@ -1,5 +1,6 @@
-import { abs, sin, cos, max, ceil, floor as floorOf, hypot, clamp, UP } from './math.js';
+import { abs, sin, cos, min, max, ceil, floor as floorOf, hypot, clamp, UP } from './math.js';
 import { vec, norm } from './vec.js';
+import { RAMP } from './config.js';
 import { wet, bed, bedUp } from './water.js';
 
 /* ---- мир: плоскость и твёрдые тела ---- */
@@ -28,8 +29,11 @@ export function solid(t, cx, cz, hx, hz, a, y0, ya, yb) { const s = { t, cx, cz,
 export const uOf = (s, x, z) => (x - s.cx) * s.cs + (z - s.cz) * s.sn, vOf = (s, x, z) => -(x - s.cx) * s.sn + (z - s.cz) * s.cs;   // точка в осях тела
 export const inFoot = (s, u, v) => s.t === 'cyl' ? u * u + v * v <= s.hx * s.hx : abs(u) <= s.hx && abs(v) <= s.hz;
 export const slopeOf = s => s.t === 'wedge' ? (s.yb - s.ya) / (2 * s.hx) : 0;
-export const topOf = (s, u) => s.t === 'wedge' ? s.ya + (s.yb - s.ya) * clamp(u + s.hx, 0, 2 * s.hx) / (2 * s.hx) : s.yb;
-export const upOf = s => { const k = slopeOf(s); return k ? norm(vec(-k * s.cs, 1, -k * s.sn)) : UP; };
+/* пирамида блока со стрелками: какой скат под точкой, лежит в tilt (наклон по u и по v) */
+const tilt = { u: 0, v: 0 };
+function hump(s, u, v) { const a = (s.hx - abs(u)) / RAMP.side, b = (s.hz - abs(v)) / (s.hz - RAMP.flat), k = min(a, b); tilt.u = tilt.v = 0; if (k < 1) { if (a < b) tilt.u = (u < 0 ? s.yb : -s.yb) / RAMP.side; else tilt.v = (v < 0 ? s.yb : -s.yb) / (s.hz - RAMP.flat); } return s.yb * clamp(k, 0, 1); }
+export const topOf = (s, u, v = 0) => s.t === 'hump' ? hump(s, u, v) : s.t === 'wedge' ? s.ya + (s.yb - s.ya) * clamp(u + s.hx, 0, 2 * s.hx) / (2 * s.hx) : s.yb;
+export const upOf = (s, u = 0, v = 0) => { if (s.t === 'hump') { hump(s, u, v); const p = tilt.u, q = tilt.v; return p || q ? norm(vec(-p * s.cs + q * s.sn, 1, -p * s.sn - q * s.cs)) : UP; } const k = slopeOf(s); return k ? norm(vec(-k * s.cs, 1, -k * s.sn)) : UP; };
 /* высота опоры под точкой не выше yMax; нормаль остаётся в floor.n */
 export const floor = { n: UP };
 export function ground(x, z, yMax) {
@@ -39,10 +43,10 @@ export function ground(x, z, yMax) {
     if (abs(x - s.cx) > s.rx || abs(z - s.cz) > s.rz) continue;
     const u = uOf(s, x, z), v = vOf(s, x, z);
     if (!inFoot(s, u, v)) continue;
-    const t = topOf(s, u);
+    const t = topOf(s, u, v);
     if (t <= yMax && t > y) { y = t; top = s; }
   }
-  floor.n = top ? upOf(top) : low < 0 ? bedUp(x, z) : UP;
+  floor.n = top ? upOf(top, uOf(top, x, z), vOf(top, x, z)) : low < 0 ? bedUp(x, z) : UP;
   return y;
 }
 /* глубже по щиколотку и не на мосту: сюда не ходят и не ездят. deck - настил моста, вровень с землёй */
@@ -52,7 +56,7 @@ export function clearPart(ax, ay, az, bx, by, bz) {
   const n = max(1, ceil(hypot(bx - ax, by - ay, bz - az) / .3));
   for (let i = 1; i <= n; i++) {
     const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
-    for (const id of cellAt(x, z)) { const s = solids[id], u = uOf(s, x, z); if (s.deck || s.t === 'cyl' && s.hx < .7) continue; if (y > s.y0 - .2 && y < topOf(s, u) + .2 && inFoot(s, u, vOf(s, x, z))) return (i - 1) / n; }
+    for (const id of cellAt(x, z)) { const s = solids[id], u = uOf(s, x, z); if (s.deck || s.t === 'cyl' && s.hx < .7) continue; if (y > s.y0 - .2 && y < topOf(s, u, vOf(s, x, z)) + .2 && inFoot(s, u, vOf(s, x, z))) return (i - 1) / n; }
   }
   return 1;
 }
