@@ -16,7 +16,7 @@ import GLUSHKOVO from './glushkovo.json' with { type: 'json' };
 const each = (name, f) => { for (const t of TRACKS) test(`${t.name}: ${name}`, ctx => { ctx.after(() => useMap(FACTORY)); useMap(t.map); return f(t.map, ctx); }); };
 const DT = 1 / 120, { hypot, abs, atan2, max, min, cos, sin } = Math;
 function car(kind, x, z, yaw, v) { S.reset(); buildCity(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
-const walled = (x, z) => solids.some(s => s.y0 < 2 && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > .2);
+const walled = (x, z) => solids.some(s => s.t !== 'hump' && s.y0 < 2 && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > .2);        // блоки со стрелками - трамплины, проезду не мешают
 const turn = a => a - Math.round(a / 6.283185) * 6.283185, where = c => c.p.map(v => v.toFixed(1)).join(' ');
 /* рулить в точку, перед поворотом притормаживать; застрял - сдать назад, потом снова попробовать вперёд */
 function steerTo(c, m, x, z, vmax) {

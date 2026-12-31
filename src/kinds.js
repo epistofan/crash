@@ -114,7 +114,7 @@ export const KINDS = {
   bridge: { n: 'Мост', g: 'thing', rect: true, w: 16, d: 13, min: 4, c: '#8a6a44', big: true, soft: true, p: [], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, -.3, .012, 'wood'); for (const u of [-o.w * .17, o.w * .17]) for (const v of [-.36, 0, .36]) L.box(u, v * o.d, .16, .16, -3.4, -.3, 'wood', 0, L.decor); for (const s of [-1, 1]) L.box(0, s * (o.d / 2 + .12), o.w / 2, .12, 0, 1, 'wood'); } },
   jetty: { n: 'Мостки', g: 'thing', w: 1.6, d: 5.4, c: '#8a6a44', p: [], build(L) { L.box(0, 0, .8, 2.7, .18, .34, 'wood'); for (const u of [-.7, .7]) for (const v of [-2.3, 0, 2.3]) L.box(u, v, .07, .07, -3.3, .18, 'wood', 0, L.decor); } },
   barrel: { n: 'Бочки', g: 'thing', w: 1.4, d: 1.4, c: '#d3301a', late: true, p: [list('n', 'Сколько', 3, [[1, '1'], [2, '2'], [3, '3']])] },
-  arrow: { n: 'Блок со стрелкой', g: 'thing', w: 3.6, d: .7, c: '#e0a21c', p: [list('dir', 'Куда', 1, [[-1, 'влево'], [1, 'вправо']])], build(L, o) { L.arrow(o.dir, 1.8); } },
+  arrow: { n: 'Блок со стрелкой', g: 'thing', w: 5.4, d: 7, c: '#e0a21c', p: [list('dir', 'Куда', 1, [[-1, 'влево'], [1, 'вправо']])], build(L, o) { L.arrow(o.dir, 1.8); } },
   container: { n: 'Контейнер', g: 'thing', w: 6, d: 2.5, c: '#9c3f2c', p: [list('mat', 'Цвет', 'boxRed', [['boxRed', 'красный'], ['boxBlue', 'синий'], ['boxGreen', 'зелёный']])], build(L, o) { L.box(0, 0, 3, 1.25, 0, 2.6, o.mat); } },
   booth: { n: 'Телефон', g: 'thing', w: 1.02, d: 1.02, c: '#b3362c', late: true, p: [] },
   lamp: { n: 'Фонарь', g: 'thing', w: .9, d: .9, c: '#f2d58a', p: [], build(L) { L.box(0, 0, .13, .13, 0, 6.4, 'lamp', PI / 2, L.solid, 'cyl'); } },
@@ -131,7 +131,7 @@ export const KINDS = {
   monument: { n: 'Памятник', g: 'thing', w: 10, d: 10, round: true, c: '#8e8a80', p: [], build(L) { L.box(0, 0, 5, 5, 0, .8, 'concrete', 0, L.solid, 'cyl'); L.thing('monument', 0); L.part('box', 0, 0, 1.4, 1.4, 8); } },
   bench: { n: 'Скамейка', g: 'thing', w: 1.8, d: .6, c: '#7a5a3a', p: [], build(L) { L.box(0, 0, .9, .3, 0, .5, 'bench'); } },
   toilet: { n: 'Сортир', g: 'thing', w: 1.9, d: 1.6, c: '#8c6a44', late: true, p: [list('kind', 'Какой', 0, TOILETS.map(([n], i) => [i, n]))] },
-  flowers: { n: 'Клумба', g: 'thing', w: 4.6, d: 4.6, round: true, c: '#c84a7a', p: [], build(L) { L.thing('flowers', 2.2); L.part('cyl', 0, 0, 2.3, 2.3, .25); } },
+  flowers: { n: 'Клумба', g: 'thing', w: 5.4, d: 7, round: true, c: '#c84a7a', p: [], build(L) { L.thing('flowers', 2.2); L.part('cyl', 0, 0, 2.3, 2.3, .25); } },
   garden: { n: 'Огород', g: 'thing', w: 8.4, d: 6.4, c: '#5f7a36', soft: true, p: [], build: thing('garden', '') },
   hay: { n: 'Стог', g: 'thing', w: 3, d: 3, round: true, c: '#c9a852', p: [], build(L) { L.thing('hay', 1); L.part('cyl', 0, 0, 1.1, 1.1, 2.2); } }, // твёрдое уже сена: машина задевает край и мнёт его, а не бьётся о воздух
   tower: { n: 'Водокачка', g: 'thing', w: 13.2, d: 13.2, c: '#c9c2b4', p: [], build: model('tower', ['box', 0, 0, 6.6, 6.6, .4], ['cyl', 0, 0, 1.9, 1.9, 20]) },

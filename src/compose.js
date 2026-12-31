@@ -2,6 +2,7 @@
    map.style 'village' - село: земляные улицы с колеями, колосья и трактор вместо арки у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы.
    x вправо, z на зрителя, метры. Стартовая улица, решётка, краш-тест и граница закреплены: от них зависят старт, толпа и повтор */
 import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
+import { RAMP } from './config.js';
 import { KINDS, TOILETS, full, inside } from './kinds.js';
 
 const { PI } = Math, HALF = PI / 2;
@@ -30,7 +31,7 @@ export function compose(map) {
   let seed = 1; const sow = (...v) => { let h = 7; for (const x of v) h = (h * 31 + Math.round(x * 10) + 4096) % 2147483646; seed = h + 1; for (let i = 0; i < 3; i++) rnd(0, 1); }, rnd = (a, b) => a + (b - a) * (seed = seed * 16807 % 2147483647) / 2147483647;
   const solid = (...q) => BLOCKS.push(q), decor = (...q) => DECOR.push(q);
   const tree = (x, z, kind, s) => { TREES.push([x, z, s, kind, 0]); if (kind < 3) solid('cyl', x, z, .3, .3, 0, 0, 5, 5, null, 'tree'); };
-  const arrow = (x, z, a, dir, hx) => { ARROWS.push([x, z, a, dir, hx]); solid('box', x, z, hx, .35, a, 0, 1.4, 1.4, 'arrow'); };
+  const arrow = (x, z, a, dir, hx) => { ARROWS.push([x, z, a, dir, hx]); solid('hump', x, z, hx + RAMP.wide, RAMP.long, a, 0, RAMP.h, RAMP.h, 'arrow'); };
   /* кисть в осях вещи */
   function brush(X, Z, A) {
     const cs = cos(A), sn = sin(A), x = (u, v) => X + u * cs - v * sn, z = (u, v) => Z + u * sn + v * cs;
@@ -74,6 +75,8 @@ export function compose(map) {
       for (const s of c < .3 ? [-4.6, 0, 4.6] : [-2.3, 2.3]) { const X = x + d[0] * far - d[1] * s, Z = z + d[1] * far + d[0] * s; if (!village || !LINKS[k].some(q => q.to !== from && q.to !== to && toAxis(NODES[k], NODES[q.to], X, Z).d < q.width / 2 + 1)) put(X, Z, d, right, 1.8); }              // не на боковой улице
     });
   }
+  /* секции штакетника, попавшие в трамплин, не ставятся */
+  { const humps = BLOCKS.filter(b => b[0] === 'hump'), under = ([, x, z, , , a]) => [-1.1, -.5, 0, .5, 1.1].some(t => humps.some(([, cx, cz, hx, hz, q]) => { const dx = x + t * cos(a) - cx, dz = z + t * sin(a) - cz; return abs(dx * cos(q) + dz * sin(q)) < hx && abs(dz * cos(q) - dx * sin(q)) < hz; })); for (let i = BLOCKS.length; i-- > 0;) if (BLOCKS[i][9] === 'picket' && under(BLOCKS[i])) BLOCKS.splice(i, 1); }
   /* свободно ли место: насколько близко тело, повёрнутое как угодно */
   const taken = (x, z, pad) => BLOCKS.some(([t, cx, cz, hx, hz, a]) => { const dx = x - cx, dz = z - cz; if (abs(dx) > hx + hz + pad || abs(dz) > hx + hz + pad) return false; return t === 'cyl' ? hypot(dx, dz) < hx + pad : abs(dx * cos(a) + dz * sin(a)) < hx + pad && abs(dz * cos(a) - dx * sin(a)) < hz + pad; });
 
@@ -102,6 +105,8 @@ export function compose(map) {
     const R = .3, put = (x, z) => { if (BLOCKS.every(([t, cx, cz, hx, hz, a, y0]) => y0 > 2 || (t === 'cyl' ? hypot(x - cx, z - cz) > hx + R + .02 : abs((x - cx) * cos(a) + (z - cz) * sin(a)) > hx + R + .1 || abs((z - cz) * cos(a) - (x - cx) * sin(a)) > hz + R + .1))) solid('cyl', x, z, R, R, 0, 0, .92, .92, 'barrel'); };
     for (const o of late('barrel')) for (let i = 0; i < o.n; i++) { const u = i === 2 ? .33 : i * .66, v = i === 2 ? .58 : 0, q = rad(o); put(o.x + u * cos(q) - v * sin(q), o.z + u * sin(q) + v * cos(q)); }
   }
+  /* ---- забор у самой границы с трамплина можно перелететь и застрять за ним: над таким забором стоит невидимая стена ---- */
+  for (const [t, x, z, hx, hz, a, y0, , yb] of [...BLOCKS]) if (t === 'box' && y0 < .5 && yb > 1 && yb < 6 && hx > 8 && hz < 1 && EDGE - Math.max(abs(x * sin(a)), abs(z * cos(a))) < 6) solid('box', x, z, hx, hz, a, yb, 40, 40, null);
   /* ---- сортиры у изб: разлетаются от удара, см. posts.js. Одиннадцатое поле - какой ---- */
   for (const o of late('toilet')) { const [, hx, hz] = TOILETS[o.kind]; solid('box', o.x, o.z, hx, hz, rad(o), 0, 2.4, 2.4, 'toilet', o.kind); }
   /* ---- светофоры и знаки: отлетают от удара, см. posts.js. Ставятся последними, чтобы номера остальных тел не сдвинулись. Одиннадцатое поле - какой знак ---- */

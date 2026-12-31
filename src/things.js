@@ -1,5 +1,6 @@
 /* Вещи из мопедной игры, собранные из ящиков и труб: вагоны, лесовоз, штабеля, памятник, Дом культуры, деревья. Без three.js: грани отдаёт в put(углы, цвет, слой), слой 0 даёт тень */
 import { cos, sin } from './math.js';
+import { RAMP } from './config.js';
 import { izba, selmag } from './izba.js';
 import { PLANT } from './plant.js';
 import { GATES } from './gates.js';
@@ -81,15 +82,19 @@ export function drawThing([kind, x, z, a, k], put, seed) {
   b.tri = (p, q, o, front, c) => { const v = [p, q, o].map(e => b.at(...e)); put(front ? v : v.reverse(), c, 0); }; b.slope = ([u0, y0], [u1, y1], v0, v1, c) => put([b.at(u0, y0, v1), b.at(u1, y1, v1), b.at(u1, y1, v0), b.at(u0, y0, v0)], c, 0);
   KIND[kind](b, k, () => (r = r * 16807 % 2147483647) / 2147483647);
 }
-/* блок со стрелками: k - 1 вправо, -1 влево, если стоять перед ним */
+/* блок со стрелками - пологая усечённая пирамида (RAMP), стрелки на скате к водителю: k - 1 вправо, -1 влево, если стоять перед ним */
 const CEMENT = rgb(0xa9a294), INK = rgb(0x1d1a17), YELLOW = rgb(0xe0a21c);
 export function drawArrow([x, z, a, k, hx], put) {
-  const { at, box } = brush(x, z, a, put); box(0, .7, 0, hx * 2, 1.4, .7, CEMENT);
-  const n = 4, w = (hx * 2 - .12) / n, y0 = .08, y1 = 1.32, m = .7, F = .357;
-  put([at(-hx + .06, y0, F), at(hx - .06, y0, F), at(hx - .06, y1, F), at(-hx + .06, y1, F)], INK, 0);
-  for (let i = 0; i < n; i++) {                // остриё в сторону поворота, каждая стрелка - два ската
-    const s = -hx + .06 + i * w, u = q => k > 0 ? s + q * w : s + w - q * w, V = F + .006, up = [at(u(0), y1, V), at(u(.45), m, V), at(u(1), m, V), at(u(.55), y1, V)], lo = [at(u(0), y0, V), at(u(.55), y0, V), at(u(1), m, V), at(u(.45), m, V)];
-    put(k > 0 ? up : up.reverse(), YELLOW, 0); put(k > 0 ? lo : lo.reverse(), YELLOW, 0);
+  const { at } = brush(x, z, a, put), { h, long, flat, side } = RAMP, w = hx + RAMP.wide, t = w - side;
+  const lo = [[-w, long], [w, long], [w, -long], [-w, -long]], hi = [[-t, flat], [t, flat], [t, -flat], [-t, -flat]];
+  for (let i = 0; i < 4; i++) { const n = (i + 1) % 4; put([at(lo[i][0], 0, lo[i][1]), at(lo[n][0], 0, lo[n][1]), at(hi[n][0], h, hi[n][1]), at(hi[i][0], h, hi[i][1])], CEMENT, 0); }
+  put(hi.map(([u, v]) => at(u, h, v)), CEMENT, 0);
+  /* точка на скате: q - слева направо, p - снизу вверх, от 0 до 1; up - над бетоном, чтобы не мерцало */
+  const on = (q, p, up) => { const e = .07 + p * .86, W = w - side * e - .14; return at((q * 2 - 1) * W, h * e + up, long + (flat - long) * e); };
+  put([on(0, 0, .012), on(1, 0, .012), on(1, 1, .012), on(0, 1, .012)], INK, 0);
+  for (let i = 0, n = 4; i < n; i++) {         // остриё в сторону поворота, каждая стрелка - два ската
+    const c = (q, p) => on((i + (k > 0 ? q : 1 - q)) / n, .05 + p * .9, .024), up = [c(0, 1), c(.45, .5), c(1, .5), c(.55, 1)], down = [c(0, 0), c(.55, 0), c(1, .5), c(.45, .5)];
+    put(k > 0 ? up : up.reverse(), YELLOW, 0); put(k > 0 ? down : down.reverse(), YELLOW, 0);
   }
 }
 /* простые деревья: 0 ель, 1 берёза, 2 круглое, 3 куст; far - в глубине, без ствола и тени. Ближние ели и берёзы рисует trees.js */
