@@ -20,11 +20,12 @@ vec3 body(vec3 p){ int n=int(part+.5); if(((uBroken>>n)&1)==1) return vec3(0.); 
 `;
 export function latTex() { const t = new THREE.DataTexture(new Float32Array(84 * 4), 84, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }
 export function latSet(t, a, b = a, k = 1) { const d = t.image.data; for (let n = 0; n < 84; n++) for (let i = 0; i < 3; i++) d[n * 4 + i] = a[n * 3 + i] + (b[n * 3 + i] - a[n * 3 + i]) * k; t.needsUpdate = true; }
-export function bendMats(s, tex) {
+/* matte - краска без блеска, как у будок и домов */
+export function bendMats(s, tex, matte = false) {
   const u = { uLat: { value: tex }, uHalf: { value: new THREE.Vector3(...s.half) }, uCy: { value: s.cy }, uBent: { value: 0 }, uBroken: { value: 0 }, uTurn: { value: Array.from({ length: 8 }, () => new THREE.Matrix3()) }, uHinge: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uStop: { value: 0 } };
   const hook = m => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLamp;\n' + BEND).replace('#include <begin_vertex>', `vec3 transformed = body(position); vLamp = 0.;\n#ifdef USE_COLOR\n vLamp = step(distance(color, vec3(${LAMP})), .002);\n#endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLamp; uniform float uStop;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .06, .03) * vLamp * uStop * ${STOP.glow.toFixed(2)};`); }; m.customProgramCacheKey = () => 'bend'; return m; };
-  return { u, body: hook(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .36, metalness: .35 })),
+  return { u, body: hook(matte ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, roughness: .36, metalness: .35 })),
     glass: hook(new THREE.MeshStandardMaterial({ color: 0x10171a, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .84, roughness: .08, metalness: .5 })),
     depth: hook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })) };
 }

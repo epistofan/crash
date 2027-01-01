@@ -1,13 +1,13 @@
 /* Решётка кузова. Порт с GRIDLOCK '02 (OminousIndustries/gridlock-02, Unlicense) */
-import { KINDS, SUSP_REST } from './config.js';
+import { KINDS, BODIES, SUSP_REST } from './config.js';
 import { abs, min, max, sqrt, exp, hypot, clamp, mix, dot, len } from './math.js';
 import { vec, sub } from './vec.js';
 
 export const LX = 7, LY = 3, LZ = 4, LN = 84;
 export const id3 = (i, j, k) => (i * LY + j) * LZ + k;
-for (const s of Object.values(KINDS)) {       // оболочка: где кожа машины, насколько каждый узел может уйти и как легко гнётся
+for (const s of [...Object.values(KINDS), ...Object.values(BODIES)]) {       // оболочка: где кожа машины, насколько каждый узел может уйти и как легко гнётся
   const [hx, hy, hz] = s.half, sx = 2 * hx / 6, sy = hy, sz = 2 * hz / 3, m = s.mass;
-  const h = s.hull = { rest: new Float64Array(252), shape: new Float64Array(252), lo: new Float64Array(252), hi: new Float64Array(252), give: new Float64Array(LN), skin: [], tuck: .84, low: s.cy - hy + .05, yield: m * 11.5, R: len(s.half) + .15 };
+  const h = s.hull = { rest: new Float64Array(252), shape: new Float64Array(252), lo: new Float64Array(252), hi: new Float64Array(252), give: new Float64Array(LN), skin: [], tuck: .84, low: s.cy - hy + .05, yield: m * 11.5 * (s.yield ?? 1), R: len(s.half) + .15 };
   for (let i = 0; i < LX; i++) for (let j = 0; j < LY; j++) for (let k = 0; k < LZ; k++) {
     const n = id3(i, j, k), e = min(i, 6 - i), x = mix(-hx, hx, i / 6), z = mix(-hz, hz, k / 3);
     h.rest.set([x, s.cy + mix(-hy, hy, j / 2), z], n * 3);
@@ -16,6 +16,7 @@ for (const s of Object.values(KINDS)) {       // оболочка: где кож
     const cx = min(sx * (e === 0 ? .9 : e === 1 ? .68 : .2), e ? .62 : .95), cz = !k || k === 3 ? min(sz * .72, .46) : .22, cy = j === 2 ? min(sy * .6, .55) : .16;
     h.lo.set([i < 3 ? -.12 : -cx, -cy, k < 2 ? -.14 : -cz], n * 3);
     h.hi.set([i > 3 ? .12 : cx, j === 0 ? .22 : j === 2 && e === 1 ? .44 : .26, k < 2 ? cz : .14], n * 3);
+    if (s.slack) for (let q = n * 3; q < n * 3 + 3; q++) { h.lo[q] *= s.slack; h.hi[q] *= s.slack; }
     h.give[n] = e === 0 ? 1 : e === 1 ? .7 : j === 2 ? .5 : .34;
   }
   const b = s.half.map(v => v * v);

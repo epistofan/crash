@@ -17,7 +17,7 @@ function reach(s, x, z, near = 0) {
   WAVE.v[0] = dx / (d || 1); WAVE.v[1] = 0; WAVE.v[2] = dz / (d || 1); return k;
 }
 function shove(c, s, k, by) {                  // машину качнуло от взрыва: толчок, вмятина, урон
-  const [x, , z] = WAVE.v; pose(c); c.sim = true; c.idle = 0;
+  const [x, , z] = WAVE.v; pose(c); c.sim = true; c.idle = 0; c.root = null;
   const m = c.s.mass * min(1, 1650 / c.s.mass) * k, l = turnIn(c, vec(x, 0, z)), nose = abs(l[0]) * c.s.half[2] > abs(l[2]) * c.s.half[0];
   push(c, vec(c.G[0] - x * B.lever, c.G[1], c.G[2] - z * B.lever), vec(x * B.push * m, B.lift * m, z * B.push * m));
   const at = toLocal(c, vec(s.cx, c.p[1] + c.s.cy, s.cz)), hx = c.s.half[0], hz = c.s.half[2];                    // ближняя к бочке точка борта
@@ -27,7 +27,7 @@ function shove(c, s, k, by) {                  // машину качнуло о
 }
 function blow(b, g, dt, on) {
   const s = solids[b.id], by = b.by, mine = by === g.me; if (!b.down) { takeOut(b.id); b.down = true; } if (mine) smashed('barrel');
-  for (const c of g.cars) if (c.p[1] < 3) { const k = reach(s, c.p[0], c.p[2], B.near); if (k > 0) shove(c, s, k, by); }
+  for (const c of g.cars) if (c.p[1] < 3 && c.p[1] > -10) { const k = reach(s, c.p[0], c.p[2], B.near); if (k > 0) shove(c, s, k, by); }
   blastPeds(g.peds, p => { const k = reach(s, p.x, p.z); if (k > 0) for (let i = 0; i < 3; i += 2) WAVE.v[i] *= B.fling * (.5 + .5 * k); return k > 0 ? WAVE : null; }, dt, (p, v) => on.splat(p, by, v));
   for (const o of barrels) if (!o.down && o.fuse < 0) { const q = solids[o.id], k = reach(s, q.cx, q.cz); if (k > 0) { o.fuse = B.fuse[0] + (1 - k) * (B.fuse[1] - B.fuse[0]); o.by = by; } }
   for (const p of posts) if (!p.down && reach(s, p.a[0], p.a[2]) > 1 - B.fell) {

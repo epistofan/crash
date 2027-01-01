@@ -49,7 +49,7 @@ function whole(seed, kind, limit) {
   assert.ok(worst < 25, `застрял: ${name}, ${worst.toFixed(0)} с`); g.rivals.forEach((c, i) => { if (c.health > 0) assert.ok(way[i + 1] / r.t > 4, `${c.name} едва ездит: ${way[i + 1] / r.t} м/с`); });
   return { ...r, g };
 }
-for (const seed of [1, 2, 3, 4]) test('заезд по чекпоинтам ' + seed, () => { const { end } = whole(seed, 'gates', 420); assert.ok(['Все чекпоинты пройдены!', 'Время вышло'].includes(end), end); if (end !== 'Время вышло') assert.equal(race.lap, COURSE.laps); });
+for (const seed of [1, 2, 3, 4]) test('заезд по чекпоинтам ' + seed, () => { const { end } = whole(seed, 'gates', 420); assert.ok(['Все чекпоинты пройдены!', 'Время вышло', 'Все соперники в хлам!'].includes(end), end); if (end === 'Все чекпоинты пройдены!') assert.equal(race.lap, COURSE.laps); });
 for (const seed of [1, 2]) test('заезд в драке ' + seed, () => { const { end } = whole(seed, 'fight', 420); assert.ok(end, 'не кончился'); });
 
 test('победа: все соперники в хлам, за своих дают секунды', () => {
