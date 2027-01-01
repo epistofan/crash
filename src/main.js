@@ -48,7 +48,6 @@ import { initFlares, clearFlares, showFlares } from './flare.js';
 import { initWheels, clearWheels, showWheels } from './wheels.js';
 import { cam, view, rate, follow, resetCamera, resizeCamera, watchPointer } from './camera.js';
 import { initInput, pollPad, drive, gas, clear } from './input.js';
-import { look } from './gauge.js';
 import { hud, say, pop, showRace, showEnd, countPhysics, toggleDebug } from './hud.js';
 
 const store = { get(k) { try { return localStorage.getItem('crash-' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('crash-' + k, v); } catch { } } };
@@ -305,5 +304,5 @@ function frame(t) {
   draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? TRACKS[track].song : atHome() ? 'menu' : null, TRACKS[track].song);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { look, intro, edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { intro, edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
 if (store.get('mute') === '1') sound.mute(false); speak(); home(); requestAnimationFrame(frame); endSplash();

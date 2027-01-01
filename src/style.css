@@ -8,8 +8,8 @@ button{font:inherit;color:var(--cream);background:var(--ink);border:0;border-rad
 button:active,button.on{background:var(--red)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #top{position:fixed;right:14px;top:14px;display:flex;gap:6px}#more{padding:0;width:44px;font-size:20px}
 #menu{position:fixed;right:14px;top:66px;z-index:2;display:grid;gap:6px;background:var(--cream);border-radius:4px;padding:10px}#menu[hidden]{display:none}#menu div{display:flex;gap:6px}
-#gauge{position:fixed;left:14px;top:14px;--w:128px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}#gauge.ribbon{--w:196px}#gauge.tach{--w:138px}#gauge.lamps{--w:160px}
-#dial{display:block;width:var(--w);filter:drop-shadow(0 2px 2px #231a1655)}#dial text{font-family:inherit}#info{background:var(--glass);border-radius:4px;padding:3px 9px 5px;max-width:max(var(--w),170px)}#gauge small{display:block;font-size:13px;line-height:1.2}
+#gauge{position:fixed;left:14px;top:14px;--w:128px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#dial{display:block;width:var(--w);filter:drop-shadow(0 2px 2px #231a1655)}#dial text{font-family:inherit}#info{background:var(--glass);border-radius:4px;padding:3px 9px 5px;max-width:170px}#gauge small{display:block;font-size:13px;line-height:1.2}
 #bar2{width:150px;height:8px;background:#231a1644;margin:5px 0 2px}#bar2 i{display:block;height:100%;width:100%;background:var(--ink)}#foeBox[hidden],#mark[hidden],#gate[hidden]{display:none}#race small{white-space:pre-line;display:block}
 #mark,#gate{position:fixed;left:0;top:0;width:0;height:0;border:11px solid transparent;border-top:18px solid var(--red);border-bottom:0;margin:-9px 0 0 -11px;pointer-events:none;filter:drop-shadow(0 0 2px #f6ecd6)}#gate{border-top-color:#f2c230;filter:drop-shadow(0 0 2px #231a16)}
 #debug{position:fixed;right:14px;top:66px;margin:0;background:var(--glass);border-radius:4px;padding:8px 12px;font:13px/1.4 ui-monospace,monospace;text-align:right;pointer-events:none}#debug[hidden]{display:none}@media (hover:none),(pointer:coarse){#debug{top:auto;right:auto;left:14px;bottom:140px;text-align:left;font-size:11px}}
@@ -31,7 +31,7 @@ button:active,button.on{background:var(--red)}button:focus-visible{outline:3px s
 @keyframes down{from{transform:translateY(-100%)}}@keyframes rise{from{transform:translateY(130%)}}@keyframes stamp{from{opacity:0;transform:scale(2) rotate(6deg)}}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media (orientation:landscape){#card{display:grid;grid-template-columns:auto 1fr;column-gap:26px;align-items:center}#card h2,#card p{grid-column:1;justify-self:start}#card>div{grid-area:1/2/3/3}}
 @media (prefers-reduced-motion:reduce){#splash *,#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
-@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#gauge.ribbon,#gauge.lamps{--w:138px}#info{max-width:132px}#bar2{width:110px}#padL button{width:60px}}
+@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#info{max-width:132px}#bar2{width:110px}#padL button{width:60px}}
 @media (hover:hover) and (pointer:fine){.pad{display:none}#keys{display:block}}
 @media (min-width:760px) and (min-height:500px){#dial{width:calc(var(--w)*1.35)}}
 button.go{background:var(--red)}
