@@ -17,9 +17,9 @@ let bigT = 0, best = 0; try { best = +localStorage.getItem('crash-best') || 0; }
 export function say(text, time) { $('#big').textContent = text; $('#big').classList.toggle('long', text.length > 9); bigT = time; }
 export function pop(text) { const p = $('#pop'); p.textContent = text; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
 export function showRace(on) { $('#race').hidden = !on; document.body.classList.toggle('racing', on); $('#rev').hidden = !race.held; $('#run').hidden = on; $('#menu .home').textContent = T(on ? 'Стоп' : 'Меню'); if (!on) say('', 0); }
-export function showEnd(title, total) {
+export function showEnd(title, total, more = []) {  // more - строки про кошелёк
   const record = race.pts > best; if (record) { best = race.pts; try { localStorage.setItem('crash-best', best); } catch { } }
-  $('#end h1').textContent = title; $('#end p').textContent = [record ? T('Очки: {0}, новый рекорд!', race.pts) : T('Очки: {0}\nРекорд: {1}', race.pts, best), T('Соперников разбито: {0}', race.wrecks), T('Кругов: {0} из {1}', race.lap, COURSE.laps), T('Сбито зомби: {0} из {1}', race.kills, total), T('Лучшая серия: {0}', race.best)].join('\n'); $('#end').hidden = false;
+  $('#end h1').textContent = title; $('#end p').textContent = [record ? T('Очки: {0}, новый рекорд!', race.pts) : T('Очки: {0}\nРекорд: {1}', race.pts, best), T('Соперников разбито: {0}', race.wrecks), T('Кругов: {0} из {1}', race.lap, COURSE.laps), T('Сбито зомби: {0} из {1}', race.kills, total), T('Лучшая серия: {0}', race.best), ...more].join('\n'); $('#end').hidden = false;
 }
 export function hud(c, dt, info, cars, junk, sharp, left, rivals) {
   if (bigT > 0 && (bigT -= dt) <= 0) $('#big').textContent = '';

@@ -104,6 +104,8 @@ export const PERS = {
 export const RIVAL = { gang: 2, turnBack: 25, far: 95, bored: 150, corner: 10.5, brake: 7, repairs: 1, mend: 3, flee: 15, hang: 3.5, idle: 9, idleStep: 7, hide: 130,        // gang - сколько наседают на игрока сразу; idle - секунд на одном месте до возврата на трассу
   ram: 4, ramTime: .3, ramTimeMax: 6, wreckTime: 20, wreckPts: 3000, win: 10000, blame: 6, launch: [2, 6.5] };
 
+/* ---- гараж за очки: first - с неё начинают; fresh - сколько соперников в заезде едут на машинах, которых у игрока ещё нет; price - цена в очках (пройденная трасса даёт 30-40 тысяч) ---- */
+export const SHOP = { first: 'sedan', fresh: 2, price: { hatch: 15000, retro: 15000, loaf: 20000, van: 20000, suv: 25000, buggy: 25000, muscle: 30000, rod: 35000, pickup: 40000, baron: 50000, wedge: 60000 } };
 /* ---- вода: tall - высота машины, м; float - насколько выталкивает вначале (1 - держится на плаву), leak - сколько теряет в секунду, sink - сколько остаётся у тонущей; choke - какая доля под водой глушит мотор, soak - через сколько секунд в воде он глохнет и на мелком, чтобы не висеть у берега, stall - через сколько секунд глохнет, drown - через сколько тонет ---- */
 export const WATER = { tall: 1.25, float: 1.45, leak: .5, sink: .45, drag: .9, drag2: .16, choke: .5, soak: 5, stall: .5, drown: 2.8 };
 /* ---- бонусы: turbo, heavy, freeze - сколько секунд действуют; push - прибавка разгона, м/с²; top - до какой скорости; jump - толчок вверх, м/с; mass - во сколько раз тяжелее; back - через сколько ящик вернётся ---- */

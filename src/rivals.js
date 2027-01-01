@@ -20,6 +20,8 @@ export const ROSTER = [
 ];
 const SLOTS = GRID.filter(g => g !== START);
 export const makeRivals = id => ROSTER.map((r, k) => { const c = makeCar(r.kind, id + k, [SLOTS[k][0], 0, SLOTS[k][1]], 0); c.name = r.name; c.pers = r.pers; c.sim = c.driver = c.sturdy = true; c.ai = makeAI(k); c.down = false; return c; });
+/* пересадить на другие машины; дальше обязательно gridRivals: он поставит их заново уже с новым кузовом */
+export function seatRivals(rivals, kinds) { rivals.forEach((c, k) => { c.kind = kinds[k]; }); }
 /* на решётку целыми; put(c, x, z, yaw) переставляет машину вместе с картинкой */
 export function gridRivals(rivals, put) {
   rivals.forEach((c, k) => { c.driver = true; put(c, ...SLOTS[k]); c.down = false; c.by = null; c.ai = Object.assign(c.ai, makeAI(k), { way: c.ai.way }); c.ai.mode = 'launch'; });
