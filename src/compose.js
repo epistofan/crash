@@ -1,9 +1,9 @@
 /* Из map.json собирает город: граф дорог, твёрдые тела и всё, что рисует cityMesh.js. Ничего не меняет снаружи, поэтому редактор считает им черновик. Без three.js.
-   map.style 'village' - село: земляные улицы с колеями, колосья и трактор вместо арки у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы.
+   map.style 'village' - село: земляные улицы с колеями, колосья и трактор вместо арки у старта, телеграфные столбы вместо фонарей. 'plant' - завод: у старта стелы. 'coop' - ночь: у старта ворота гаражного кооператива, горят фонари, окна и фары.
    x вправо, z на зрителя, метры. Стартовая улица, решётка, краш-тест и граница закреплены: от них зависят старт, толпа и повтор */
 import { abs, hypot, clamp, sin, cos, atan2 } from './math.js';
 import { RAMP } from './config.js';
-import { KINDS, TOILETS, full, inside } from './kinds.js';
+import { KINDS, TOILETS, MARKET, full, inside } from './kinds.js';
 
 const { PI } = Math, HALF = PI / 2;
 export const EDGE = 191;                       // за этой линией сплошной лес, сквозь него не проехать
@@ -19,12 +19,12 @@ const TIGHT = .9;                              // косинус: поворот
 export function toAxis(A, B, x, z) { const dx = B[0] - A[0], dz = B[1] - A[1], t = clamp(((x - A[0]) * dx + (z - A[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return { t, d: hypot(A[0] + dx * t - x, A[1] + dz * t - z) }; }
 
 export function compose(map) {
-  const village = map.style === 'village', NODES = {}, LINKS = {}, ROADS = map.roads.map(([a, b, w, kind]) => kind ? [a, b, w, kind] : [a, b, w]);
+  const village = map.style === 'village', night = map.style === 'coop', NODES = {}, LINKS = {}, ROADS = map.roads.map(([a, b, w, kind]) => kind ? [a, b, w, kind] : [a, b, w]);
   /* запись: вид, cx, cz, hx, hz, поворот, y0, ya, yb, материал. BLOCKS - твёрдые, DECOR - только картинка; материал null не рисуется */
   const BLOCKS = [], DECOR = [];
   /* HOUSES рисует houses.js, PROPS - [модель, x, z, поворот, растяжение вдоль, высота], THINGS - [вид, x, z, поворот, параметр] из things.js. TREES - [x, z, рост, вид, в глубине]: 0 ель, 1 берёза, 2 круглое, 3 куст.
-     SIGNS - надписи: текст, x, y, z, поворот, ширина, высота, фон, буквы. ARROWS - блоки со стрелками. PATCHES - покрытия: вид, x, z, hx, hz, поворот */
-  const HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [];
+     SIGNS - надписи: текст, x, y, z, поворот, ширина, высота, фон, буквы. ARROWS - блоки со стрелками. PATCHES - покрытия: вид, x, z, hx, hz, поворот. GLOWS - огни, видны ночью: x, y, z, цвет, поперечник ореола, докуда светит, м, и сила */
+  const HOUSES = [], PROPS = [], THINGS = [], TREES = [], SIGNS = [], ARROWS = [], PATCHES = [], GLOWS = [];
   for (const k in map.nodes) { NODES[k] = [...map.nodes[k]]; LINKS[k] = []; } Object.assign(NODES, structuredClone(FIXED));
   for (const [a, b, width] of ROADS) { const A = NODES[a], B = NODES[b], len = hypot(B[0] - A[0], B[1] - A[1]); LINKS[a].push({ to: b, len, width }); LINKS[b].push({ to: a, len, width }); }
 
@@ -40,7 +40,7 @@ export function compose(map) {
       box(u, v, hx, hz, y0, y1, mat, a = 0, to = solid, t = 'box') { to(t, x(u, v), z(u, v), hx, hz, A + a, y0, y1, y1, mat); },
       ramp(u, v, hx, hz, a, ya, yb, mat, y0 = 0) { solid('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); },
       slope(u, v, hx, hz, a, y0, ya, yb, mat) { decor('wedge', x(u, v), z(u, v), hx, hz, A + a, y0, ya, yb, mat); }, prop(name, u = 0, v = 0, a = 0, k = 1, y = 0) { PROPS.push([name, x(u, v), z(u, v), A + a, k, y]); }, thing(kind, par) { THINGS.push([kind, X, Z, A, par]); }, flat(u, hx, hz, o) { HOUSES.push({ x: x(u, 0), z: z(u, 0), hx, hz, a: A, seed: HOUSES.length + 3, ...o }); },
-      sign(text, u, y, v, a, ...o) { SIGNS.push([text, x(u, v), y, z(u, v), A + a, ...o]); }, tree(u, v, kind, s) { tree(x(u, v), z(u, v), kind, s); }, arrow(dir, hx) { arrow(X, Z, A, dir, hx); }, ground(mat, hx, hz) { PATCHES.push([mat, X, Z, hx, hz, A]); },
+      sign(text, u, y, v, a, ...o) { SIGNS.push([text, x(u, v), y, z(u, v), A + a, ...o]); }, tree(u, v, kind, s) { tree(x(u, v), z(u, v), kind, s); }, arrow(dir, hx) { arrow(X, Z, A, dir, hx); }, light(u, y, v, col, size, r = 0, k = 1) { GLOWS.push([x(u, v), y, z(u, v), col, size, r, k]); }, ground(mat, hx, hz) { PATCHES.push([mat, X, Z, hx, hz, A]); },
     };
   }
   const box = (x0, x1, z0, z1, y0, y1, mat) => solid('box', (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, 0, y0, y1, y1, mat);
@@ -48,7 +48,7 @@ export function compose(map) {
   /* ---- закреплено: граница, сужение стартовой улицы, стена краш-теста ---- */
   for (const s of [-1, 1]) { solid('box', 0, s * (EDGE + 6), EDGE + 12, 6, 0, 0, 40, 40, null); solid('box', s * (EDGE + 6), 0, 6, EDGE + 12, 0, 0, 40, 40, null); }
   for (const s of [-1, 1]) {                     // подножия арки или стел закрывают щель за отбойниками, отбойники сводят улицу
-    const block = village ? 'wood' : 'concrete', put = (k, kind) => KINDS[k].build(brush(-77, s * 14.3, s > 0 ? PI : 0), full({ k, kind, side: s })); if (village) put('welcome', s > 0 ? 1 : 0); else if (map.style === 'plant') put('stela', s > 0 ? 1 : 0); else if (s > 0) KINDS.arch.build(brush(-77, 0, HALF), full({ k: 'arch' }));
+    const block = village ? 'wood' : 'concrete', put = (k, kind) => KINDS[k].build(brush(-77, s * 14.3, s > 0 ? PI : 0), full({ k, kind, side: s })); if (village) put('welcome', s > 0 ? 1 : 0); else if (map.style === 'plant') put('stela', s > 0 ? 1 : 0); else if (night) put('coopgate', s > 0 ? 1 : 0); else if (s > 0) KINDS.arch.build(brush(-77, 0, HALF), full({ k: 'arch' }));
     box(-70, -69, s < 0 ? -12.6 : 7.6, s < 0 ? -7.6 : 12.6, 0, 1.15, block); box(-76, -70, s < 0 ? -12.6 : 10, s < 0 ? -10 : 12.6, 0, 1.15, block);
     const { wide, narrow, from, to } = START_ROAD, z0 = wide + 3.2, z1 = narrow + 1.7;             // концы утоплены в дома, чтобы за отбойник нельзя было заехать
     solid('box', (from + to) / 2, s * (z0 + z1) / 2, hypot(to - from, z0 - z1) / 2, .4, -s * atan2(z0 - z1, to - from), 0, 1.15, 1.15, 'hazard');
@@ -84,7 +84,7 @@ export function compose(map) {
   for (const [a, b, width, kind] of ROADS) {
     if (kind) continue;
     const [ax, az] = NODES[a], dx = NODES[b][0] - ax, dz = NODES[b][1] - az, l = hypot(dx, dz), ux = dx / l, uz = dz / l, off = width / 2 + (width < 11 ? 1.4 : 2.2);
-    for (let t = village ? 7 : 24, s = 1; t < l - (village ? 6 : 18); t += village ? 19 : 34, s = village ? 1 : -s) { const x = ax + ux * t - uz * off * s, z = az + uz * t + ux * off * s; if (taken(x, z, .9) || ROADS.some(([p, q, w]) => toAxis(NODES[p], NODES[q], x, z).d < w / 2 + .8)) continue; solid('cyl', x, z, .13, .13, atan2(-ux * s, uz * s), 0, 6.4, 6.4, 'lamp'); }
+    for (let t = village ? 7 : night ? 18 : 24, s = 1; t < l - (village ? 6 : 18); t += village ? 19 : night ? 24 : 34, s = village ? 1 : -s) { const x = ax + ux * t - uz * off * s, z = az + uz * t + ux * off * s; if (taken(x, z, .9) || ROADS.some(([p, q, w]) => toAxis(NODES[p], NODES[q], x, z).d < w / 2 + .8)) continue; solid('cyl', x, z, .13, .13, atan2(-ux * s, uz * s), 0, 6.4, 6.4, 'lamp'); }
   }
   /* ---- телефонные будки: разлетаются от удара, см. posts.js ---- */
   for (const o of late('booth')) solid('box', o.x, o.z, .51, .51, rad(o), 0, 2.48, 2.48, 'booth');
@@ -109,6 +109,8 @@ export function compose(map) {
   for (const [t, x, z, hx, hz, a, y0, , yb] of [...BLOCKS]) if (t === 'box' && y0 < .5 && yb > 1 && yb < 6 && hx > 8 && hz < 1 && EDGE - Math.max(abs(x * sin(a)), abs(z * cos(a))) < 6) solid('box', x, z, hx, hz, a, yb, 40, 40, null);
   /* ---- сортиры у изб: разлетаются от удара, см. posts.js. Одиннадцатое поле - какой ---- */
   for (const o of late('toilet')) { const [, hx, hz] = TOILETS[o.kind]; solid('box', o.x, o.z, hx, hz, rad(o), 0, 2.4, 2.4, 'toilet', o.kind); }
+  /* ---- рынок: ларьки, лотки и ящики разлетаются, см. marketMesh.js. Одиннадцатое поле - какой ---- */
+  for (const k in MARKET) for (const o of late(k)) { const [hx, hz, h] = MARKET[k].size; solid('box', o.x, o.z, hx, hz, rad(o), 0, h, h, k, o.kind); }
   /* ---- светофоры и знаки: отлетают от удара, см. posts.js. Ставятся последними, чтобы номера остальных тел не сдвинулись. Одиннадцатое поле - какой знак ---- */
   for (const o of late('lights')) solid('cyl', o.x, o.z, .08, .08, rad(o), 0, 3.6, 3.6, 'lights'); for (const o of late('sign')) solid('cyl', o.x, o.z, .06, .06, rad(o), 0, 3, 3, 'sign', o.kind);
   /* ---- опушка и чаща за границей: только картинка ---- */
@@ -117,5 +119,5 @@ export function compose(map) {
     const x = u + rnd(-1.4, 1.4), z = v + rnd(-1.4, 1.4), d = Math.max(abs(x), abs(z)) - EDGE; if (d < .9 || d > 22) continue;
     TREES.push([x, z, rnd(.9, 1.35) * (1 + d * .018), rnd(0, 1) < .2 ? 1 : 0, d > 7 ? 1 : 0]); if (d < 4 && rnd(0, 1) < .5) TREES.push([x + rnd(-2, 2), z + rnd(-2, 2), rnd(.5, .9), 3, 1]);
   }
-  return { NODES, ROADS, LINKS, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, PINNED, LOOK: { village }, ROUTE: [...map.route], GATES: map.gates.map(g => [...g]) };
+  return { NODES, ROADS, LINKS, BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, GLOWS, PINNED, LOOK: { village, night }, ROUTE: [...map.route], GATES: map.gates.map(g => [...g]) };
 }

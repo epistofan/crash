@@ -3,6 +3,7 @@
    build(L, o) ставит вещь: L.box, L.cyl, L.ramp - твёрдое, с L.decor - только картинка; L.prop - модель, L.thing - рисунок из things.js, L.flat - пятиэтажка */
 import { WALLS } from './houses.js';
 import { HALL, COOLER } from './plant.js';
+import { ROW as BAYS, PASSAGE, SAG, sconces } from './coop.js';
 
 const { PI, max, round, hypot } = Math;
 const num = (k, n, def, min, max, step = 1) => ({ k, n, def, min, max, step }), list = (k, n, def, opts) => ({ k, n, def, opts });
@@ -16,7 +17,7 @@ function porch(L, u, k) {
   L.box(u, 6.25, 3.2 * k, .25, 0, 24, null); L.box(u, 7.45, 1.9 * k, .95, 0, .8, null); L.ramp(u, 8.8, .4, 1.3 * k, -PI / 2, 0, .7, null);
   for (const e of [-1.5, 1.5]) L.box(u + e * k, 8, .25 * k, .25, .8, 3.58, null); L.box(u, 7.45, 1.9 * k, .95, 3.58, 4.8, null);
 }
-export const GROUPS = [['home', 'Дома'], ['plant', 'Завод'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
+export const GROUPS = [['home', 'Дома'], ['plant', 'Завод'], ['coop', 'Кооператив'], ['jump', 'Трамплины'], ['thing', 'Вещи'], ['nature', 'Лес'], ['ground', 'Земля']];
 export const GROUND = { yard: 'двор с газонами', grass: 'трава', pave: 'тротуар', tile: 'светлая плитка', tile2: 'тёмная плитка', dirt: 'глина', dust: 'опилки', gravel: 'щебень', asphalt: 'асфальт', parking: 'разметка стоянки', water: 'вода, глубоко' };
 
 /* двускатная крыша: скаты поднимаются от свесов к коньку вдоль фасада */
@@ -27,6 +28,10 @@ const HUTS = ['голубая', 'жёлтая', 'зелёная', 'бурая', 
 /* n - имя, g - раздел, w и d - размер новой вещи; rect - прямоугольник, его тянут за углы (fix: 'd' - глубина не меняется); c - цвет в редакторе, p - остальные поля */
 /* сортиры: вид, полуширина и полуглубина; рисует toiletMesh.js в том же порядке */
 export const TOILETS = [['скворечник', .62, .66], ['шалаш', .92, .66], ['домик', .7, .72]];
+/* рынок: size - полуширина, полуглубина и высота твёрдого тела, sorts - какие бывают; рисует marketMesh.js в том же порядке */
+export const MARKET = { stall: { size: [1.35, 1, 2.6], sorts: ['пиво', 'шаурма', 'цветы', 'кассеты', 'табак', 'хлеб'] }, tray: { size: [1.25, .7, 1], sorts: ['красный', 'синий', 'зелёный', 'жёлтый', 'розовый', 'бирюзовый'] }, crates: { size: [.75, .55, 1.15], sorts: ['апельсины', 'яблоки', 'картошка', 'бутылки', 'коробки', 'арбузы'] } };
+const goods = (k, n, c) => ({ n, g: 'coop', w: MARKET[k].size[0] * 2, d: MARKET[k].size[1] * 2, c, late: true, p: [list('kind', 'Какой', 0, MARKET[k].sorts.map((s, i) => [i, s]))] });
+const SODIUM = 0xffab54, LAMP = 0xffc98a, NEON = 0xff4f80;
 export const KINDS = {
   panel: { n: 'Пятиэтажка', g: 'home', rect: true, w: 45, d: 12, min: 6, c: '#8d8a85', p: [list('floors', 'Этажей', 5, [[5, '5'], [9, '9']]), list('wall', 'Цвет', 0, WALLS.map((_, i) => [i, ['бежевый', 'голубой', 'жёлтый', 'розовый'][i]])), list('arch', 'Арка внизу', 0, [[0, 'нет'], [1, 'да']])],
     build(L, o) {
@@ -103,6 +108,19 @@ export const KINDS = {
   tank: { n: 'Бак с мазутом', g: 'plant', w: 10.8, d: 10.8, round: true, c: '#e6e0d2', p: [], build(L) { L.thing('tank', 0); L.part('cyl', 0, 0, 5.4, 5.4, 7.4); } },
   pipes: { n: 'Штабель труб', g: 'plant', w: 9.4, d: 5.2, c: '#7f4c35', p: [], build(L) { L.thing('pipes', 3); L.part('box', 0, 0, 4.6, 2.6, 1.3); L.part('box', 0, 0, 4.6, 1.3, 3.5); } },
   machine: { n: 'Станок', g: 'plant', w: 4.8, d: 4.4, c: '#4d6b58', p: [list('kind', 'Какой', 0, [[0, 'токарный'], [1, 'пресс'], [2, 'серый'], [3, 'печь']])], build(L, o) { L.thing('machine', o.kind); L.part('box', 0, 0, o.kind === 3 ? 2.4 : 2.2, o.kind === 3 ? 2.2 : 1.2, o.kind & 1 ? 5 : 2.5); } },
+
+  /* ---- гаражный кооператив и рынок, рисунки в coop.js ---- */
+  garagerow: { n: 'Ряд гаражей', g: 'coop', rect: true, w: 36, d: 6, min: 4, c: '#7a3a2a', p: [list('two', 'Ворота', 0, [[0, 'с одной стороны'], [1, 'с двух сторон']]), num('no', 'Номер первого', 1, 1, 900)], build(L, o) { L.thing('garagerow', { w: o.w, d: o.d, two: o.two, no: o.no }); L.part('box', 0, 0, o.w / 2, o.d / 2, BAYS.h + .27); for (const [u, f] of sconces(o.w, o.two)) L.light(u, BAYS.h - .25, f * (o.d / 2 + .5), LAMP, 1.5, 9, .8); } },
+  passage: { n: 'Сквозной гараж', g: 'coop', rect: true, w: 9.6, d: 12, min: 6, c: '#8c5a48', soft: true, p: [], build(L, o) { const { half, door, h } = PASSAGE; L.thing('passage', o.d); for (const s of [-1, 1]) L.part('box', s * (half + .25), 0, .25, o.d / 2, h); L.part('box', 0, 0, half + .5, o.d / 2, h + .2, door); for (let v = -o.d / 2 + 2; v < o.d / 2; v += 4) L.light(0, door - .2, v, 0xcfe2ff, 1.3, 9, .8); } },
+  tyreshop: { n: 'Шиномонтаж', g: 'coop', w: 12, d: 7, c: '#9a8f80', p: [], build(L) { L.thing('tyreshop', 0); L.part('box', 0, 0, 6, 3.5, 4.2); for (let k = 0; k < 2; k++) L.part('cyl', 5, 4.1 + k * .85, .4, .4, 1.3); L.sign('ШИНОМОНТАЖ 24', 0, 5, 3.3, 0, 9, 1.2, '#16301f', '#8dffb0'); L.light(-2.9, 2.4, 4.4, LAMP, 0, 13, 1.3); L.light(2.6, 5, 4, 0x8dffb0, 3, 10, .5); } },
+  boutiques: { n: 'Торговый ряд', g: 'coop', rect: true, fix: 'd', w: 18, d: 2.5, min: 3, c: '#3f6272', p: [], build(L, o) { L.thing('boutiques', o.w); L.part('box', 0, 0, o.w / 2, 1.25, 2.7); for (let u = -o.w / 2 + 3; u < o.w / 2; u += 6) L.light(u, 2.2, 2.2, 0xffe2b8, 0, 9, .9); } },
+  garland: { n: 'Гирлянда', g: 'coop', rect: true, fix: 'd', w: 20, d: .2, min: 8, c: '#ffc247', soft: true, p: [], build(L, o) { L.thing('garland', o.w); const n = max(6, round(o.w / 1.1)), C = [0xff5a3c, 0xffc247, 0x59d86a, 0x4aa8ff]; for (const s of [-1, 1]) L.part('cyl', s * o.w / 2, 0, .08, .08, 5.6); for (let i = 1; i < n; i++) L.light((i / n - .5) * o.w, SAG(i / n, o.w) - .12, 0, C[i % 4], .8); L.light(0, 4.3, 0, 0xffb877, 0, 12, .8); } },
+  coopgate: { n: 'Ворота кооператива', g: 'coop', w: 16, d: 3.4, c: '#b32b22', p: [list('kind', 'Какие', 0, [[0, 'будка сторожа'], [1, 'щит рынка']]), list('side', 'Лицом', -1, [[-1, 'влево'], [1, 'вправо']])], build(L, o) {
+    const f = o.side; L.thing('coopgate', { kind: o.kind, side: f }); L.part('box', 0, 0, 8, 1.7, 1.1);
+    if (o.kind) { L.part('box', 0, -.3, 7.3, .15, 8.4, 3.9); L.sign('РЫНОК', 0, 6.9, -.16, 0, 12.5, 2.1, '#3a0f22', '#ff8fb0'); L.sign('24 ЧАСА · ВСЁ ЕСТЬ', 0, 4.9, -.16, 0, 12.5, 1.2, '#17181c', '#ffd27a'); L.light(0, 5.5, 2.6, NEON, 0, 17, 1.1); for (const s of [-1, 1]) L.light(s * 7.3, 8.4, .2, NEON, 3); }
+    else { L.part('box', f * 4.4, 0, 2.5, 1.4, 4.5, 1.1); L.part('box', f * 4.4, 0, 3.7, .15, 6.9, 5.3); L.sign('ГСК «КООПЕРАТИВ»', f * 4.4, 6.1, .14, 0, 7.2, 1.3, '#0f2a1b', '#8dffb0'); L.sign('ГСК «КООПЕРАТИВ»', f * 4.4, 6.1, -.14, PI, 7.2, 1.3, '#0f2a1b', '#8dffb0'); L.light(f * 4.4, 3.2, 2.6, LAMP, 0, 15, 1.2); L.light(f * 4.4, 6.1, .6, 0x5dff9a, 4); }
+  } },
+  stall: goods('stall', 'Ларёк', '#c8322a'), tray: goods('tray', 'Лоток под тентом', '#2f6fa8'), crates: goods('crates', 'Ящики', '#c79f6a'),
 
   ramp: { n: 'Пандус', g: 'jump', rect: true, w: 12, d: 6, min: 2, c: '#c98a4a', p: [num('h', 'Высота конца', 2, .3, 12, .1), num('lo', 'Высота начала', 0, 0, 12, .1), num('y', 'Низ над землёй', 0, 0, 12, .1), list('mat', 'Из чего', 'wood', MATS)], build(L, o) { L.ramp(0, 0, o.w / 2, o.d / 2, 0, o.lo, o.h, o.mat, o.y); } },
   roof: { n: 'Плоская крыша', g: 'jump', rect: true, w: 40, d: 14, min: 3, c: '#9a8f7e', p: [num('h', 'Высота', 3.6, .3, 12, .1)], build(L, o) { L.box(0, 0, o.w / 2, o.d / 2, 0, o.h, 'garage'); } },
