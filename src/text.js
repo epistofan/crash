@@ -15,7 +15,7 @@ const EN = {
   'Столб: ': 'Lamp post: ', 'Светофор: ': 'Traffic light: ', 'Знак: ': 'Road sign: ', 'Будка: ': 'Phone booth: ', 'Скамейка: ': 'Bench: ', 'Забор: ': 'Fence: ', 'Сортир: ': 'Outhouse: ', 'Бочка: ': 'Barrel: ', 'Погром: ': 'Rampage: ',
   'Район зачищен!': 'District cleared!', 'Все соперники в хлам!': 'All rivals wrecked!', 'Время вышло': 'Time is up', 'Все чекпоинты пройдены!': 'All checkpoints done!',
   'Очки: {0}, новый рекорд!': 'Score: {0}, new record!', 'Очки: {0}\nРекорд: {1}': 'Score: {0}\nRecord: {1}', 'Соперников разбито: {0}': 'Rivals wrecked: {0}', 'Кругов: {0} из {1}': 'Laps: {0} of {1}', 'Сбито зомби: {0} из {1}': 'Zombies hit: {0} of {1}', 'Лучшая серия: {0}': 'Best streak: {0}',
-  '{0} очков, зомби: {1}\nкруг {2} из {3}, чекпоинт {4} из {5}': '{0} pts, zombies: {1}\nlap {2} of {3}, checkpoint {4} of {5}', '{0}, в строю {1}': '{0}, {1} left', 'Соперников нет': 'No rivals left',
+  'Очки': 'Score', 'Зомби': 'Zombies', 'Круг': 'Lap', 'Чекпоинт': 'Checkpoint', '{0}, в строю {1}': '{0}, {1} left', 'Соперников нет': 'No rivals left',
   'Выправляю кузов': 'Fixing the body', 'Мотор мёртв. Жми «Починить»': 'Engine dead. Hit Repair', 'Еле едет': 'Barely moving', 'Кузов помят': 'Dented', 'Кузов цел': 'No damage',
 };
 export const text = { lang: 'ru' };
