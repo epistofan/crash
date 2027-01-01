@@ -7,10 +7,11 @@ import { buildCity, useMap, TRACKS, FACTORY, NODES, ROADS, GRID } from '../src/c
 import { toAxis } from '../src/compose.js';
 import { nearby, solids } from '../src/world.js';
 import { PARKED, parkedSpots } from '../src/parked.js';
+import { race } from '../src/rules.js';
 import { clearReplay, record, noteCrash, startReplay, showReplay, replay } from '../src/replay.js';
 
 for (const track of TRACKS) test(`${track.name}: места на обочинах свободны`, ctx => {
-  ctx.after(() => useMap(FACTORY)); useMap(track.map); S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.ok(spots.length >= 30, `мест только ${spots.length}`);       // на коротком круге Села все 36 не помещаются
+  ctx.after(() => useMap(FACTORY)); useMap(track.map); S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.equal(spots.length, PARKED.length);
   spots.forEach((p, i) => spots.slice(0, i).forEach(o => assert.ok(Math.hypot(o[0] - p[0], o[1] - p[1]) >= 8)));
   for (const [x, z, a] of spots) {
     const list = [], n = nearby(x - 2.6, x + 2.6, z - 2.6, z + 2.6, list), ux = Math.cos(a), uz = Math.sin(a);      // знак на обочине может стоять рядом, но не в машине
@@ -25,4 +26,9 @@ test('повтор помнит все машины', () => {
   let n = 0; ride(g, 10, bot('gates'), () => { record(g, []); if (n++ === 600) noteCrash(20); });
   startReplay(); assert.ok(replay.on); showReplay(g, [], () => { });
   g.cars.slice(7).forEach(c => { assert.ok([...c.p, ...c.q].every(Number.isFinite) && Math.abs(Math.hypot(...c.q) - 1) < .02); });
+});
+test('задетые машины засыпают, а не считаются до конца заезда', () => {
+  const g = setup(1), parked = parkedSpots(PARKED.length).map((p, k) => S.makeCar(PARKED[k][0], 20 + k, [p[0], 0, p[1]], p[2])); g.cars.push(...parked);
+  const late = []; ride(g, 60, bot('gates'), () => { race.t = Math.max(race.t, 50); for (const c of parked) { c.awake = c.sim || c.soft ? (c.awake || 0) + 1 : 0; if (c.hitT > 8 && c.awake > 120 * 8 && Math.hypot(...c.v) < .1) late.push(c.id); } });
+  assert.ok(parked.some(c => c.bent && !c.sim && !c.soft), 'ни одну не задели'); assert.deepEqual([...new Set(late)], []);
 });
