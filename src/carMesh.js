@@ -16,6 +16,11 @@ export function addCarMesh(scene, c, paint, stripe, spikes, num) {
   c.skin = [false, true].map(gl => { const m = new THREE.Mesh(undefined, gl ? c.mats.glass : c.mats.body); m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; c.g.add(m); return m; });
   paintCar(c, paint, stripe, spikes, num); c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
 }
+/* убрать машину со сцены насовсем, вместе с водителем */
+export function dropCarMesh(scene, c) {
+  scene.remove(c.g); for (const g of Object.values(c.geo)) g.dispose(); c.tex.dispose(); c.geo = null; c.man = null;
+  c.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); o.customDepthMaterial?.dispose(); } });
+}
 /* построить кузов заново в других цветах; оторванные детали старого к этому времени должны быть убраны */
 export function paintCar(c, paint, stripe, spikes, num) {
   if (c.geo) for (const g of Object.values(c.geo)) g.dispose();
