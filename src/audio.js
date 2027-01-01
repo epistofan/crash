@@ -47,6 +47,7 @@ export const sound = { on: true, ac: null, last: 0, roared: 0, throats: 0,
   },
   boing() { this.tone(120, .5, .35, 0, 'sine', 420); this.hit('lowpass', 500, .8, .6, .002, .2); },
   whoosh() { this.hit('bandpass', 700, .8, .9, .25, .9); this.tone(70, .4, .8, 0, 'sawtooth', 210); },
+  swish() { this.hit('bandpass', 1500, 1.2, 1.1, .05, .28); this.tone(880, .22, .16, .1, 'triangle'); this.tone(1320, .25, .35, .19, 'triangle'); },       // пронёсся впритирку
   ice() { for (let i = 0; i < 5; i++) this.tone(1200 + i * 380, .12, .5, i * .07, 'triangle'); },
   beep(f) { this.tone(f, .35, f > 600 ? .6 : .22, 0, 'square'); },
   post(g) { this.hit('bandpass', 480, 7, g, .001, .3); this.tone(210, g * .3, .5, 0, 'triangle', 165); this.tone(523, g * .12, .7, .01, 'triangle', 500); },
