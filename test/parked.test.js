@@ -5,14 +5,16 @@ import S from './src.js';
 import { setup, bot, ride } from './ride.js';
 import { buildCity, useMap, TRACKS, FACTORY, NODES, ROADS, GRID } from '../src/city.js';
 import { toAxis } from '../src/compose.js';
-import { nearby } from '../src/world.js';
+import { nearby, solids } from '../src/world.js';
 import { PARKED, parkedSpots } from '../src/parked.js';
 import { clearReplay, record, noteCrash, startReplay, showReplay, replay } from '../src/replay.js';
 
 for (const track of TRACKS) test(`${track.name}: места на обочинах свободны`, ctx => {
-  ctx.after(() => useMap(FACTORY)); useMap(track.map); S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.equal(spots.length, PARKED.length);
-  for (const [x, z] of spots) {
-    assert.equal(nearby(x - 2.6, x + 2.6, z - 2.6, z + 2.6, []), 0, `${x} ${z} занято`);
+  ctx.after(() => useMap(FACTORY)); useMap(track.map); S.reset(); buildCity(); const spots = parkedSpots(PARKED.length); assert.ok(spots.length >= 30, `мест только ${spots.length}`);       // на коротком круге Села все 36 не помещаются
+  spots.forEach((p, i) => spots.slice(0, i).forEach(o => assert.ok(Math.hypot(o[0] - p[0], o[1] - p[1]) >= 8)));
+  for (const [x, z, a] of spots) {
+    const list = [], n = nearby(x - 2.6, x + 2.6, z - 2.6, z + 2.6, list), ux = Math.cos(a), uz = Math.sin(a);      // знак на обочине может стоять рядом, но не в машине
+    for (const s of list.slice(0, n).map(i => solids[i])) assert.ok(s.light && (Math.abs((s.cx - x) * ux + (s.cz - z) * uz) > 2.7 || Math.abs((s.cz - z) * ux - (s.cx - x) * uz) > 1.1), `${x} ${z} занято`);
     assert.ok(ROADS.some(([a, b, w]) => toAxis(NODES[a], NODES[b], x, z).d < w / 2)); assert.ok(GRID.every(g => Math.hypot(g[0] - x, g[1] - z) > 20));
   }
 });

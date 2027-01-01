@@ -11,11 +11,13 @@ import { drawDriver } from './driver.js';
 import { putWheel } from './wheels.js';
 import { lightTail } from './flare.js';
 
-export function addCarMesh(scene, c, paint, stripe, spikes, num) {
+/* like - такая же машина, у которой уже есть кузов: берём его, а не строим второй */
+export function addCarMesh(scene, c, paint, stripe, spikes, num, like) {
   c.tex = latTex(); c.mats = bendMats(c.s, c.tex); c.g = new THREE.Group();
   c.skin = [false, true].map(gl => { const m = new THREE.Mesh(undefined, gl ? c.mats.glass : c.mats.body); m.castShadow = m.receiveShadow = !gl; m.customDepthMaterial = c.mats.depth; c.g.add(m); return m; });
-  paintCar(c, paint, stripe, spikes, num); c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
+  if (like) twin(c, like); else paintCar(c, paint, stripe, spikes, num); c.pp = [0, 0, 0]; c.pq = [0, 0, 0, 1]; c.pd = new Float64Array(252); c.settle = 0; savePose(c); scene.add(c.g);
 }
+function twin(c, like) { c.paint = like.paint; c.geo = like.geo; c.skin.forEach((m, i) => { m.geometry = like.skin[i].geometry; }); like.mats.u.uHinge.value.forEach((h, i) => c.mats.u.uHinge.value[i].copy(h)); }
 /* убрать машину со сцены насовсем, вместе с водителем */
 export function dropCarMesh(scene, c) {
   scene.remove(c.g); for (const g of Object.values(c.geo)) g.dispose(); c.tex.dispose(); c.geo = null; c.man = null;
@@ -39,6 +41,12 @@ export function paintCar(c, paint, stripe, spikes, num) {
 export function savePose(c) { for (let i = 0; i < 3; i++) c.pp[i] = c.p[i]; for (let i = 0; i < 4; i++) c.pq[i] = c.q[i]; if (c.soft || c.dirty) c.pd.set(c.d); }
 
 const A = new THREE.Quaternion(), B = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), W = new THREE.Matrix4(), SPIN = new THREE.Matrix4();
+/* где стоит колесо w: матрица в осях мира, живёт до следующего вызова */
+export function wheelAt(c, w) {
+  const h = wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null); E.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ');
+  const F = c.s.fat?.[w >> 1]; if (F) h[1] += (F[0] - 1) * c.s.wheelR;
+  W.makeRotationFromEuler(E).setPosition(h[0], h[1], h[2]).premultiply(c.g.matrix).multiply(SPIN.makeRotationZ(-c.spin[w] / (F ? F[0] : 1))); if (F) W.multiply(SPIN.makeScale(F[0], F[0], F[1])); E.order = 'XYZ'; return W;
+}
 export function drawCar(c, k, dt) {
   c.g.position.set(mix(c.pp[0], c.p[0], k), mix(c.pp[1], c.p[1], k), mix(c.pp[2], c.p[2], k)); c.g.quaternion.copy(A.fromArray(c.pq).slerp(B.fromArray(c.q), k));
   const u = c.mats.u; u.uBroken.value = c.broken; u.uBent.value = c.bent || c.soft || c.fixing > 0 ? 1 : 0;
@@ -53,12 +61,6 @@ export function drawCar(c, k, dt) {
     u.uTurn.value[p].setFromMatrix4(M.makeRotationFromEuler(E));
   }
   c.g.updateMatrix(); lightTail(c, dt);
-  for (let w = 0; w < 4; w++) {
-    if (c.broken >> (PART.WHEEL + w) & 1) continue;
-    const h = wheelHub(c.s, w, c.susp[w], c.bent ? c.d : null); E.set(c.bent ? camberOf(c.s, w, c.d) : 0, -((w < 2 ? c.steer : 0) + c.toe[w]), 0, 'YXZ');
-    const F = c.s.fat?.[w >> 1]; if (F) h[1] += (F[0] - 1) * c.s.wheelR;
-    W.makeRotationFromEuler(E).setPosition(h[0], h[1], h[2]).premultiply(c.g.matrix).multiply(SPIN.makeRotationZ(-c.spin[w] / (F ? F[0] : 1))); if (F) W.multiply(SPIN.makeScale(F[0], F[0], F[1])); putWheel(c.kind, W);
-  }
-  E.order = 'XYZ';
+  for (let w = 0; w < 4; w++) if (!(c.broken >> (PART.WHEEL + w) & 1)) putWheel(c.kind, wheelAt(c, w));
   if (c.man) drawDriver(c, dt);
 }
