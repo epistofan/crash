@@ -1,6 +1,6 @@
 @font-face{font-family:"Russo One";src:url(./assets/russo-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
 @font-face{font-family:"Russo One";src:url(./assets/russo-one-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-:root{color-scheme:light;--cream:#f6ecd6;--ink:#231a16;--red:#c6281c;--glass:#f6ecd6e6}
+:root{--w:128px;color-scheme:light;--cream:#f6ecd6;--ink:#231a16;--red:#c6281c;--glass:#f6ecd6e6}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#cfc5b1;color:var(--ink);font:16px/1.35 "Russo One","Arial Black",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -8,14 +8,13 @@ button{font:inherit;color:var(--cream);background:var(--ink);border:0;border-rad
 button:active,button.on{background:var(--red)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #top{position:fixed;right:14px;top:14px;display:flex;gap:6px}#more{padding:0;width:44px;font-size:20px}
 #menu{position:fixed;right:14px;top:66px;z-index:2;display:grid;gap:6px;background:var(--cream);border-radius:4px;padding:10px}#menu[hidden]{display:none}#menu div{display:flex;gap:6px}
-#gauge{position:fixed;left:14px;top:14px;background:var(--glass);border-radius:4px;padding:8px 12px}
-#gauge b{font-weight:400;font-size:40px;line-height:1}#gauge small{font-size:15px}
-#bar{width:150px;height:10px;background:#231a1644;margin:4px 0}#bar i{display:block;height:100%;width:100%;background:var(--red)}
-#bar2{width:150px;height:8px;background:#231a1644;margin:8px 0 2px}#bar2 i{display:block;height:100%;width:100%;background:var(--ink)}#foeBox[hidden],#mark[hidden],#gate[hidden]{display:none}#race small{white-space:pre-line;display:block}
+#gauge{position:fixed;left:14px;top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#dial{display:block;width:var(--w);filter:drop-shadow(0 2px 2px #231a1655)}#dial text{font-family:inherit}#info{background:var(--glass);border-radius:4px;padding:3px 9px 5px;max-width:170px}#score,#foeBox{display:none}#gauge small{display:block;font-size:13px;line-height:1.2}
+#bar2{height:7px;background:#231a1644;margin-top:3px}#bar2 i{display:block;height:100%;width:100%;background:var(--ink)}#mark[hidden],#gate[hidden]{display:none}
 #mark,#gate{position:fixed;left:0;top:0;width:0;height:0;border:11px solid transparent;border-top:18px solid var(--red);border-bottom:0;margin:-9px 0 0 -11px;pointer-events:none;filter:drop-shadow(0 0 2px #f6ecd6)}#gate{border-top-color:#f2c230;filter:drop-shadow(0 0 2px #231a16)}
 #debug{position:fixed;right:14px;top:66px;margin:0;background:var(--glass);border-radius:4px;padding:8px 12px;font:13px/1.4 ui-monospace,monospace;text-align:right;pointer-events:none}#debug[hidden]{display:none}@media (hover:none),(pointer:coarse){#debug{top:auto;right:auto;left:14px;bottom:140px;text-align:left;font-size:11px}}
 .pad{position:fixed;bottom:18px;display:flex;gap:10px;align-items:flex-end}.pad button{width:72px;height:72px;font-size:15px;padding:0;opacity:.9;box-shadow:0 0 0 2px var(--cream)}
-#padL{left:14px}#padR{right:14px}#padL button{font-size:28px}#padR #gas{height:104px}
+#padL{left:14px}#padR{right:14px}#padL button{font-size:28px}#padR{display:grid;grid-template-columns:repeat(3,auto)}#padR #gas{height:104px;grid-area:1/3}#wrench{grid-area:2/1}#padR [data-k=H]{grid-area:2/2}#padR [data-k=B]{grid-area:2/3}#wrench,#padR [data-k=H]{height:60px}#wrench svg{display:block;width:32px;margin:auto;fill:none;stroke:currentColor;stroke-width:3.8;stroke-linecap:round}
 #keys{position:fixed;left:14px;bottom:12px;font-size:14px;display:none;background:var(--glass);border-radius:4px;padding:6px 10px}
 /* заставка при запуске: пока город строится, основной поток занят, поэтому двигаются только transform и opacity - их ведёт видеокарта */
 #splash{position:fixed;inset:0;z-index:9;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--ink);color:var(--cream);text-align:center;--w:min(92vw,120vh,760px)}#splash.off{opacity:0;transform:scale(1.12);transition:opacity .4s,transform .4s;pointer-events:none}
@@ -32,11 +31,10 @@ button:active,button.on{background:var(--red)}button:focus-visible{outline:3px s
 @keyframes down{from{transform:translateY(-100%)}}@keyframes rise{from{transform:translateY(130%)}}@keyframes stamp{from{opacity:0;transform:scale(2) rotate(6deg)}}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @media (orientation:landscape){#card{display:grid;grid-template-columns:auto 1fr;column-gap:26px;align-items:center}#card h2,#card p{grid-column:1;justify-self:start}#card>div{grid-area:1/2/3/3}}
 @media (prefers-reduced-motion:reduce){#splash *,#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
-@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#gauge{padding:6px 10px}#bar,#bar2{width:96px}#foe{display:block;max-width:96px;line-height:1.15}#state{display:block;max-width:96px;line-height:1.15}#gauge small{font-size:13px}#padL button{width:60px}}
-@media (hover:hover) and (pointer:fine){.pad{display:none}#keys{display:block}}
-@media (min-width:760px) and (min-height:500px){#gauge b{font-size:56px}}
+@media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#padL button{width:60px}}
+@media not ((hover:hover) and (pointer:fine)){#top .fix{display:none}#more{position:fixed;left:14px;bottom:100px;box-shadow:0 0 0 2px var(--cream)}#menu,.racing #menu{left:70px;right:auto;top:14px}}@media (hover:hover) and (pointer:fine){#padL,#padR{display:none}#keys{display:block}}
 button.go{background:var(--red)}
-#race{position:fixed;right:14px;top:66px;background:var(--red);color:var(--cream);border-radius:4px;padding:5px 14px 8px;text-align:right;pointer-events:none}#race b{display:block;font-weight:400;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}#race small{font-size:13px}#race.low{background:var(--ink)}#race[hidden],#rev[hidden],#end[hidden]{display:none}
+#race{position:fixed;right:14px;top:0;pointer-events:none}#watchface{display:block;width:var(--w);filter:drop-shadow(0 2px 2px #231a1655)}#watchface text{font-family:inherit}#race[hidden],#rev[hidden],#end[hidden]{display:none}
 #big{position:fixed;left:50%;top:30%;transform:translateX(-50%);color:var(--cream);font-size:clamp(44px,14vw,96px);line-height:1;white-space:nowrap;pointer-events:none}
 #pop{position:fixed;left:50%;top:58%;transform:translateX(-50%);color:var(--cream);font-size:clamp(19px,5vw,34px);white-space:nowrap;pointer-events:none;opacity:0}#pop.go{animation:up 1s ease-out forwards}@keyframes up{from{opacity:1}to{top:48%;opacity:0}}
 #big.long{font-size:clamp(26px,7vw,60px);white-space:normal;width:92vw;text-align:center}
@@ -58,8 +56,15 @@ canvas.chunky{image-rendering:pixelated}
 .painting>:not(#car,#look){display:none!important}
 #use{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#f2c230;color:var(--ink);box-shadow:0 0 0 2px var(--ink);white-space:nowrap}#use[hidden],#tape[hidden],#watch[hidden]{display:none}#use:disabled{background:var(--glass);box-shadow:none}#use b{font-weight:400}
 #tape{position:fixed;inset:0;width:100%;height:100%;z-index:3;display:flex;align-items:flex-end;justify-content:center;padding-bottom:28px;background:none;font-size:18px;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
-#race.ice{background:#2b6f8f}
+/* заезд: общая плашка справа от спидометра. Стоя она занимает всё место до секундомера */
+.racing #info{position:fixed;left:calc(var(--w) + 18px);top:14px;width:160px;max-width:none;padding:4px 7px 7px;display:grid;grid-template-columns:1fr 1fr;gap:5px 4px;text-align:center}.racing #score{display:contents}#score b{display:block;font-weight:400;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums}.racing #gauge #info small{font-size:10.5px;line-height:1.15}.racing #state,.racing .lap,.racing #foeBox{grid-column:1/3}.racing #state{order:1}.racing .lap{order:2;display:flex;gap:6px;justify-content:center;align-items:baseline}.racing #foeBox{order:3}
+.racing #foeBox{display:block}#foe{white-space:nowrap}#run[hidden]{display:none}#menu{max-height:calc(100% - 28px);overflow:auto}#menu,#menu button{touch-action:pan-y}
+@media (orientation:portrait){:root{--w:clamp(104px,28vw,128px)}.racing #info{width:auto;right:calc(var(--w) + 18px)}}
+@media (max-width:380px) and (orientation:portrait){#score b{font-size:15px}}
+@media (max-height:500px) and (orientation:landscape){#menu{gap:5px;padding:8px}#menu button{min-height:37px}.racing #big{top:100px;font-size:min(14vw,72px)}.racing #big.long{font-size:min(7vw,40px)}}
+@media (hover:hover) and (pointer:fine){.racing #top{right:auto;left:50%;transform:translateX(-50%)}.racing #menu{right:auto;left:calc(50% + 92px);top:14px}}
+@media (min-width:760px) and (min-height:500px){:root{--w:172px}}
 @media (orientation:landscape){#home{right:14px;top:50%;transform:translateY(-50%);width:min(400px,46vw)}}
 @media (orientation:portrait){#home{left:10px;right:10px;bottom:10px}}
-@media (hover:none),(pointer:coarse){#help{display:none}#use{left:14px;transform:none;bottom:102px;min-height:52px}#debug{bottom:166px}}
+@media (hover:none),(pointer:coarse){#help{display:none}#use{left:72px;transform:none;bottom:98px;min-height:48px}#debug{bottom:226px}}@media (orientation:portrait) and (pointer:coarse){#menu,.racing #menu{left:14px;top:auto;bottom:154px;max-height:calc(100% - 168px)}}@media (orientation:landscape) and (pointer:coarse){#debug{left:180px;bottom:84px}#rev{bottom:130px}}
 @media (max-height:460px){#home p,#stats{display:none}}@media (max-height:460px){.painting #about,#look small{display:none}#look .dots{margin:0 0 8px}#look .row{margin:0}}

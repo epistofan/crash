@@ -4,11 +4,11 @@
 <meta name="claude:search" content="Браузерная 3D-гонка на уничтожение по советскому райцентру Глушково и по селу: четыре машины на выбор с покраской, пять соперников, 150 зомби, бочки с горючим, чекпоинты и таймер. Машины мнутся и теряют детали, есть бонусы, повтор аварии, геймпад. Внутри редактор карты с видом сверху: дома, трамплины, вещи, дороги, круг заезда. Demolition derby, crash game with a map editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 </head><body class="lobby">
-<div id="gauge"><b id="kmh">0</b> <small data-i>км/ч</small><div id="bar"><i></i></div><small id="state"></small><div id="foeBox" hidden><div id="bar2"><i></i></div><small id="foe"></small></div></div>
+<div id="gauge"><svg id="dial" viewBox="0 0 140 140" aria-hidden="true"></svg><div id="info"><div id="score"><span><b id="pts"></b><small data-i>Очки</small></span><span class="lap"><b id="lap"></b><small data-i>Круг</small></span><span><b id="point"></b><small data-i>Чекпоинт</small></span></div><small id="state"></small><div id="foeBox"><small id="foe"></small><div id="bar2"><i></i></div></div></div></div>
 <div id="mark" hidden></div><div id="gate" hidden></div>
-<div id="top"><button id="run" class="go">Заезд</button><button id="fix" data-i>Починить</button><button id="more" aria-expanded="false" data-l="Ещё">☰</button></div>
+<div id="top"><button id="run" class="go" data-i>Заезд</button><button id="fix" class="fix" data-i>Починить</button><button id="more" aria-expanded="false" data-l="Ещё">☰</button></div>
 <div id="menu" hidden><button class="home" data-i>Меню</button><button id="reset" data-i>Заново</button><button class="edit" data-i>Редактор карты</button><small data-i>Краш-тест, км/ч</small><div><button data-t="60">60</button><button data-t="110">110</button><button data-t="160">160</button></div><button id="slow" aria-pressed="false" data-i>Замедление</button><button class="pixel" data-i>Пиксели</button><button class="mute"></button></div>
-<div id="race" hidden><b id="clock">90</b><small id="score"></small></div>
+<div id="race" hidden><svg id="watchface" viewBox="0 -15 140 155" aria-hidden="true"></svg></div>
 <div id="big"></div><div id="pop"></div>
 <div id="rev" hidden><small data-i>Держи газ в зелёной зоне</small><div><i></i></div></div>
 <div id="end" hidden><div><h1></h1><p></p><button id="again" class="go" data-i>Ещё раз</button> <button id="watch" data-i>Повтор аварии</button> <button class="home" data-i>Меню</button></div></div>
@@ -28,7 +28,7 @@
 <pre id="debug" hidden></pre>
 <button id="use" hidden><b></b></button>
 <div class="pad" id="padL"><button data-k="L" data-l="Влево">◀</button><button data-k="R" data-l="Вправо">▶</button></div>
-<div class="pad" id="padR"><button data-k="H" data-i>Ручник</button><button data-k="B" data-i>Тормоз</button><button data-k="G" id="gas" data-i>Газ</button></div>
+<div class="pad" id="padR"><button class="fix" id="wrench" data-l="Починить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3A4 4 0 1 1 3 7M10.5 10.5 20 20"/></svg></button><button data-k="H" data-i>Ручник</button><button data-k="G" id="gas" data-i>Газ</button><button data-k="B" data-i>Тормоз</button></div>
 <div id="intro" hidden><i></i><div id="card"><h2></h2><p></p><div><div id="plan"></div><small id="facts"></small></div></div></div>
 <div id="splash"><div id="burst"></div><div id="logo"><b>C</b><b>R</b><b>A</b><b>S</b><b>H</b></div><div id="hit"><svg class="ram a" viewBox="0 0 200 62" aria-hidden="true"><path fill="#f2c230" d="M4 44 6 24 0 14 26 12 30 20 62 17 96 18 112 5 118 5 108 22 150 25 190 38 196 46 190 50 10 50Z"/><path fill="#231a16" d="M58 26 86 27 80 38 62 38Z"/><g fill="#231a16"><circle cx="42" cy="47" r="14"/><circle cx="154" cy="47" r="13"/></g><g fill="#f6ecd6"><circle cx="42" cy="47" r="7"/><circle cx="154" cy="47" r="7"/></g></svg>
 <svg class="ram b" viewBox="0 0 200 62" aria-hidden="true"><path fill="#0c6a80" d="M4 48 6 30 50 23 74 4 130 4 150 22 194 26 197 48Z"/><path fill="#231a16" d="M60 23 78 9 98 9 98 23ZM104 9 126 9 140 23 104 23Z"/><path fill="#f6ecd6" d="M6 32 196 32 196 36 6 36Z"/><g fill="#231a16"><circle cx="46" cy="47" r="14"/><circle cx="156" cy="47" r="14"/></g><g fill="#f6ecd6"><circle cx="46" cy="47" r="7"/><circle cx="156" cy="47" r="7"/></g></svg></div><p data-i>Дави. Тарань. Доезжай.</p><div id="msg" data-i>Строю район…</div></div>
