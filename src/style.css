@@ -33,9 +33,8 @@ button:active,button.on{background:var(--red)}button:focus-visible{outline:3px s
 @media (prefers-reduced-motion:reduce){#splash *,#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
 @media (max-width:480px){.pad{gap:6px}.pad button{width:58px;font-size:11px}#top button{padding:0 9px;font-size:13px}#info{max-width:132px}#bar2{width:110px}#padL button{width:60px}}
 @media (hover:hover) and (pointer:fine){.pad{display:none}#keys{display:block}}
-@media (min-width:760px) and (min-height:500px){#dial{width:calc(var(--w)*1.35)}}
 button.go{background:var(--red)}
-#race{position:fixed;right:14px;top:66px;background:var(--red);color:var(--cream);border-radius:4px;padding:5px 14px 8px;text-align:right;pointer-events:none}#race b{display:block;font-weight:400;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}#race small{font-size:13px}#race.low{background:var(--ink)}#race[hidden],#rev[hidden],#end[hidden]{display:none}
+#race{position:fixed;right:14px;top:0;--w:128px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;pointer-events:none}#watchface{display:block;width:var(--w);filter:drop-shadow(0 2px 2px #231a1655)}#watchface text{font-family:inherit}#race small{font-size:13px;line-height:1.2;background:var(--glass);border-radius:4px;padding:3px 9px 5px}#race[hidden],#rev[hidden],#end[hidden]{display:none}
 #big{position:fixed;left:50%;top:30%;transform:translateX(-50%);color:var(--cream);font-size:clamp(44px,14vw,96px);line-height:1;white-space:nowrap;pointer-events:none}
 #pop{position:fixed;left:50%;top:58%;transform:translateX(-50%);color:var(--cream);font-size:clamp(19px,5vw,34px);white-space:nowrap;pointer-events:none;opacity:0}#pop.go{animation:up 1s ease-out forwards}@keyframes up{from{opacity:1}to{top:48%;opacity:0}}
 #big.long{font-size:clamp(26px,7vw,60px);white-space:normal;width:92vw;text-align:center}
@@ -57,7 +56,7 @@ canvas.chunky{image-rendering:pixelated}
 .painting>:not(#car,#look){display:none!important}
 #use{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#f2c230;color:var(--ink);box-shadow:0 0 0 2px var(--ink);white-space:nowrap}#use[hidden],#tape[hidden],#watch[hidden]{display:none}#use:disabled{background:var(--glass);box-shadow:none}#use b{font-weight:400}
 #tape{position:fixed;inset:0;width:100%;height:100%;z-index:3;display:flex;align-items:flex-end;justify-content:center;padding-bottom:28px;background:none;font-size:18px;text-shadow:0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
-#race.ice{background:#2b6f8f}
+@media (orientation:landscape){.racing #top,.racing #menu{right:152px}}@media (orientation:portrait){#race{top:62px}#big{top:37%}}@media (min-width:760px) and (min-height:500px){#gauge,#race{--w:172px}}@media (min-width:760px) and (min-height:500px) and (orientation:landscape){.racing #top,.racing #menu{right:196px}}
 @media (orientation:landscape){#home{right:14px;top:50%;transform:translateY(-50%);width:min(400px,46vw)}}
 @media (orientation:portrait){#home{left:10px;right:10px;bottom:10px}}
 @media (hover:none),(pointer:coarse){#help{display:none}#use{left:14px;transform:none;bottom:102px;min-height:52px}#debug{bottom:166px}}
