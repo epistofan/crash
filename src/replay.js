@@ -1,10 +1,11 @@
 /* Повтор лучшей аварии: пишем последние секунды заезда в кольцо и оставляем отрезок вокруг самого сильного удара. Без three.js.
    Кадры лежат в заранее выделенных массивах; запись раз в REPLAY.every шагов физики */
-import { REPLAY as R, PEDS, DT } from './config.js';
+import { REPLAY as R, PEDS, BOOTH, DT } from './config.js';
 import { mix, min, max } from './math.js';
 import { PARKED } from './parked.js';
+import { AWAY } from './crumple.js';
 
-const CARS = 7 + PARKED.length, DOLLS = PEDS.dolls, JUNK = 34, CAR = 280, PED = 6, DOLL = 46, BIT = 7, FRAME = 1 + CARS * CAR + PEDS.count * PED + 1 + DOLLS * DOLL + 1 + JUNK * BIT, RATE = 1 / DT / R.every, SIZE = Math.ceil((R.before + R.after) * RATE);
+const CARS = 7 + PARKED.length + BOOTH.most, DOLLS = PEDS.dolls, JUNK = 34, CAR = 280, PED = 6, DOLL = 46, BIT = 7, FRAME = 1 + CARS * CAR + PEDS.count * PED + 1 + DOLLS * DOLL + 1 + JUNK * BIT, RATE = 1 / DT / R.every, SIZE = Math.ceil((R.before + R.after) * RATE);
 const tape = () => ({ a: new Float32Array(FRAME * SIZE), refs: new Array(SIZE * JUNK).fill(null), n: 0, head: 0, hits: [], at: 0, score: 0 });        // head - сколько кадров записано за всё время, n - сколько из них цело
 let live = tape(), best = tape(), left = 0, beat = 0, pending = 0;
 export const replay = { on: false, t: 0, has: false };
@@ -43,6 +44,7 @@ export function showReplay(g, junk, onHit) {
     const c = g.cars[n]; for (let j = 0; j < 3; j++) { c.pp[j] = a[o + j]; c.p[j] = a[q + j]; c.v[j] = a[q + 271 + j]; } for (let j = 0; j < 4; j++) { c.pq[j] = a[o + 3 + j]; c.q[j] = a[q + 3 + j]; c.susp[j] = a[q + 259 + j]; c.spin[j] = mix(a[o + 263 + j], a[q + 263 + j], k); c.toe[j] = a[q + 267 + j]; }
     for (let j = 0; j < 252; j++) { c.pd[j] = a[o + 7 + j]; c.d[j] = a[q + 7 + j]; } c.broken = a[o + 274]; c.loose = a[o + 275]; c.steer = a[q + 276]; c.bent = a[q + 277] > 0; c.health = a[q + 278]; c.braking = a[q + 279] > 0; c.soft = false; c.dirty = true; c.settle = 0; c.fixing = 0;
   }
+  for (let n = cars; n < g.cars.length; n++) if (g.cars[n].prop) g.cars[n].p[1] = g.cars[n].pp[1] = AWAY;       // эту будку ещё не свалили
   o = A * FRAME + 1 + CARS * CAR; q = B * FRAME + 1 + CARS * CAR; const da = o + PEDS.count * PED, db = q + PEDS.count * PED;
   for (let n = 0; n < PEDS.count; n++, o += PED, q += PED) { const p = g.peds[n], near = a[q] === a[o]; p.state = a[o] === 1 ? 'walk' : 'gone'; p.doll = null; p.x = near ? mix(a[o + 1], a[q + 1], k) : a[o + 1]; p.z = near ? mix(a[o + 2], a[q + 2], k) : a[o + 2]; p.a = a[o + 3]; p.ph = a[o + 4]; p.t = a[o + 5]; }
   for (let n = 0; n < a[da]; n++) {            // тело в следующем кадре могло лежать под другим номером

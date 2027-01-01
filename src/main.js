@@ -32,7 +32,7 @@ import { sound } from './audio.js';
 import { posts, booths, benches, barrels, initPosts, standPosts } from './posts.js';
 import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
 import { initToiletMesh, drawToilets, breakToilet } from './toiletMesh.js';
-import { initBoothMesh, drawBooths, breakBooth } from './boothMesh.js';
+import { initBoothMesh, drawBooths, breakBooth, tipBooth, clearBodies } from './boothMesh.js';
 import { initWoodMesh, drawWood, breakWood } from './woodMesh.js';
 import { initBarrelMesh, drawBarrels, burstBarrel } from './barrelMesh.js';
 import { fillPeds, standing } from './peds.js';
@@ -103,7 +103,7 @@ const peds = fillPeds([], me.p);
 let armed = false, scrape = 0;                 // armed - идёт краш-тест, удар включит замедление
 const START_P = [START[0], 0, START[1]], round = { me, rivals, fighters, cars, peds, left: standing(peds) };
 function setRivals(on) {                       // вне заезда соперников на улицах нет
-  cars.length = 0; cars.push(me); if (on) cars.push(...rivals); cars.push(dummy); for (const c of parked) if (!c.out) cars.push(c); for (const c of rivals) c.g.visible = on;
+  clearBodies(); cars.length = 0; cars.push(me); if (on) cars.push(...rivals); cars.push(dummy); for (const c of parked) if (!c.out) cars.push(c); for (const c of rivals) c.g.visible = on;
 }
 function leave() { if (race.on) cashIn(); stopIntro(); stopRace(); resetBonus(me); clearReplay(); document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; showRace(false); $('#end').hidden = true; }
 function run() {                               // начать заезд или бросить его
@@ -221,11 +221,15 @@ function splat(p, c, s) {                      // сбит первый раз
   const at = [p.x, .9, p.z], v = mul(c.v, .55), a = Math.atan2(c.v[2], c.v[0]), far = heard(p.x, p.z), slime = 0x7fae2c;
   burst(at, v, 9 + s * .5 | 0, slime, 2.6, .1); burst(at, v, 4, 0xd8cdb8, 2, .07); for (let i = 0; i < 3; i++) puff(at, c.v, .3, 1.1, .5, .3, 1.5);
   goo(p.x, p.z, rnd(1.1, 2), a); goo(p.x + Math.cos(a) * rnd(1.5, 3.5), p.z + Math.sin(a) * rnd(1.5, 3.5), rnd(.5, 1.1), a); sound.splat(min(1, 14 / far));
-  if (c === me) { view.shake = max(view.shake, .12); killed(p, me); }
+  if (c === me || c.prop && c.by === me) { view.shake = max(view.shake, .12); killed(p, me); }
 }
 function again(d, c) { const x = d.p[6], z = d.p[8]; burst([x, .4, z], mul(c.v, .4), 6, 0x7fae2c, 2, .08); goo(x, z, rnd(.7, 1.3), rnd(0, 6)); sound.splat(min(.6, 8 / heard(x, z))); }
 function snapped(p, c, v) {                    // снесли фонарь, будку или скамейку
   if (p.barrel) return;                         // сейчас рванёт, см. bang
+  if (p.booth && p.body && p.body.sim && !p.body.fell) {                                                       // завалилась
+    p.body.fell = true; const at = tipBooth(p, c), g = min(1, 14 / heard(at[0], at[2])); sound.post(g * .7); sound.glass(g); if (c === me) view.shake = max(view.shake, min(.35, v / 30));
+    if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 5, paint: 0xb3362c }); return;
+  }
   if (p.booth) {
     const at = breakBooth(scene, p, c), g = min(1, 14 / heard(at[0], at[2])); sound.post(g); sound.glass(g); sound.crash(8 * g); if (c === me) view.shake = max(view.shake, min(.6, v / 30));
     if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 8, paint: 0xb3362c }); return;
@@ -297,7 +301,7 @@ function tick() {
   news();
   scrape = max(0, scrape - DT * 8);
   for (let i = 0; i < EV.length; i++) react(EV[i]);
-  for (const c of cars) { if (c.sim) { trails(c); splash(c); } steam(c); }
+  for (const c of cars) { if (c.sim) { trails(c); splash(c); } if (!c.prop) steam(c); }
   if (bonus.turbo > 0 && me.in.thr > 0) { const b = me.s.half[0], at = add(me.p, qrot(me.q, [-b, .45, 0])); spray(at, mul(me.v, .5), 1, .6); if (Math.random() < .25) puff(at, me.v, .5, .9, .2, .4); }
   stepJunk(cars, DT); stepFx(DT); if (race.on && !race.held) record(round, junk);
 }
@@ -314,8 +318,8 @@ function watchSpeed(ms) {                      // не успеваем - рис
 }
 function draw(dt, k) {
   resetPool(); clearWheels(); clearFlares();
-  for (const c of cars) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(); drawWood(); drawToilets(cam); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  for (const c of cars) if (!c.prop) drawCar(c, k, dt * rate());
+  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(cars, k); drawWood(); drawToilets(cam); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {

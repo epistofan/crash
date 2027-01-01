@@ -2,6 +2,7 @@ import { HEALTH } from './config.js';
 import { bendStep } from './lattice.js';
 import { hits, pose, setShell, velAt, turnIn, touchPair, touchWorld, resolve } from './contacts.js';
 import { clock, driveCar } from './drive.js';
+import { stepBody } from './crumple.js';
 import { wade } from './wade.js';
 import { EV, shed } from './damage.js';
 import { max, dot, len, UP } from './math.js';
@@ -16,7 +17,7 @@ export function stepWorld(cars, dt) {
     c.hitT += dt;
     if (!c.sim) { if (c.soft) bendStep(c, ZERO, dt); continue; }
     if (!c.driver && !c.soft && len(c.v) < .09 && len(c.w) < .09) { if ((c.idle += dt) > .8) { c.sim = false; c.v.fill(0); c.w.fill(0); c.wv.fill(0); continue; } } else c.idle = 0;
-    pose(c); driveCar(c, dt); wade(c, dt); setShell(c); act[n++] = c; c.act = step;
+    pose(c); if (c.prop) { stepBody(c, dt); if (!c.sim) continue; } else driveCar(c, dt); wade(c, dt); setShell(c); act[n++] = c; c.act = step;
   }
   for (let k = 0; k < n; k++) {
     const a = act[k]; a.done = step;
@@ -54,7 +55,7 @@ export function stepWorld(cars, dt) {
       c.hitT = 0; c.idle = 0;
     }
     if (c.slide > 2.6) EV.push({ t: 'scrape', c, at: c.slideP, v: c.slideV, slide: c.slide });
-    if (c.soft && (c.work > .05 || c.crushT < .3)) shed(c, max(c.bang, c.hitT < .2 ? c.hitV : 0), c.at ? add(mul(norm(sub(add(c.p, ABOVE), c.hitP)), -2), LIFT) : UP);
+    if (c.soft && !c.prop && (c.work > .05 || c.crushT < .3)) shed(c, max(c.bang, c.hitT < .2 ? c.hitV : 0), c.at ? add(mul(norm(sub(add(c.p, ABOVE), c.hitP)), -2), LIFT) : UP);
   }
   clock.t += dt;
 }
