@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import './style.css';
 import { KINDS, SHOP, DT, PIXELS, PIXEL_ART, PEDS, REPLAY } from './config.js';
 import { min, max, sat, len, add, sub, mul, hypot, dot, qrot } from './math.js';
-import { buildCity, useMap, nearestRoad, inWater, TRACKS, START, TARGET, CRASH } from './city.js';
+import { buildCity, useMap, nearestRoad, inWater, TRACKS, LOOK, START, TARGET, CRASH } from './city.js';
 import { clearWorld } from './world.js';
 import { bed, LEVEL } from './water.js';
 import { readMap } from './mapFile.js';
@@ -34,6 +34,9 @@ import { initPostMesh, drawPosts, resetPosts } from './postMesh.js';
 import { initToiletMesh, drawToilets, breakToilet } from './toiletMesh.js';
 import { initBoothMesh, drawBooths, breakBooth, tipBooth, clearBodies } from './boothMesh.js';
 import { initWoodMesh, drawWood, breakWood } from './woodMesh.js';
+import { initMarketMesh, drawMarket, breakGoods, BOTTLES } from './marketMesh.js';
+import { lamplit } from './night.js';
+import { setNight, drawNight } from './nightMesh.js';
 import { initBarrelMesh, drawBarrels, burstBarrel } from './barrelMesh.js';
 import { fillPeds, standing } from './peds.js';
 import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
@@ -76,7 +79,7 @@ initWheels(scene); initFx(scene, renderer); initFlares(scene); initGarage(scene,
 let town = null, editing = false, track = 0;     // track - номер трассы; own у трассы - правки игрока из редактора, null - карта из репозитория
 function setTown() {
   if (town) { scene.remove(town); town.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); }); }
-  scene.add(town = new THREE.Group()); clearWorld(); buildTown(town); buildCity(); buildNav(); initMarks(town); initPosts(); initBonus(); initBonusMesh(town); initPostMesh(town); initBoothMesh(town); initWoodMesh(town); initToiletMesh(town); initBarrelMesh(town);
+  scene.add(town = new THREE.Group()); clearWorld(); buildTown(town); buildCity(); buildNav(); initMarks(town); initPosts(); initBonus(); initBonusMesh(town); initPostMesh(town); initBoothMesh(town); initWoodMesh(town); initToiletMesh(town); initMarketMesh(town); initBarrelMesh(town); light.night(LOOK.night); setNight(scene, town, LOOK.night);
 }
 for (const t of TRACKS) { t.own = null; try { const s = store.get(t.key); if (s) t.own = readMap(s); } catch { } }
 function loadTrack(n) { const t = TRACKS[n]; track = n; try { useMap(t.own || t.map); } catch { t.own = null; useMap(t.map); } }
@@ -97,7 +100,7 @@ rivals.forEach(showRival);
 /* новый заезд - новые машины у соперников; возвращает названия тех, за которыми стоит охотиться */
 function reseat() {
   const kinds = lineup(rivals.length, !open), old = rivals.map(c => c.kind); rivals.forEach((c, k) => { if (kinds[k] !== old[k]) dropCarMesh(scene, c); }); seatRivals(rivals, kinds);
-  rivals.forEach((c, k) => { if (kinds[k] === old[k]) return; c.s = KINDS[c.kind]; showRival(c, k); }); return open ? [] : kinds.filter(k => state(k) === 'locked').map(nameOf);
+  rivals.forEach((c, k) => { if (kinds[k] === old[k]) return; c.s = KINDS[c.kind]; showRival(c, k); }); lamplit(scene); return open ? [] : kinds.filter(k => state(k) === 'locked').map(nameOf);
 }
 
 const peds = fillPeds([], me.p);
@@ -241,6 +244,10 @@ function snapped(p, c, v) {                    // снесли фонарь, б�
     const at = breakToilet(scene, p, c), g = min(1, 14 / heard(at[0], at[2])); sound.wood(g); sound.flop(g); if (c === me) view.shake = max(view.shake, min(.5, v / 35));
     if (race.on) noteHit({ at, v: mul(c.v, .5), bang: 7, paint: 0x7a5a3a }); return;
   }
+  if (p.goods) {                                // ларёк, лоток, ящики: доски, стёкла и товар
+    const at = breakGoods(scene, p, c), g = min(1, 14 / heard(at[0], at[2])), big = p.goods === 'stall'; sound.wood(g * (big ? 1 : p.goods === 'tray' ? .7 : .5)); if (big || p.goods === 'crates' && p.kind === BOTTLES) sound.glass(g * .8); if (big) sound.post(g * .6); if (c === me) view.shake = max(view.shake, min(big ? .5 : .2, v / 40));
+    if (race.on && big) noteHit({ at, v: mul(c.v, .5), bang: 7, paint: 0x8f8a80 }); return;
+  }
   if (p.bench) { const at = breakWood(scene, p, c), g = min(1, 12 / heard(at[0], at[2])); sound.wood(g); if (c === me) view.shake = max(view.shake, min(.4, v / 45)); return; }
   if (p.pole !== 'lamp') {                      // светофор и знак отлетают
     const at = [p.a[0], .6, p.a[2]], head = [p.b[0], p.b[1] - .7, p.b[2]], g = min(1, 10 / heard(at[0], at[2])), light = p.pole === 'lights'; spray(at, c.v, light ? 14 : 9); burst(at, mul(c.v, .5), 4, 0x6d7072, 2.2, .04); sound.clank(g);
@@ -322,7 +329,7 @@ function watchSpeed(ms) {                      // не успеваем - рис
 function draw(dt, k) {
   resetPool(); clearWheels(); clearFlares();
   drawParked(); for (const c of cars) if (!c.prop && !c.still) drawCar(c, k, dt * rate());
-  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(cars, k); drawWood(); drawToilets(cam); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
+  drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(cars, k); drawWood(); drawToilets(cam); drawMarket(cam); drawNight(me, race.on ? rivals : none, atHome()); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }
 function frame(t) {
@@ -335,5 +342,5 @@ function frame(t) {
   draw(dt, k); hud(me, dt, renderer.info, cars.length, junk.length, sharp, round.left, rivals); sound.run(atHome() ? quiet : me, scrape); sound.rivals(race.on ? rivals : none, me); music(race.on ? TRACKS[track].song : atHome() ? 'menu' : null, TRACKS[track].song);
   if (!window.LAB?.stop) requestAnimationFrame(frame);
 }
-if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { shop, reseat, intro, edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
+if (import.meta.env.DEV || location.hash === '#lab') window.LAB = { market: drawMarket, shop, reseat, intro, edit, drawPeds, replay, watch, tape, home, ride, use, bonus, pickCar, speak, me, rivals, round, cam, scene, peds, posts, booths, benches, barrels, race, run, dummy, cars, junk, tick, draw, put, reset, fix, test, view, renderer, sound };   // для проверок из консоли
 if (store.get('mute') === '1') sound.mute(false); speak(); home(); requestAnimationFrame(frame); endSplash();

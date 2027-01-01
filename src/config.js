@@ -83,6 +83,9 @@ export const PICKET = { press: .2, drag: .012, dent: .03, harm: .003, up: [1.5, 
 /* ---- сортиры у изб: доски летят во все стороны; press - как у штакетника, чтобы у избы никого не зажало; far - дальше скольких метров не рисуем ---- */
 export const TOILET = { press: .25, drag: .03, dent: .06, harm: .006, up: [2.5, 6], out: 2.8, far: 150 };
 
+/* ---- рынок: ларёк, лоток под тентом и ящики; числа как у сортиров ---- */
+export const GOODS = { stall: { press: .25, drag: .035, dent: .07, harm: .008, up: [2.5, 6], out: 3 }, tray: { press: .15, drag: .012, dent: .03, harm: .003, up: [2, 6], out: 2.6 }, crates: { press: .12, drag: .008, dent: .02, harm: .001, up: [2.5, 7], out: 2.4 } };
+
 /* ---- машина без водителя засыпает: after - через сколько после удара, с; speed - если медленнее, м/с и рад/с; time - и стоит так столько, с ---- */
 export const REST = { after: .6, speed: .12, time: .6 };
 
@@ -98,7 +101,7 @@ export const RACE = { time: 90, count: 3.6, combo: 2.5, kill: 100, killTime: 1, 
   rev: { up: 1.35, down: 1, good: [.55, .85], push: 7, plain: 1.5, bonus: 5, spin: 1, spinGas: .3 }, low: 10 };
 
 /* ---- снесённое игроком: секунды и очки; group - столько секунд новое складывается с прошлым в одну надпись ---- */
-export const SMASH = { post: { time: .5, pts: 50 }, lights: { time: .5, pts: 50 }, sign: { time: 0, pts: 25 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, toilet: { time: .5, pts: 100 }, barrel: { time: 0, pts: 50 }, group: 1 };
+export const SMASH = { post: { time: .5, pts: 50 }, lights: { time: .5, pts: 50 }, sign: { time: 0, pts: 25 }, booth: { time: 2, pts: 200 }, bench: { time: .5, pts: 50 }, fence: { time: 0, pts: 25 }, toilet: { time: .5, pts: 100 }, stall: { time: 1, pts: 150 }, tray: { time: .5, pts: 75 }, crates: { time: 0, pts: 25 }, barrel: { time: 0, pts: 50 }, group: 1 };
 
 /* ---- миллиметраж: пронёсся впритирку к машине и не задел. gap - с какого зазора засчитываем, м; speed - не медленнее, past - и относительно той машины не медленнее, м/с; wait - сколько секунд после проезда ждём, не зацепит ли хвостом; calm - столько секунд после касания не считаем;
    again - через сколько секунд та же машина снова годится; tall - на сколько метров выше или ниже ещё считается, иначе это прыжок; time - секунды; pts - очки: зазор до скольких метров и сколько дают ---- */
@@ -134,5 +137,7 @@ export const HIT = { from: 3, chipFrom: 5, sparks: [10, 3], max: 80, fly: [3, 7]
 export const STOP = { glow: 2.6, size: 1.5, far: 9, near: .6, rise: 32, fall: 10, flash: .6, calm: 7 };
 /* ---- музыка: gain - громкость; rise и fade - секунд на вход и на затухание; from и length - где в mp3 петля, секунды: целое число тактов, по краям запас (tools/metal.py, metal_village.py, metal_plant.py, metal_menu.py) ---- */
 export const MUSIC = { race: { gain: .4, rise: 0, fade: .8, from: .1, length: 102.4 }, village: { gain: .38, rise: 0, fade: .8, from: .1, length: 96 }, plant: { gain: .42, rise: 0, fade: .8, from: .1, length: 92.16 }, menu: { gain: .7, rise: 1.2, fade: .8, from: .1, length: 76.8 } };
+/* ---- ночь (трасса «Кооператив»). lamp - фонарь: цвет, докуда светит, м, и сила; fade - на какой высоте свет фонарей слабеет, м; ambient - сколько остаётся от дневного рассеянного света; moon - цвет и сила луны; fog - от и до, м; head - фары игрока: сила, дальность, м; pool - пятно от фар соперников: длина и ширина, м; tail - как ярко горят габариты ---- */
+export const NIGHT = { lamp: { col: 0xffab54, r: 23, k: 2 }, fade: [3.5, 9], ambient: [.34, .42, .62], moon: [0x9fb9ff, 1], fog: [45, 185], head: [6.5, 17], own: [.3, 5, 1.5], pool: [13, 7], tail: .34 };
 /* пиксельный режим: сколько точек по короткой стороне экрана */
 export const PIXEL_ART = 216;

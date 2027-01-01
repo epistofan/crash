@@ -16,7 +16,7 @@ import GLUSHKOVO from './glushkovo.json' with { type: 'json' };
 const each = (name, f) => { for (const t of TRACKS) test(`${t.name}: ${name}`, ctx => { ctx.after(() => useMap(FACTORY)); useMap(t.map); return f(t.map, ctx); }); };
 const DT = 1 / 120, { hypot, abs, atan2, max, min, cos, sin } = Math;
 function car(kind, x, z, yaw, v) { S.reset(); buildCity(); const c = S.makeCar(kind, 0, [x, 0, z], yaw, v); c.sim = c.driver = c.sturdy = true; return c; }
-const walled = (x, z) => solids.some(s => s.t !== 'hump' && s.y0 < 2 && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > .2);        // блоки со стрелками - трамплины, проезду не мешают
+const walled = (x, z) => solids.some(s => s.t !== 'hump' && !s.goods && s.y0 < 2 && inFoot(s, uOf(s, x, z), vOf(s, x, z)) && topOf(s, uOf(s, x, z)) > .2);        // блоки со стрелками - трамплины, проезду не мешают
 const turn = a => a - Math.round(a / 6.283185) * 6.283185, where = c => c.p.map(v => v.toFixed(1)).join(' ');
 /* рулить в точку, перед поворотом притормаживать; застрял - сдать назад, потом снова попробовать вперёд */
 function steerTo(c, m, x, z, vmax) {
@@ -100,7 +100,7 @@ test('сетка находит те же тела, что и полный пе�
 });
 
 for (const kind of ['muscle', 'sedan', 'suv', 'hatch', 'van', 'loaf', 'buggy', 'retro', 'rod', 'wedge', 'pickup', 'baron']) each(`объезд всех улиц в обе стороны: ${kind}`, () => {
-  const c = car(kind, START[0], START[1], 0); solids.forEach((o, id) => { if (o.light) takeOut(id); });             // знаки и светофоры машина сбивает, даже упёршись: это проверяет signs.test.js
+  const c = car(kind, START[0], START[1], 0); solids.forEach((o, id) => { if (o.light || o.goods) takeOut(id); });             // ящики, знаки и светофоры машина сбивает, даже упёршись: это проверяет signs.test.js
   const m = mind(), left = new Set(ROADS.flatMap(([a, b]) => [a + b, b + a])); let prev = null, at = 'a3', T = 0, near = 0;
   const go = (a, b) => {                       // держаться правее оси, целиться на 9 м вперёд
     const [ax, az] = NODES[a], [bx, bz] = NODES[b], l = hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
@@ -156,7 +156,7 @@ function freeCells() {
   const free = new Uint8Array(SIDE * SIDE).fill(1), R = 1.5;
   for (let i = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++) {
     const x = i - SIDE / 2, z = j - SIDE / 2; if (abs(x) > EDGE - R || abs(z) > EDGE - R || soaked(x, z) || soaked(x + 1, z) || soaked(x - 1, z) || soaked(x, z + 1) || soaked(x, z - 1)) { free[i * SIDE + j] = 0; continue; }
-    for (const s of solids) if (s.y0 < 2 && !s.picket && !s.toilet && !s.light && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
+    for (const s of solids) if (s.y0 < 2 && !s.soft && !s.deck && abs(x - s.cx) < s.rx + R && abs(z - s.cz) < s.rz + R && abs(uOf(s, x, z)) < s.hx + R && abs(vOf(s, x, z)) < s.hz + R) { free[i * SIDE + j] = 0; break; }
   }
   return free;
 }

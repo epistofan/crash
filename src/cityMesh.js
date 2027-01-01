@@ -7,6 +7,7 @@ import { holes, buildWater } from './waterMesh.js';
 import { buildSmoke } from './smokeMesh.js';
 import { drawThing, drawArrow, drawTree } from './things.js';
 import { plantTree, NEW } from './trees.js';
+import { NIGHT } from './config.js';
 import { BLOCKS, DECOR, HOUSES, PROPS, THINGS, TREES, SIGNS, ARROWS, PATCHES, LOOK, ROADS, NODES, LINKS, GRID, START_ROAD, CRASH, EDGE } from './city.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -14,7 +15,7 @@ function canvasTex(w, h, draw, rx = 1, ry = 1) { const c = document.createElemen
 const grit = (g, w, h, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,240,215,${a})`; g.fillRect(Math.random() * w, Math.random() * h, rnd(1, 4), rnd(1, 4)); } };
 
 /* ---- материалы: цвет в вершинах, рисунок стен считает шейдер, текстур нет ---- */
-const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4, BIRCH = 5;              // MASONRY - окна в светлых рамах, а между ними кладка
+const PLAIN = 0, WINDOWS = 1, HAZARD = 2, RIBS = 3, MASONRY = 4, BIRCH = 5, GLOW = 6;              // MASONRY - окна в светлых рамах, а между ними кладка
 const MATS = {
   ruin: [0x86604f, PLAIN], brick: [0x8a6051, WINDOWS], plaster: [0xb9a688, WINDOWS], ochre: [0xa98f63, WINDOWS], grey: [0x87837a, WINDOWS], green: [0x727965, WINDOWS], rust: [0x775143, WINDOWS],
   lime: [0xd8d3c4, PLAIN], redbrick: [0x9b5b43, PLAIN], brickwork: [0x9c3d2a, MASONRY], whitebrick: [0xf4f1ea, MASONRY], slate: [0x6b6f73, RIBS], tin: [0xa4aaa9, RIBS], gate: [0x5a4230, RIBS],
@@ -27,7 +28,12 @@ function paintWalls(mat) {
     s.vertexShader = 'attribute vec4 f;varying vec4 vF;varying vec3 vUpN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=f;vUpN=normal;');
     s.fragmentShader = 'varying vec4 vF;varying vec3 vUpN;float rnd2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float band(float x,float a,float b,float w){return smoothstep(a-w,a+w,x)-smoothstep(b-w,b+w,x);}\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { vec2 w=max(fwidth(vF.xy),vec2(1e-4)),c=fract(vF.xy),i=floor(vF.xy);float k=vF.z;
-  if(k>4.5){vec2 q=vec2(vF.x*4.,vF.y*7.),e=max(fwidth(q),vec2(1e-4)),m=fract(q);vec2 id=floor(q);float h=rnd2(vec2(mod(id.x,4.),id.y));     // берёзовая кора: чёрточки, внизу гуще
+  if(k>5.5){
+#ifdef NIGHT
+    totalEmissiveRadiance+=diffuseColor.rgb*1.15;
+#endif
+  }
+  else if(k>4.5){vec2 q=vec2(vF.x*4.,vF.y*7.),e=max(fwidth(q),vec2(1e-4)),m=fract(q);vec2 id=floor(q);float h=rnd2(vec2(mod(id.x,4.),id.y));     // берёзовая кора: чёрточки, внизу гуще
     float d=step(.45+.3*smoothstep(0.,1.2,vF.w),h)*band(m.x,.08,.5+.42*h,min(.3,e.x))*band(m.y,.3,.62,min(.3,e.y));diffuseColor.rgb*=mix(1.,.12,mix(d,.14,smoothstep(.3,.9,max(e.x,e.y))));}
   else if(k>3.5&&vF.w<900.){vec2 q=vec2(vF.x*8.,vF.y*20.);float n=floor(q.y);q.x+=.5*mod(n,2.);vec2 e=max(fwidth(q),vec2(1e-4)),m=fract(q);
     float see=1.-smoothstep(.35,.9,max(e.x,e.y)),j=1.-band(m.x,.04,.96,min(.3,e.x))*band(m.y,.09,.91,min(.3,e.y));
@@ -41,7 +47,11 @@ function paintWalls(mat) {
     if(k>3.5){vec2 A=vec2(mix(.27,.14,lo),mix(.3,.12,lo)),B=vec2(mix(.73,.86,lo),mix(.8,.74,lo)),M=vec2(.5,mix(A.y,B.y,.68));      // светлая рама: коробка, стойка и форточки
       float pane=(band(c.x,A.x+.035,M.x-.015,w.x)+band(c.x,M.x+.015,B.x-.035,w.x))*(band(c.y,A.y+.035,M.y-.015,w.y)+band(c.y,M.y+.015,B.y-.035,w.y));
       g=mix(vec3(.72,.69,.61),g,mix(pane,.72,smoothstep(.04,.16,max(w.x,w.y))));}
-    a=mix(a,.24,smoothstep(.35,.9,max(w.x,w.y)));diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.06*step(.5,rnd2(i.yy))),g,a);}
+    a=mix(a,.24,smoothstep(.35,.9,max(w.x,w.y)));diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.06*step(.5,rnd2(i.yy))),g,a);
+#ifdef NIGHT
+    totalEmissiveRadiance+=vec3(1.,.66,.3)*a*step(.72,h)*(.35+.5*fract(h*37.));
+#endif
+  }
   diffuseColor.rgb*=mix(.66,1.,smoothstep(0.,2.2,vF.w)); }`).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse+=diffuseColor.rgb*mix(vec3(.17,.155,.135),vec3(.30,.32,.33),vUpN.y*.5+.5);');
   };
   return mat;
@@ -91,7 +101,8 @@ function shape(P, [t, cx, cz, hx, hz, a, y0, ya, yb, mat], id) {
 const PALETTE = new Map(), linear = c => { const k = typeof c === 'number' ? c : c.join(); if (!PALETTE.has(k)) PALETTE.set(k, typeof c === 'number' ? new THREE.Color(c) : new THREE.Color().setRGB(...c, THREE.SRGBColorSpace)); return PALETTE.get(k); };
 /* есть ли у стены столб, сосед или что-то высокое: там балкон и козырёк не ставим */
 const busy = (x, z) => BLOCKS.some(([t, cx, cz, hx, hz, a, , , yb]) => t === 'cyl' ? hx < .5 && hypot(x - cx, z - cz) < 1.1 : yb > 2.4 && abs(x - cx) < hx + hz && abs(z - cz) < hx + hz && abs((x - cx) * cos(a) + (z - cz) * sin(a)) < hx && abs((z - cz) * cos(a) - (x - cx) * sin(a)) < hz);
-function drawHouse(P, h) { panelHouse(h, (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), busy); }
+const CURTAIN = .62, AMBER = [1, .7, .36];       // ночью у окон со шторами горит свет
+function drawHouse(P, h) { panelHouse(h, (v, col, layer) => { const on = LOOK.night && col[0] === CURTAIN && col[1] === .54; P.flat(v, v.map(q => [0, 0, on ? GLOW : PLAIN, q[1]]), linear(on ? AMBER : col), layer); }, busy); }
 /* модель целиком: поворот a, растяжение k вдоль фасада, up - насколько поднять, меньше нуля - утопить в землю */
 function drawModel(P, [name, x, z, a, k, up]) {
   const m = MODELS[name], cs = cos(a), sn = sin(a), cols = m.colors.map(linear), N = new THREE.Vector3(); let first = 0;
@@ -105,12 +116,12 @@ function drawModel(P, [name, x, z, a, k, up]) {
     P.index[thin < .13 ? 2 : 0].add(p + first, q + first, r + first);
   }
 }
-const BARE = ['lamp', 'lights', 'sign', 'booth', 'bench', 'picket', 'toilet', 'barrel', 'arrow'];         // у них своя картинка
+const BARE = ['lamp', 'lights', 'sign', 'booth', 'bench', 'picket', 'toilet', 'stall', 'tray', 'crates', 'barrel', 'arrow'];         // у них своя картинка
 function buildBlocks(scene) {
   const parts = new Map(), CHUNK = 96, mat = paintWalls(new THREE.MeshLambertMaterial({ vertexColors: true })), at = (x, z) => { const k = floor(x / CHUNK) + ',' + floor(z / CHUNK); if (!parts.has(k)) parts.set(k, pen()); return parts.get(k); };
   [...BLOCKS, ...DECOR].forEach((b, id) => { if (b[9] && !BARE.includes(b[9])) shape(at(b[1], b[2]), b, id); });
   for (const h of HOUSES) drawHouse(at(h.x, h.z), h); for (const p of PROPS) drawModel(at(p[1], p[2]), p);
-  const plain = P => (v, col, layer) => P.flat(v, v.map(q => [0, 0, PLAIN, q[1]]), linear(col), layer), leafy = P => (v, col, layer, u) => P.flat(v, v.map((q, i) => u ? [u[i], q[1], BIRCH, 1 + q[1]] : [0, 0, PLAIN, q[1] * .6]), linear(col), layer);
+  const plain = P => (v, col, layer) => P.flat(v, v.map(q => [0, 0, col.glow ? GLOW : PLAIN, q[1]]), linear(col), layer), leafy = P => (v, col, layer, u) => P.flat(v, v.map((q, i) => u ? [u[i], q[1], BIRCH, 1 + q[1]] : [0, 0, PLAIN, q[1] * .6]), linear(col), layer);
   THINGS.forEach((t, i) => drawThing(t, plain(at(t[1], t[2])), i + 1)); ARROWS.forEach(t => drawArrow(t, plain(at(t[0], t[1])))); TREES.forEach((t, i) => { const put = leafy(at(t[0], t[1])); if (!t[4] && NEW[t[3]]) plantTree(t, put, i + 1); else drawTree(t, put, i + 1); });
   for (const P of parts.values()) {
     const g = P.geo(), m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
@@ -174,14 +185,18 @@ function buildSigns(scene) {
 
 /* всё, что зависит от карты: собирается заново, когда карту поменяли в редакторе */
 export function buildTown(town) { buildBlocks(town); buildGround(town); buildWater(town); buildSigns(town); buildSmoke(town); }
+/* ночное небо: зарево города у горизонта, звёзды, луна там же, откуда падают тени */
+const HAZE = [.030, .028, .040], STARS = `if(uNight>.5){float h=n.y;vec3 c=mix(vec3(${HAZE.join()}),vec3(.006,.010,.026),smoothstep(0.,.5,h));c+=vec3(.060,.034,.016)*exp(-max(h,0.)*9.)*(.6+.4*sin(atan(n.z,n.x)*3.+1.))*smoothstep(.0,.05,h);
+  vec3 g=n*70.,i=floor(g);float s=fract(sin(dot(i,vec3(12.99,78.23,37.72)))*43758.5);c+=vec3(.75,.8,1.)*step(.985,s)*smoothstep(.34,.0,length(fract(g)-.5))*smoothstep(.08,.35,h)*(s-.98)*50.;
+  float m=dot(n,normalize(vec3(-56.,76.,-68.)));c+=vec3(.9,.92,.85)*smoothstep(.9990,.9993,m)+vec3(.10,.12,.18)*pow(max(m,0.),220.);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\nreturn;}`;
 /* небо, свет и тени: один раз */
 export function buildScene(scene, renderer, light) {             // light - телефон: тень попроще
   scene.fog = new THREE.Fog(0xcfc5b1, 60, 210);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uNight: { value: 0 } },
     vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec3 d;void main(){vec3 n=normalize(d);float h=n.y;vec3 c=mix(vec3(.62,.56,.45),vec3(.25,.37,.47),smoothstep(0.,.55,h));c+=vec3(1.,.62,.3)*pow(max(dot(n,normalize(vec3(-.5,.42,-.6))),0.),24.)*.8;float b=sin(n.x*9.+n.z*5.+sin(n.z*7.))*.5+.5;c=mix(c,vec3(.72,.66,.56),b*smoothstep(.06,.3,h)*(1.-smoothstep(.3,.7,h))*.35);if(h<0.)c=mix(c,vec3(.2,.18,.16),min(1.,-h*6.));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+    fragmentShader: 'varying vec3 d;uniform float uNight;void main(){vec3 n=normalize(d);' + STARS + 'float h=n.y;vec3 c=mix(vec3(.62,.56,.45),vec3(.25,.37,.47),smoothstep(0.,.55,h));c+=vec3(1.,.62,.3)*pow(max(dot(n,normalize(vec3(-.5,.42,-.6))),0.),24.)*.8;float b=sin(n.x*9.+n.z*5.+sin(n.z*7.))*.5+.5;c=mix(c,vec3(.72,.66,.56),b*smoothstep(.06,.3,h)*(1.-smoothstep(.3,.7,h))*.35);if(h<0.)c=mix(c,vec3(.2,.18,.16),min(1.,-h*6.));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
   scene.add(sky);
-  { const s = new THREE.Scene(); s.add(sky.clone()); const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, .02, .1, 400).texture; scene.environmentIntensity = .9; }
+  const shine = () => { const s = new THREE.Scene(); s.add(sky.clone()); const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, .02, .1, 400).texture; pm.dispose(); return t; }, envs = [shine(), null]; scene.environment = envs[0]; scene.environmentIntensity = .9;
   scene.add(new THREE.HemisphereLight(0xe8dfcc, 0x5a4c3e, .7));
   const HALF = light ? 34 : 44;                // половина квадрата с тенями, м
   const sun = new THREE.DirectionalLight(0xffe0b0, 2.6);
@@ -190,7 +205,10 @@ export function buildScene(scene, renderer, light) {             // light - те
 
   /* небо и тень ездят за камерой и машиной; тень шагами по 2 м, чтобы края не дрожали */
   const snap = v => Math.round(v / 2) * 2;
-  return (eye, aim) => {                       // квадрат с тенями сдвинут вперёд по взгляду
+  const DAY = [sun.color.getHex(), sun.intensity, 0xcfc5b1, 60, 210], follow = (eye, aim) => {                       // квадрат с тенями сдвинут вперёд по взгляду
     const dx = aim.x - eye.x, dz = aim.z - eye.z, k = HALF * .55 / (hypot(dx, dz) || 1), x = snap(aim.x + dx * k), y = snap(aim.y), z = snap(aim.z + dz * k); sun.target.position.set(x, y, z); sun.position.set(x - 56, y + 76, z - 68); sky.position.copy(eye);
   };
+  /* день или ночь: луна вместо солнца, звёзды, туман под цвет неба */
+  follow.night = on => { sky.material.uniforms.uNight.value = +on; envs[+on] ||= shine(); scene.environment = envs[+on]; const [col, k] = on ? NIGHT.moon : DAY, [a, b] = on ? NIGHT.fog : DAY.slice(3); sun.color.set(col); sun.intensity = k; if (on) scene.fog.color.setRGB(...HAZE); else scene.fog.color.set(DAY[2]); scene.fog.near = a; scene.fog.far = b; };
+  return follow;
 }

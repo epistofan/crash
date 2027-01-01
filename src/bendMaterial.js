@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { STOP } from './config.js';
 import { TAIL } from './tail.js';
+import { lamplit } from './night.js';
 
 const LAMP = new THREE.Color(TAIL).toArray().map(v => v.toFixed(5)).join();
 export const BODY = 31;                        // номер "детали" для несъёмной части кузова
@@ -26,7 +27,7 @@ export const PAINT = { vertexColors: true, flatShading: true, side: THREE.Double
 export function bendMats(s, tex, matte = false) {
   const u = { uLat: { value: tex }, uHalf: { value: new THREE.Vector3(...s.half) }, uCy: { value: s.cy }, uBent: { value: 0 }, uBroken: { value: 0 }, uTurn: { value: Array.from({ length: 8 }, () => new THREE.Matrix3()) }, uHinge: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) }, uStop: { value: 0 } };
   const hook = m => { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLamp;\n' + BEND).replace('#include <begin_vertex>', `vec3 transformed = body(position); vLamp = 0.;\n#ifdef USE_COLOR\n vLamp = step(distance(color, vec3(${LAMP})), .002);\n#endif`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLamp; uniform float uStop;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .06, .03) * vLamp * uStop * ${STOP.glow.toFixed(2)};`); }; m.customProgramCacheKey = () => 'bend'; return m; };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLamp; uniform float uStop;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(1., .06, .03) * vLamp * uStop * ${STOP.glow.toFixed(2)};`); }; m.customProgramCacheKey = () => 'bend'; return lamplit(m); };
   return { u, body: hook(matte ? new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial(PAINT)),
     glass: hook(new THREE.MeshStandardMaterial(GLASS)),
     depth: hook(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })) };

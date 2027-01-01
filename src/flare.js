@@ -1,6 +1,7 @@
 /* Ореол стоп-сигналов: белая сердцевина, красное сияние, полоса и лучи, как блик в объективе. Все фонари за один draw call */
 import * as THREE from 'three';
-import { STOP as S } from './config.js';
+import { STOP as S, NIGHT } from './config.js';
+import { LOOK } from './city.js';
 import { latticeAt } from './lattice.js';
 import { LAMPS } from './tail.js';
 import { min, exp } from './math.js';
@@ -29,7 +30,7 @@ const P = new THREE.Vector3(), X = new THREE.Vector3();
 /* c.stop - насколько горят 0..1, c.flash - вспышка в момент нажатия; c.g уже стоит на месте */
 export function lightTail(c, dt) {
   const on = c.braking ? 1 : 0; if (on && !(c.stop > .15)) c.flash = 1; c.stop = (c.stop || 0) + (on - (c.stop || 0)) * (1 - exp(-(on ? S.rise : S.fall) * dt)); if (c.stop < .01) c.stop = 0; c.flash = (c.flash || 0) * exp(-S.calm * dt);
-  c.mats.u.uStop.value = c.stop; if (!c.stop) return;
+  c.mats.u.uStop.value = LOOK.night && c.driver ? Math.max(c.stop, NIGHT.tail) : c.stop; if (!c.stop) return;
   X.set(-1, 0, 0).applyQuaternion(c.g.quaternion);
   for (const [x, y, z, w, h, part] of LAMPS[c.kind]) for (const k of [-1, 1]) {
     if (n >= N || part !== undefined && c.broken >> part & 1) continue; const b = c.bent || c.soft ? latticeAt(c.s, c.d, x, y, k * z) : null;

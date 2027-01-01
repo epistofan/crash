@@ -85,3 +85,6 @@ test('село: заезд в драке', ctx => { ctx.after(() => useMap(FACTO
 /* завод: круг проходит цех дважды, вдоль и поперёк */
 for (const seed of [1, 2]) test('завод: заезд по чекпоинтам ' + seed, ctx => { ctx.after(() => useMap(FACTORY)); useMap(TRACKS[2].map); const { end } = whole(seed, 'gates', 600); assert.equal(end, 'Все чекпоинты пройдены!'); assert.equal(race.lap, COURSE.laps); });
 test('завод: заезд в драке', ctx => { ctx.after(() => useMap(FACTORY)); useMap(TRACKS[2].map); assert.ok(whole(1, 'fight', 600).end, 'не кончился'); });
+/* кооператив: ящики на дороге и ларьки у обочин соперники сносят, а не застревают в них */
+for (const seed of [1, 2]) test('кооператив: заезд по чекпоинтам ' + seed, ctx => { ctx.after(() => useMap(FACTORY)); useMap(TRACKS[3].map); const { end } = whole(seed, 'gates', 600); assert.equal(end, 'Все чекпоинты пройдены!'); assert.equal(race.lap, COURSE.laps); });
+test('кооператив: заезд в драке', ctx => { ctx.after(() => useMap(FACTORY)); useMap(TRACKS[3].map); assert.ok(whole(1, 'fight', 600).end, 'не кончился'); });
