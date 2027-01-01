@@ -1,5 +1,5 @@
 /* Приборы и отладочная строка (F3, на телефоне - нажать на спидометр) */
-import { hypot } from './math.js';
+import { drawGauge } from './gauge.js';
 import { race } from './rules.js';
 import { RACE, COURSE } from './config.js';
 import { nearest } from './marks.js';
@@ -24,9 +24,8 @@ export function hud(c, dt, info, cars, junk, sharp, left, rivals) {
   if (bigT > 0 && (bigT -= dt) <= 0) $('#big').textContent = '';
   if (race.on) { if (race.held) $('#rev i').style.width = race.rev * 100 + '%'; else $('#rev').hidden = true; if (st.frames % 4 === 0) { $('#clock').textContent = Math.ceil(race.t); $('#race').classList.toggle('low', race.t < RACE.low); $('#race').classList.toggle('ice', race.frozen > 0); $('#score').textContent = T('{0} очков, зомби: {1}\nкруг {2} из {3}, чекпоинт {4} из {5}', race.pts, left, race.lap + 1, COURSE.laps, race.gate + 1, COURSE.gates.length);
     const foe = nearest(c, rivals); let on = 0; for (const o of rivals) if (o.health > 0) on++; $('#bar2 i').style.width = (foe ? foe.health : 0) * 100 + '%'; $('#foe').textContent = foe ? T('{0}, в строю {1}', T(foe.name), on) : T('Соперников нет'); } }
-  st.t += dt; st.frames++;
+  st.t += dt; st.frames++; drawGauge(c, dt);
   if (st.frames % 4 === 0) {
-    $('#kmh').textContent = Math.round(hypot(c.v[0], c.v[2]) * 3.6); $('#bar i').style.width = c.health * 100 + '%';
     $('#state').textContent = T(c.fixing > 0 ? 'Выправляю кузов' : c.health <= 0 ? 'Мотор мёртв. Жми «Починить»' : c.health < .35 ? 'Еле едет' : c.bent ? 'Кузов помят' : 'Кузов цел');
     $('#use').hidden = bonus.slot < 0 && bonus.turbo <= 0 && bonus.heavy <= 0; $('#use').disabled = bonus.slot < 0; $('#use b').textContent = bonus.slot >= 0 ? T(NAMES[bonus.slot]) : bonus.turbo > 0 ? `${T('Турбо')} ${Math.ceil(bonus.turbo)}` : `${T('Тяжёлая масса')} ${Math.ceil(bonus.heavy)}`;
   }
