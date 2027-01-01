@@ -40,6 +40,7 @@ import { initPeds, drawPeds, addGoo, clearGoo } from './pedMesh.js';
 import { race, NEWS, startRace, stopRace, killed, payRepair } from './rules.js';
 import { ROSTER, makeRivals, seatRivals, gridRivals } from './rivals.js';
 import { stepRound } from './round.js';
+import { clearGraze } from './graze.js';
 import { PARKED, parkedSpots } from './parked.js';
 import { initParkedMesh, placeParked, drawParked } from './parkedMesh.js';
 import { initMarks, drawMarks } from './marks.js';
@@ -180,7 +181,7 @@ function use() {
 }
 function watch() { startReplay(); if (!replay.on) return; $('#end').hidden = true; $('#tape').hidden = false; document.body.classList.add('taping'); view.hold = true; view.orbit = .9; clearFx(); }
 function unwatch() { if (!replay.on) return; replay.on = false; document.body.classList.remove('taping'); view.hold = false; $('#tape').hidden = true; $('#end').hidden = false; }
-function reset() { leave(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); park(); setRivals(false); clearJunk(); clearSkids(); armed = false; resetCamera(START[2]); }
+function reset() { leave(); clearGraze(); standPosts(); resetPosts(); fillPeds(peds, START_P); clearGoo(); round.left = standing(peds); me.by = null; put(me, ...START); put(dummy, ...TARGET); park(); setRivals(false); clearJunk(); clearSkids(); armed = false; resetCamera(START[2]); }
 function fix() {
   if (atHome() || replay.on) return;
   if (me.fixing > 0 || !payRepair(me)) return;
@@ -251,7 +252,7 @@ function snapped(p, c, v) {                    // снесли фонарь, б�
 }
 const fell = p => sound.post(min(.5, 5 / heard(p.b[0], p.b[2])));
 function news() {
-  for (const n of NEWS) { if (n.t === 'pop') pop(n.text); else if (n.t === 'say') { say(n.text, n.time); if (!race.held) view.shake = .5; } else if (n.t === 'beep') sound.beep(n.f); else { endRecord(); showRace(false); cashIn(); showEnd(n.title, PEDS.count, open ? [] : [T('Кошелёк: {0}', money(shop.cash)), ...won.length ? [T('Теперь в продаже: {0}', won.map(k => T(k)).join(', '))] : []]); $('#watch').hidden = !replay.has; clear(); } }
+  for (const n of NEWS) { if (n.t === 'pop') pop(n.text); else if (n.t === 'say') { say(n.text, n.time); if (!race.held) view.shake = .5; } else if (n.t === 'beep') sound.beep(n.f); else if (n.t === 'swish') sound.swish(); else { endRecord(); showRace(false); cashIn(); showEnd(n.title, PEDS.count, open ? [] : [T('Кошелёк: {0}', money(shop.cash)), ...won.length ? [T('Теперь в продаже: {0}', won.map(k => T(k)).join(', '))] : []]); $('#watch').hidden = !replay.has; clear(); } }
   NEWS.length = 0;
 }
 function trails(c) {                           // следы шин, дым из-под колёс и из-под капота

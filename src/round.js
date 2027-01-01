@@ -10,13 +10,14 @@ import { stepPeds, placePed } from './peds.js';
 import { race, NEWS, beforeStep, stepRace, rammed, wrecked } from './rules.js';
 import { T } from './text.js';
 import { stepBonus } from './bonus.js';
+import { stepGraze } from './graze.js';
 import { restIdle } from './parked.js';
 import { driveRivals, holdRivals, launch, rescue } from './rivals.js';
 
 export function stepRound(g, gas, on) {
   const { me, rivals, fighters, cars, peds } = g, racing = race.on, held = race.held; stepBarrels(g, DT, on); me.hp = me.health; me.gate = race.lap * COURSE.gates.length + race.gate;
   beforeStep(me, DT); stepBonus(me, DT); if (racing) driveRivals(rivals, fighters, me, peds, cars);
-  EV.length = 0; snapPosts(cars, DT, on.snapped, me); stepWorld(cars, DT); restIdle(cars, DT); stepPosts(DT, on.fell);
+  EV.length = 0; snapPosts(cars, DT, on.snapped, me); stepWorld(cars, DT); if (!held) stepGraze(me, cars, DT); restIdle(cars, DT); stepPosts(DT, on.fell);
   if (racing) for (const e of EV) if (e.t === 'crash' && e.foe && e.c.sturdy && e.foe.sturdy) {
     e.c.by = e.foe; e.c.byT = race.clock; if (e.c === me && !held && e.foe.health > 0 && e.bang > R.ram && noseHit(e)) rammed(e.bang);
   }
