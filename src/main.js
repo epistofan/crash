@@ -41,6 +41,7 @@ import { race, NEWS, startRace, stopRace, killed, payRepair } from './rules.js';
 import { ROSTER, makeRivals, seatRivals, gridRivals } from './rivals.js';
 import { stepRound } from './round.js';
 import { PARKED, parkedSpots } from './parked.js';
+import { initParkedMesh, placeParked, drawParked } from './parkedMesh.js';
 import { initMarks, drawMarks } from './marks.js';
 import { music } from './music.js';
 import { translateSplash, endSplash, intro, startIntro, stepIntro, stopIntro, aimIntro } from './intro.js';
@@ -87,8 +88,9 @@ const may = n => open || state(GARAGE[n].kind) === 'own', nameOf = kind => GARAG
 function lastCar() { const n = +(store.get('car') ?? NaN); return GARAGE[n] && may(n) ? n : open ? 0 : GARAGE.findIndex(g => g.kind === SHOP.first); }
 function cashIn() { if (!open) { earn(race.pts); saveShop(); } }
 let mine = lastCar(); dress(me, mine); savePose(me); addCarMesh(scene, dummy, 0xb8451b);
-const parked = PARKED.map(([kind, paint], k) => { const c = makeCar(kind, 20 + k, [0, 0, 0]); addCarMesh(scene, c, paint); return c; });      // пустые у обочин
-function park() { const s = parkedSpots(parked.length); parked.forEach((c, k) => { c.out = !s[k]; c.g.visible = !c.out; if (s[k]) put(c, ...s[k]); }); }
+const parked = PARKED.map(([kind, paint], k) => { const c = makeCar(kind, 20 + k, [0, 0, 0]); c.out = true; c.look = paint; return c; });      // пустые у обочин
+parked.forEach((c, k) => addCarMesh(scene, c, c.look, undefined, undefined, undefined, parked.slice(0, k).find(o => o.kind === c.kind && o.look === c.look))); initParkedMesh(scene, parked);
+function park() { const s = parkedSpots(parked.length); parked.forEach((c, k) => { c.out = !s[k]; if (s[k]) put(c, ...s[k]); }); placeParked(); }
 const showRival = (c, k) => { const r = ROSTER[k]; addCarMesh(scene, c, r.paint, r.stripe, r.spikes, r.num); makeDriver(c, r.man); c.g.visible = false; };
 rivals.forEach(showRival);
 /* новый заезд - новые машины у соперников; возвращает названия тех, за которыми стоит охотиться */
@@ -318,7 +320,7 @@ function watchSpeed(ms) {                      // не успеваем - рис
 }
 function draw(dt, k) {
   resetPool(); clearWheels(); clearFlares();
-  for (const c of cars) if (!c.prop) drawCar(c, k, dt * rate());
+  drawParked(); for (const c of cars) if (!c.prop && !c.still) drawCar(c, k, dt * rate());
   drawJunk(); showWheels(); showFlares(); drawPosts(k); drawBooths(cars, k); drawWood(); drawToilets(cam); drawBarrels(); drawBonus(); follow(me, dt); if (intro.on) aimIntro(cam, view.aim); drawPeds(peds, cam.position, view.aim, k); light(cam.position, view.aim); drawMarks(me, rivals, cam); drawFx(renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)));
   renderer.info.reset(); renderer.render(scene, cam);
 }

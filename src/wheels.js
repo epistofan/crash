@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { KINDS } from './config.js';
 import { wheelParts } from './carModels.js';
 
-const MOST = 48, sets = {};
+const MOST = 96, sets = {};
 export function initWheels(scene) {
   for (const k in KINDS) { const { geo, mat } = wheelParts(KINDS[k]), m = sets[k] = new THREE.InstancedMesh(geo, mat, MOST); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
 }
